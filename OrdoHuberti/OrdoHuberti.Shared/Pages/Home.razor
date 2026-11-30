@@ -1,0 +1,82 @@
+@page "/"
+@attribute [Authorize]
+@inject ITenantContext Tenant
+@inject IMemberService Members
+@inject IEventService Events
+@inject IHarvestService Harvest
+
+<PageTitle>Přehled</PageTitle>
+
+<h1>@Tenant.Current.Name</h1>
+<p class="text-muted">Přehled hospodáře</p>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <h4>Nejbližší akce</h4>
+        @if (upcoming.Count == 0)
+        {
+            <p class="text-muted">Žádné plánované akce.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var e in upcoming)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><strong>@e.Title</strong> <small class="text-muted">(@e.Type.Cz())</small></span>
+                        <span>@e.Start.ToString("d. M. HH:mm")</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <h4>Upozornění na doklady a příspěvky</h4>
+        @if (warnings.Count == 0)
+        {
+            <p class="text-muted">Vše v pořádku.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var w in warnings)
+                {
+                    <li class="list-group-item list-group-item-warning">@w</li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<h4>Plnění odlovového plánu @year</h4>
+<PlanProgressTable Items="progress" />
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private readonly int year = DateTime.Today.Year;
+    private List<HuntEvent> upcoming = new();
+    private List<string> warnings = new();
+    private IReadOnlyList<PlanProgress> progress = Array.Empty<PlanProgress>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        var staff = user?.GetRole() is { } role && Policies.IsStaff(role);
+        var myId = user?.GetMemberId();
+
+        upcoming = (await Events.GetAllAsync()).Where(e => e.Start >= DateTime.Now).OrderBy(e => e.Start).Take(5).ToList();
+        progress = await Harvest.GetPlanProgressAsync(year);
+
+        var limit = DateOnly.FromDateTime(DateTime.Today).AddDays(60);
+        foreach (var m in await Members.GetAllAsync())
+        {
+            // Osobní upozornění vidí výbor u všech, ostatní jen u sebe.
+            if (!staff && m.Id != myId) continue;
+            if (m.FirearmLicenseValidTo is { } z && z <= limit) warnings.Add($"{m.FullName}: zbrojní průkaz platí do {z:d. M. yyyy}");
+            if (m.HuntingTicketValidTo is { } l && l <= limit) warnings.Add($"{m.FullName}: lovecký lístek platí do {l:d. M. yyyy}");
+            if (!m.FeePaid) warnings.Add($"{m.FullName}: nezaplacený členský příspěvek");
+        }
+    }
+}

@@ -1,0 +1,138 @@
+@page "/ulovky"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IHarvestService Harvest
+@inject IMemberService Members
+
+<PageTitle>Odlov</PageTitle>
+
+<h1>Odlovový plán a úlovky @year</h1>
+
+<PlanProgressTable Items="progress" />
+
+@if (canManage)
+{
+    <h4>Nastavit plán</h4>
+    <div class="row g-2 mb-4">
+        <div class="col-md-4">
+            <select class="form-select" @bind="planSpecies">
+                @foreach (var s in Enum.GetValues<Species>())
+                {
+                    <option value="@s">@s.Cz()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" @bind="planSex">
+                @foreach (var s in Enum.GetValues<Sex>())
+                {
+                    <option value="@s">@s.Cz()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3"><input type="number" min="0" class="form-control" @bind="planCount" /></div>
+        <div class="col-md-2"><button class="btn btn-outline-primary w-100" @onclick="SavePlan">Uložit</button></div>
+    </div>
+}
+
+<h4>Zapsat úlovek</h4>
+<EditForm Model="draft" OnValidSubmit="AddRecord" FormName="new-harvest">
+    <div class="row g-2 mb-4">
+        <div class="col-md-2"><InputDate class="form-control" @bind-Value="draft.Date" /></div>
+        <div class="col-md-2">
+            <InputSelect class="form-select" @bind-Value="draft.Species">
+                @foreach (var s in Enum.GetValues<Species>())
+                {
+                    <option value="@s">@s.Cz()</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-2">
+            <InputSelect class="form-select" @bind-Value="draft.Sex">
+                @foreach (var s in Enum.GetValues<Sex>())
+                {
+                    <option value="@s">@s.Cz()</option>
+                }
+            </InputSelect>
+        </div>
+        @if (canManage)
+        {
+            <div class="col-md-2">
+                <InputSelect class="form-select" @bind-Value="draft.MemberId">
+                    <option value="">– lovec –</option>
+                    @foreach (var m in members)
+                    {
+                        <option value="@m.Id">@m.FullName</option>
+                    }
+                </InputSelect>
+            </div>
+        }
+        <div class="col-md-1"><InputNumber class="form-control" @bind-Value="draft.WeightKg" placeholder="kg" /></div>
+        <div class="col-md-2"><InputText class="form-control" @bind-Value="draft.Place" placeholder="Místo" /></div>
+        <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">+</button></div>
+    </div>
+</EditForm>
+
+<h4>Lovecký deník</h4>
+<table class="table">
+    <thead><tr><th>Datum</th><th>Druh</th><th>Pohlaví</th><th>Lovec</th><th>Váha</th><th>Místo</th></tr></thead>
+    <tbody>
+        @foreach (var r in records.OrderByDescending(r => r.Date))
+        {
+            <tr>
+                <td>@r.Date.ToString("d. M. yyyy")</td>
+                <td>@r.Species.Cz()</td>
+                <td>@r.Sex.Cz()</td>
+                <td>@members.FirstOrDefault(m => m.Id == r.MemberId)?.FullName</td>
+                <td>@(r.WeightKg is { } w ? $"{w} kg" : "")</td>
+                <td>@r.Place</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private readonly int year = DateTime.Today.Year;
+    private IReadOnlyList<PlanProgress> progress = Array.Empty<PlanProgress>();
+    private IReadOnlyList<HarvestRecord> records = Array.Empty<HarvestRecord>();
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private HarvestRecord draft = new();
+    private Species planSpecies;
+    private Sex planSex;
+    private int planCount;
+    private bool canManage;
+    private Guid? myId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        canManage = user?.GetRole() is { } r && Policies.IsManage(r);
+        myId = user?.GetMemberId();
+        draft.MemberId = canManage ? null : myId;
+        members = await Members.GetAllAsync();
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        progress = await Harvest.GetPlanProgressAsync(year);
+        records = await Harvest.GetRecordsAsync(year);
+    }
+
+    private async Task AddRecord()
+    {
+        // Běžný člen zapisuje úlovky jen na sebe.
+        if (!canManage) draft.MemberId = myId;
+        await Harvest.AddRecordAsync(draft);
+        draft = new() { MemberId = canManage ? null : myId };
+        await Reload();
+    }
+
+    private async Task SavePlan()
+    {
+        if (!canManage) return;
+        await Harvest.SetPlanAsync(year, planSpecies, planSex, Math.Max(0, planCount));
+        await Reload();
+    }
+}

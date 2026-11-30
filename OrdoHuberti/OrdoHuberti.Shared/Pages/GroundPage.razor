@@ -1,0 +1,85 @@
+@page "/honitba"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IGroundService Ground
+
+<PageTitle>Honitba</PageTitle>
+
+<h1>Honitba</h1>
+
+@if (ground is not null)
+{
+    <p>@ground.Name (@ground.Code) · @ground.AreaHa.ToString("N0") ha</p>
+}
+
+<table class="table align-middle">
+    <thead><tr><th>Název</th><th>Typ</th><th>GPS</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var p in points)
+        {
+            <tr>
+                <td>@p.Name</td>
+                <td>@p.Type.Cz()</td>
+                <td>@(p.Latitude is { } la && p.Longitude is { } lo ? FormattableString.Invariant($"{la:0.0000}, {lo:0.0000}") : "–")</td>
+                <td>
+                    @if (canManage)
+                    {
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(p.Id)">Smazat</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (canManage)
+{
+    <h4>Nový bod</h4>
+    <EditForm Model="draft" OnValidSubmit="Add" FormName="new-point">
+        <div class="row g-2">
+            <div class="col-md-4"><InputText class="form-control" @bind-Value="draft.Name" placeholder="Název" required /></div>
+            <div class="col-md-3">
+                <InputSelect class="form-select" @bind-Value="draft.Type">
+                    @foreach (var t in Enum.GetValues<PointType>())
+                    {
+                        <option value="@t">@t.Cz()</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-2"><InputNumber class="form-control" @bind-Value="draft.Latitude" placeholder="Šířka" /></div>
+            <div class="col-md-2"><InputNumber class="form-control" @bind-Value="draft.Longitude" placeholder="Délka" /></div>
+            <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">+</button></div>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private HuntingGround? ground;
+    private IReadOnlyList<PointOfInterest> points = Array.Empty<PointOfInterest>();
+    private PointOfInterest draft = new();
+    private bool canManage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        canManage = user?.GetRole() is { } r && Policies.IsManage(r);
+        ground = await Ground.GetGroundAsync();
+        points = await Ground.GetPointsAsync();
+    }
+
+    private async Task Add()
+    {
+        if (!canManage || string.IsNullOrWhiteSpace(draft.Name)) return;
+        await Ground.AddPointAsync(draft);
+        draft = new();
+        points = await Ground.GetPointsAsync();
+    }
+
+    private async Task Remove(Guid id)
+    {
+        if (!canManage) return;
+        await Ground.RemovePointAsync(id);
+        points = await Ground.GetPointsAsync();
+    }
+}

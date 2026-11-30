@@ -1,0 +1,115 @@
+namespace OrdoHuberti.Shared.Models;
+
+public abstract class TenantEntity
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+
+    /// <summary>Čas poslední změny (UTC). Nastavuje se automaticky při ukládání; slouží k synchronizaci.</summary>
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Smazáno (záznam se kvůli synchronizaci jen označí).</summary>
+    public bool IsDeleted { get; set; }
+}
+
+/// <summary>Spolek / sdružení. Aplikace je připravena na více spolků, aktivní je vždy jen jeden.</summary>
+public class Tenant
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public string? Ico { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class HuntingGround : TenantEntity
+{
+    public string Name { get; set; } = "";
+    public string? Code { get; set; }
+    public decimal AreaHa { get; set; }
+}
+
+public enum MemberRole { Member, Guest, Manager, Chairman, Treasurer, Admin }
+
+public class Member : TenantEntity
+{
+    public string FullName { get; set; } = "";
+    public string? Email { get; set; }
+    public string? Phone { get; set; }
+    public MemberRole Role { get; set; } = MemberRole.Member;
+    public DateOnly? FirearmLicenseValidTo { get; set; }
+    public DateOnly? HuntingTicketValidTo { get; set; }
+    public bool FeePaid { get; set; }
+    public decimal BrigadeHours { get; set; }
+}
+
+public enum EventType { Hunt, Drive, Brigade, Meeting, Exam, Census }
+
+public enum AttendanceStatus { Pending, Yes, No, Maybe }
+
+public class Attendance
+{
+    public Guid MemberId { get; set; }
+    public AttendanceStatus Status { get; set; }
+
+    /// <summary>Kdy byla účast naposledy změněna (UTC); při synchronizaci vyhrává novější změna.</summary>
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class HuntEvent : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public EventType Type { get; set; }
+    public DateTime Start { get; set; } = DateTime.Today.AddHours(8);
+    public string? Location { get; set; }
+    public int? Capacity { get; set; }
+    public string? Note { get; set; }
+    public List<Attendance> Attendances { get; set; } = new();
+}
+
+public enum Species { RoeDeer, WildBoar, RedDeer, FallowDeer, Mouflon, Hare, Pheasant, Fox }
+
+public enum Sex { Unknown, Male, Female }
+
+public class HarvestPlanItem : TenantEntity
+{
+    public int Year { get; set; }
+    public Species Species { get; set; }
+    public Sex Sex { get; set; }
+    public int PlannedCount { get; set; }
+
+    /// <summary>Id je odvozené z klíče položky, aby dvě zařízení nevytvořila duplicitní řádek plánu.</summary>
+    public static Guid CreateId(Guid tenantId, int year, Species species, Sex sex)
+    {
+        var bytes = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"{tenantId:N}|{year}|{(int)species}|{(int)sex}"));
+        return new Guid(bytes.AsSpan(0, 16));
+    }
+}
+
+public class HarvestRecord : TenantEntity
+{
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public Species Species { get; set; }
+    public Sex Sex { get; set; }
+    public Guid? MemberId { get; set; }
+    public decimal? WeightKg { get; set; }
+    public string? Place { get; set; }
+    public string? Note { get; set; }
+}
+
+public enum PointType { HighSeat, Feeder, SaltLick, GameField, Other }
+
+public class PointOfInterest : TenantEntity
+{
+    public string Name { get; set; } = "";
+    public PointType Type { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>Řádek přehledu plnění odlovového plánu.</summary>
+public record PlanProgress(Species Species, Sex Sex, int Planned, int Done)
+{
+    public int Percent => Planned == 0 ? 0 : Math.Min(100, Done * 100 / Planned);
+}

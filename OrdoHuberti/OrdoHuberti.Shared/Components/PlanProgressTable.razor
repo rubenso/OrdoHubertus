@@ -1,0 +1,32 @@
+@if (Items.Count == 0)
+{
+    <p class="text-muted">Pro tento rok není zadán žádný plán.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Druh</th><th>Pohlaví</th><th>Plán</th><th>Splněno</th><th style="width:40%">Plnění</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Items)
+            {
+                <tr>
+                    <td>@p.Species.Cz()</td>
+                    <td>@p.Sex.Cz()</td>
+                    <td>@p.Planned</td>
+                    <td>@p.Done</td>
+                    <td>
+                        <div class="progress">
+                            <div class="progress-bar @(p.Done > p.Planned ? "bg-danger" : "")" style="width:@(p.Percent)%">@p.Percent %</div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PlanProgress> Items { get; set; } = Array.Empty<PlanProgress>();
+}

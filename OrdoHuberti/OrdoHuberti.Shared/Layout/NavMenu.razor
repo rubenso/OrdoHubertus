@@ -1,0 +1,55 @@
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">OrdoHuberti</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column">
+        <AuthorizeView>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Přehled
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="akce">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Akce
+                </NavLink>
+            </div>
+        </AuthorizeView>
+
+        <AuthorizeView Policy="@Policies.FullMember">
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="ulovky">
+                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Odlov
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="honitba">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Honitba
+                </NavLink>
+            </div>
+        </AuthorizeView>
+
+        <AuthorizeView Policy="@Policies.Staff">
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="clenove">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Členové
+                </NavLink>
+            </div>
+        </AuthorizeView>
+
+        <AuthorizeView>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="zaloha">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Záloha
+                </NavLink>
+            </div>
+        </AuthorizeView>
+    </nav>
+</div>

@@ -1,0 +1,16 @@
+@inject NavigationManager Nav
+@inject IAuthService Auth
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (Auth.SupportsInlineLogin)
+        {
+            Nav.NavigateTo("prihlaseni");
+            return;
+        }
+
+        var returnUrl = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+        Nav.NavigateTo($"login?returnUrl={Uri.EscapeDataString(returnUrl)}", forceLoad: true);
+    }
+}

@@ -1,0 +1,202 @@
+@page "/clenove"
+@attribute [Authorize(Policy = Policies.Staff)]
+@inject IMemberService Members
+@inject IServiceProvider Services
+
+<PageTitle>Členové</PageTitle>
+
+<h1>Členové</h1>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Jméno</th><th>Role</th><th>Zbrojní průkaz</th><th>Lovecký lístek</th><th>Příspěvek</th><th>Brigády (h)</th>
+            @if (canManage && accountAdmin is not null) { <th>Účet</th> }
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var m in members)
+        {
+            <tr>
+                <td>@m.FullName<br /><small class="text-muted">@m.Phone @m.Email</small></td>
+                <td>
+                    @if (canManage && CanEdit(m))
+                    {
+                        <select class="form-select form-select-sm w-auto" @onchange="e => ChangeRole(m, e.Value)">
+                            @foreach (var r in AssignableRoles)
+                            {
+                                <option value="@r" selected="@(r == m.Role)">@r.Cz()</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        @m.Role.Cz()
+                    }
+                </td>
+                <td class="@ExpiryClass(m.FirearmLicenseValidTo)">@Format(m.FirearmLicenseValidTo)</td>
+                <td class="@ExpiryClass(m.HuntingTicketValidTo)">@Format(m.HuntingTicketValidTo)</td>
+                <td>@(m.FeePaid ? "zaplaceno" : "dluh")</td>
+                <td>@m.BrigadeHours</td>
+                @if (canManage && accountAdmin is not null)
+                {
+                    <td>
+                        @(accounts.TryGetValue(m.Id, out var mail) ? mail : "–")
+                        @if (CanEdit(m))
+                        {
+                            <button class="btn btn-sm btn-outline-secondary ms-1" @onclick="() => OpenAccount(m)">@(accounts.ContainsKey(m.Id) ? "Nové heslo" : "Vytvořit účet")</button>
+                        }
+                    </td>
+                }
+                <td>
+                    @if (canManage && CanEdit(m) && m.Id != myId)
+                    {
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(m.Id)">Smazat</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (accountFor is not null)
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5>Účet pro @accountFor.FullName</h5>
+            <div class="row g-2">
+                <div class="col-md-5"><input class="form-control" type="email" placeholder="E-mail (přihlašovací jméno)" @bind="accountEmail" autocomplete="off" /></div>
+                <div class="col-md-4"><input class="form-control" type="password" placeholder="Heslo (min. 8 znaků)" @bind="accountPassword" autocomplete="new-password" /></div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button class="btn btn-primary" @onclick="SaveAccount">Uložit</button>
+                    <button class="btn btn-outline-secondary" @onclick="() => accountFor = null">Zrušit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (canManage)
+{
+    <h4>Nový člen</h4>
+    <EditForm Model="draft" OnValidSubmit="Add" FormName="new-member">
+        <div class="row g-2">
+            <div class="col-md-4"><InputText class="form-control" @bind-Value="draft.FullName" placeholder="Jméno a příjmení" required /></div>
+            <div class="col-md-3"><InputText class="form-control" @bind-Value="draft.Phone" placeholder="Telefon" /></div>
+            <div class="col-md-3">
+                <InputSelect class="form-select" @bind-Value="draft.Role">
+                    @foreach (var r in AssignableRoles)
+                    {
+                        <option value="@r">@r.Cz()</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Přidat</button></div>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private Dictionary<Guid, string> accounts = new();
+    private IAccountAdmin? accountAdmin;
+    private Member draft = new();
+    private Member? accountFor;
+    private string accountEmail = "";
+    private string accountPassword = "";
+    private string? error;
+    private bool canManage;
+    private bool isAdmin;
+    private Guid? myId;
+
+    private IEnumerable<MemberRole> AssignableRoles =>
+        Enum.GetValues<MemberRole>().Where(r => isAdmin || r != MemberRole.Admin);
+
+    // Správce, který není administrátor, nesmí měnit administrátory.
+    private bool CanEdit(Member m) => isAdmin || m.Role != MemberRole.Admin;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        var role = user?.GetRole();
+        canManage = role is { } r && Policies.IsManage(r);
+        isAdmin = role == MemberRole.Admin;
+        myId = user?.GetMemberId();
+        accountAdmin = Services.GetService<IAccountAdmin>();
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        members = await Members.GetAllAsync();
+        accounts.Clear();
+        if (canManage && accountAdmin is not null)
+        {
+            foreach (var m in members)
+            {
+                if (await accountAdmin.GetAccountEmailAsync(m.Id) is { } mail) accounts[m.Id] = mail;
+            }
+        }
+    }
+
+    private async Task Add()
+    {
+        if (string.IsNullOrWhiteSpace(draft.FullName) || !canManage) return;
+        if (draft.Role == MemberRole.Admin && !isAdmin) return;
+        await Members.AddAsync(draft);
+        draft = new();
+        await Reload();
+    }
+
+    private async Task Remove(Guid id)
+    {
+        if (!canManage) return;
+        await Members.RemoveAsync(id);
+        await Reload();
+    }
+
+    private async Task ChangeRole(Member m, object? value)
+    {
+        if (!canManage || !CanEdit(m) || !Enum.TryParse<MemberRole>(value?.ToString(), out var role)) return;
+        if (role == MemberRole.Admin && !isAdmin) return;
+        await Members.SetRoleAsync(m.Id, role);
+        await Reload();
+    }
+
+    private void OpenAccount(Member m)
+    {
+        accountFor = m;
+        accountEmail = accounts.TryGetValue(m.Id, out var mail) ? mail : m.Email ?? "";
+        accountPassword = "";
+        error = null;
+    }
+
+    private async Task SaveAccount()
+    {
+        if (accountFor is null || accountAdmin is null || !canManage) return;
+        error = await accountAdmin.SetAccountAsync(accountFor.Id, accountEmail.Trim(), accountPassword);
+        if (error is null)
+        {
+            accountFor = null;
+            accountPassword = "";
+            await Reload();
+        }
+    }
+
+    private static string Format(DateOnly? d) => d?.ToString("d. M. yyyy") ?? "–";
+
+    private static string ExpiryClass(DateOnly? d)
+    {
+        if (d is null) return "";
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        return d < today ? "text-danger fw-bold" : d <= today.AddDays(60) ? "text-warning fw-bold" : "";
+    }
+}

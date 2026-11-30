@@ -1,0 +1,86 @@
+@page "/prihlaseni"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@inject IAuthService Auth
+@inject IServiceProvider Services
+@inject NavigationManager Nav
+
+<PageTitle>Přihlášení</PageTitle>
+
+@if (!Auth.SupportsInlineLogin)
+{
+    <p>Přesměrování…</p>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <h4 class="card-title">Přihlášení</h4>
+            @if (error is not null)
+            {
+                <div class="alert alert-danger">@error</div>
+            }
+            <div class="mb-3">
+                <label class="form-label" for="srv">Adresa serveru</label>
+                <input id="srv" class="form-control" @bind="server" placeholder="https://server.example.cz" autocomplete="url" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="mail">E-mail</label>
+                <input id="mail" type="email" class="form-control" @bind="email" autocomplete="username" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="pwd">Heslo</label>
+                <input id="pwd" type="password" class="form-control" @bind="password" autocomplete="current-password" @onkeydown="OnKey" />
+            </div>
+            <button class="btn btn-primary w-100" disabled="@busy" @onclick="Login">@(busy ? "Přihlašuji…" : "Přihlásit")</button>
+        </div>
+    </div>
+}
+
+@code {
+    private string server = "";
+    private string email = "";
+    private string password = "";
+    private string? error;
+    private bool busy;
+
+    protected override void OnInitialized()
+    {
+        if (!Auth.SupportsInlineLogin)
+        {
+            Nav.NavigateTo("login", forceLoad: true);
+            return;
+        }
+        server = Auth.ServerUrl ?? "";
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await Login();
+    }
+
+    private async Task Login()
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        try
+        {
+            error = await Auth.LoginAsync(server.Trim(), email.Trim(), password);
+            if (error is null)
+            {
+                password = "";
+                // Po přihlášení stáhne zařízení data ze serveru, aby se zobrazila hned.
+                if (Services.GetService<ISyncService>() is { } sync)
+                {
+                    await sync.SyncAsync();
+                }
+                Nav.NavigateTo("", forceLoad: true);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

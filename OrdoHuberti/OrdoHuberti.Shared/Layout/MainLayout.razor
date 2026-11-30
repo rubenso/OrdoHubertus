@@ -1,0 +1,99 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ITenantContext Tenant
+@inject IAuthService Auth
+@inject IServiceProvider Services
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4 gap-3">
+            <span class="text-muted me-auto">@Tenant.Current.Name</span>
+            <AuthorizeView>
+                <Authorized>
+                    <span>@context.User.Identity?.Name <small class="text-muted">(@RoleLabel(context.User))</small></span>
+                    @if (sync is not null)
+                    {
+                        <small class="text-muted">@SyncStatus()</small>
+                        <button class="btn btn-sm btn-outline-primary" disabled="@sync.IsSyncing" @onclick="SyncNow">
+                            @(sync.IsSyncing ? "Synchronizuji…" : "Synchronizovat")
+                        </button>
+                    }
+                    @if (Auth.SupportsInlineLogin)
+                    {
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="Logout">Odhlásit</button>
+                    }
+                    else
+                    {
+                        <form method="post" action="account/logout" class="m-0">
+                            <AntiforgeryToken />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Odhlásit</button>
+                        </form>
+                    }
+                </Authorized>
+            </AuthorizeView>
+        </div>
+
+        <article class="content px-4">
+            @* Nová hodnota klíče po synchronizaci znovu vytvoří stránku, aby se načetla aktuální data. *@
+            <div @key="dataVersion">@Body</div>
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Došlo k neočekávané chybě.
+    <a href="." class="reload">Načíst znovu</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private ISyncService? sync;
+    private int dataVersion;
+
+    protected override void OnInitialized()
+    {
+        sync = Services.GetService<ISyncService>();
+        if (sync is not null)
+        {
+            sync.StateChanged += OnStateChanged;
+            sync.DataChanged += OnDataChanged;
+        }
+    }
+
+    private void OnStateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnDataChanged() => _ = InvokeAsync(() =>
+    {
+        dataVersion++;
+        StateHasChanged();
+    });
+
+    private async Task SyncNow() => await sync!.SyncAsync();
+
+    private async Task Logout()
+    {
+        await Auth.LogoutAsync();
+    }
+
+    private string SyncStatus()
+    {
+        if (sync is null) return "";
+        if (sync.LastError is { } err) return "Chyba synchronizace: " + err;
+        return sync.LastSyncUtc is { } t ? "Synchronizováno " + t.ToLocalTime().ToString("d. M. HH:mm") : "Zatím nesynchronizováno";
+    }
+
+    private static string RoleLabel(ClaimsPrincipal user) => user.GetRole()?.Cz() ?? "bez role";
+
+    public void Dispose()
+    {
+        if (sync is not null)
+        {
+            sync.StateChanged -= OnStateChanged;
+            sync.DataChanged -= OnDataChanged;
+        }
+    }
+}

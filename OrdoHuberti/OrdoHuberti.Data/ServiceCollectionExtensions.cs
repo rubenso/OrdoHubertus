@@ -1,0 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using OrdoHuberti.Shared.Services;
+
+namespace OrdoHuberti.Data;
+
+public static class ServiceCollectionExtensions
+{
+    /// <summary>Registruje databázi (EF Core + SQLite), aktivní spolek a datové služby.</summary>
+    public static IServiceCollection AddOrdoHuberti(this IServiceCollection services, Action<OrdoDataOptions> configure)
+    {
+        var options = new OrdoDataOptions();
+        configure(options);
+
+        services.AddSingleton(options);
+        services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={options.DatabasePath};Default Timeout=30"));
+
+        services.AddSingleton<DbTenantContext>();
+        services.AddSingleton<ITenantContext>(sp => sp.GetRequiredService<DbTenantContext>());
+        services.AddSingleton<LocalSyncStore>();
+        services.AddScoped<SyncServer>();
+
+        services.AddScoped<IMemberService, EfMemberService>();
+        services.AddScoped<IEventService, EfEventService>();
+        services.AddScoped<IHarvestService, EfHarvestService>();
+        services.AddScoped<IGroundService, EfGroundService>();
+        return services;
+    }
+}

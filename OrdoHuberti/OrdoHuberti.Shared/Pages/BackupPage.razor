@@ -1,0 +1,105 @@
+@page "/zaloha"
+@attribute [Authorize]
+@inject IServiceProvider Services
+
+<PageTitle>Záloha</PageTitle>
+
+<h1>Záloha dat</h1>
+
+@if (message is not null)
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+}
+
+@if (serverBackup is not null)
+{
+    <AuthorizeView Policy="@Policies.Admin">
+        <Authorized>
+            <p>Server zálohuje databázi automaticky. Zde lze vytvořit zálohu ihned a stáhnout aktuální stav.</p>
+            <div class="d-flex gap-2 mb-3">
+                <button class="btn btn-primary" disabled="@busy" @onclick="CreateServer">Vytvořit zálohu</button>
+                <a class="btn btn-outline-primary" href="api/admin/backup/download" data-enhance-nav="false">Stáhnout aktuální zálohu (ZIP)</a>
+            </div>
+            <table class="table">
+                <thead><tr><th>Záloha</th><th>Vytvořena</th><th>Velikost</th></tr></thead>
+                <tbody>
+                    @foreach (var b in backups)
+                    {
+                        <tr><td>@b.Name</td><td>@b.CreatedUtc.ToLocalTime().ToString("d. M. yyyy HH:mm")</td><td>@(b.SizeBytes / 1024) kB</td></tr>
+                    }
+                </tbody>
+            </table>
+            <p class="text-muted">Obnova ze zálohy se provádí na serveru: zastavte aplikaci a soubory <code>.db</code> ze zálohy zkopírujte do složky <code>App_Data</code>.</p>
+        </Authorized>
+        <NotAuthorized>
+            <div class="alert alert-warning">Zálohy serveru může spravovat jen administrátor.</div>
+        </NotAuthorized>
+    </AuthorizeView>
+}
+
+@if (deviceBackup is not null)
+{
+    <p>Data jsou uložena v zařízení a synchronizují se se serverem. Záloha do souboru slouží navíc, třeba před větší změnou.</p>
+    <div class="d-flex gap-2 mb-3">
+        <button class="btn btn-primary" disabled="@busy" @onclick="Export">Zálohovat do souboru</button>
+        <button class="btn btn-outline-danger" disabled="@busy" @onclick="Restore">Obnovit ze souboru</button>
+    </div>
+    <p class="text-muted">Obnova nahradí všechna data v zařízení a aplikaci je potřeba poté restartovat.</p>
+}
+
+@if (serverBackup is null && deviceBackup is null)
+{
+    <p class="text-muted">Zálohování není k dispozici.</p>
+}
+
+@code {
+    private IServerBackup? serverBackup;
+    private IBackupService? deviceBackup;
+    private IReadOnlyList<BackupInfo> backups = Array.Empty<BackupInfo>();
+    private string? message;
+    private bool isError;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        serverBackup = Services.GetService<IServerBackup>();
+        deviceBackup = Services.GetService<IBackupService>();
+        if (serverBackup is not null) backups = await serverBackup.ListAsync();
+    }
+
+    private async Task Run(Func<Task<string?>> action, string okText)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            var error = await action();
+            isError = error is not null;
+            message = error ?? okText;
+        }
+        catch (Exception ex)
+        {
+            isError = true;
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private Task CreateServer() => Run(async () =>
+    {
+        await serverBackup!.CreateAsync();
+        backups = await serverBackup.ListAsync();
+        return null;
+    }, "Záloha byla vytvořena.");
+
+    private Task Export() => Run(async () =>
+    {
+        await deviceBackup!.ExportAsync();
+        return null;
+    }, "Záloha byla vytvořena.");
+
+    private Task Restore() => Run(() => deviceBackup!.RestoreAsync(), "Data byla obnovena. Restartujte aplikaci.");
+}

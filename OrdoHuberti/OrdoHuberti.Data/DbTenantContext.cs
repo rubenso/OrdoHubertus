@@ -1,0 +1,113 @@
+using Microsoft.EntityFrameworkCore;
+using OrdoHuberti.Shared.Models;
+using OrdoHuberti.Shared.Services;
+
+namespace OrdoHuberti.Data;
+
+/// <summary>
+/// Aktivní spolek. Při prvním vytvoření připraví databázi (migrace, výchozí data).
+/// Zařízení bez spolku (mobil před první synchronizací) dostane zástupný spolek s prázdným Id.
+/// </summary>
+public sealed class DbTenantContext : ITenantContext
+{
+    private readonly IDbContextFactory<AppDbContext> _factory;
+    private Tenant _current = Placeholder();
+
+    public DbTenantContext(IDbContextFactory<AppDbContext> factory, OrdoDataOptions options)
+    {
+        _factory = factory;
+        DatabaseSeeder.Initialize(factory, options);
+        Refresh();
+    }
+
+    public Tenant Current => _current;
+
+    /// <summary>True, pokud je v databázi skutečný spolek.</summary>
+    public bool HasTenant => _current.Id != Guid.Empty;
+
+    public void Refresh()
+    {
+        using var db = _factory.CreateDbContext();
+        _current = db.Tenants.AsNoTracking().OrderBy(t => t.Name).FirstOrDefault() ?? Placeholder();
+    }
+
+    private static Tenant Placeholder() => new() { Id = Guid.Empty, Name = "Nepřipojeno" };
+}
+
+public static class DatabaseSeeder
+{
+    public static void Initialize(IDbContextFactory<AppDbContext> factory, OrdoDataOptions options)
+    {
+        var dir = Path.GetDirectoryName(Path.GetFullPath(options.DatabasePath));
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+        using var db = factory.CreateDbContext();
+        db.Database.Migrate();
+
+        if (db.Tenants.Any() || !options.CreateDefaultTenant) return;
+
+        var tenant = new Tenant { Name = options.SeedDemoData ? "Myslivecký spolek Ukázka" : "Myslivecký spolek" };
+        db.Tenants.Add(tenant);
+        db.Grounds.Add(new HuntingGround
+        {
+            TenantId = tenant.Id,
+            Name = options.SeedDemoData ? "Honitba Ukázková" : "Honitba",
+            Code = options.SeedDemoData ? "CZ-0000" : null,
+            AreaHa = options.SeedDemoData ? 1250m : 0m,
+        });
+
+        if (options.SeedDemoData) SeedDemo(db, tenant.Id);
+        db.SaveChanges();
+    }
+
+    private static void SeedDemo(AppDbContext db, Guid t)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var jan = new Member { TenantId = t, FullName = "Jan Novák", Email = "jan@example.cz", Role = MemberRole.Manager, FirearmLicenseValidTo = today.AddYears(2), HuntingTicketValidTo = today.AddMonths(8), FeePaid = true, BrigadeHours = 12 };
+        var petr = new Member { TenantId = t, FullName = "Petr Svoboda", Email = "petr@example.cz", Role = MemberRole.Member, FirearmLicenseValidTo = today.AddDays(20), HuntingTicketValidTo = today.AddMonths(5), FeePaid = false, BrigadeHours = 4 };
+        var karel = new Member { TenantId = t, FullName = "Karel Dvořák", Email = "karel@example.cz", Role = MemberRole.Treasurer, FirearmLicenseValidTo = today.AddYears(1), HuntingTicketValidTo = today.AddDays(-10), FeePaid = true, BrigadeHours = 8 };
+        var host = new Member { TenantId = t, FullName = "Host Ukázkový", Email = "host@example.cz", Role = MemberRole.Guest };
+        db.Members.AddRange(jan, petr, karel, host);
+
+        var now = DateTime.UtcNow;
+        db.Events.AddRange(
+            new HuntEvent
+            {
+                TenantId = t, Title = "Podzimní společný lov", Type = EventType.Drive,
+                Start = DateTime.Today.AddDays(9).AddHours(8), Location = "Sraz u myslivny", Capacity = 12,
+                Attendances =
+                {
+                    new Attendance { MemberId = jan.Id, Status = AttendanceStatus.Yes, UpdatedAt = now },
+                    new Attendance { MemberId = petr.Id, Status = AttendanceStatus.Maybe, UpdatedAt = now },
+                },
+            },
+            new HuntEvent
+            {
+                TenantId = t, Title = "Brigáda – oprava posedů", Type = EventType.Brigade,
+                Start = DateTime.Today.AddDays(3).AddHours(9), Location = "Revír Za lesem",
+            },
+            new HuntEvent
+            {
+                TenantId = t, Title = "Členská schůze", Type = EventType.Meeting,
+                Start = DateTime.Today.AddDays(21).AddHours(18), Location = "Hostinec U Lípy",
+            });
+
+        var year = DateTime.Today.Year;
+        void Plan(Species sp, Sex sex, int n) =>
+            db.PlanItems.Add(new HarvestPlanItem { Id = HarvestPlanItem.CreateId(t, year, sp, sex), TenantId = t, Year = year, Species = sp, Sex = sex, PlannedCount = n });
+        Plan(Species.RoeDeer, Sex.Male, 10);
+        Plan(Species.RoeDeer, Sex.Female, 8);
+        Plan(Species.WildBoar, Sex.Unknown, 20);
+        Plan(Species.Fox, Sex.Unknown, 6);
+
+        db.Records.AddRange(
+            new HarvestRecord { TenantId = t, Date = today.AddDays(-12), Species = Species.RoeDeer, Sex = Sex.Male, MemberId = jan.Id, WeightKg = 17.5m, Place = "Posed U potoka" },
+            new HarvestRecord { TenantId = t, Date = today.AddDays(-5), Species = Species.WildBoar, Sex = Sex.Unknown, MemberId = petr.Id, WeightKg = 62m, Place = "Remíz" },
+            new HarvestRecord { TenantId = t, Date = today.AddDays(-2), Species = Species.Fox, Sex = Sex.Unknown, MemberId = jan.Id });
+
+        db.Points.AddRange(
+            new PointOfInterest { TenantId = t, Name = "Posed U potoka", Type = PointType.HighSeat, Latitude = 49.7512, Longitude = 15.3341 },
+            new PointOfInterest { TenantId = t, Name = "Krmelec Pod lesem", Type = PointType.Feeder, Latitude = 49.7544, Longitude = 15.3398 },
+            new PointOfInterest { TenantId = t, Name = "Slanisko Remíz", Type = PointType.SaltLick });
+    }
+}

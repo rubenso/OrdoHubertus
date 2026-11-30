@@ -1,0 +1,104 @@
+@page "/akce"
+@attribute [Authorize]
+@inject IEventService Events
+@inject IMemberService Members
+
+<PageTitle>Akce</PageTitle>
+
+<h1>Akce a pozvánky</h1>
+
+@foreach (var e in events)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5 class="card-title">@e.Title <small class="text-muted">(@e.Type.Cz())</small></h5>
+            <p class="mb-1">@e.Start.ToString("dddd d. M. yyyy HH:mm") @(e.Location is null ? "" : "· " + e.Location)</p>
+            <p class="mb-2 text-muted">
+                Přijde: @e.Attendances.Count(a => a.Status == AttendanceStatus.Yes)@(e.Capacity is { } c ? $" / {c}" : "")
+                · Možná: @e.Attendances.Count(a => a.Status == AttendanceStatus.Maybe)
+                · Nepřijde: @e.Attendances.Count(a => a.Status == AttendanceStatus.No)
+            </p>
+            <ul class="list-unstyled mb-0">
+                @foreach (var m in VisibleMembers)
+                {
+                    var status = e.Attendances.FirstOrDefault(a => a.MemberId == m.Id)?.Status ?? AttendanceStatus.Pending;
+                    <li class="d-flex align-items-center gap-2 mb-1">
+                        <span class="flex-grow-1">@m.FullName</span>
+                        <select class="form-select form-select-sm w-auto" @onchange="ev => SetStatus(e.Id, m.Id, ev.Value)">
+                            @foreach (var s in Enum.GetValues<AttendanceStatus>())
+                            {
+                                <option value="@s" selected="@(s == status)">@s.Cz()</option>
+                            }
+                        </select>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@if (canManage)
+{
+    <h4>Nová akce</h4>
+    <EditForm Model="draft" OnValidSubmit="Add" FormName="new-event">
+        <div class="row g-2">
+            <div class="col-md-4"><InputText class="form-control" @bind-Value="draft.Title" placeholder="Název" required /></div>
+            <div class="col-md-2">
+                <InputSelect class="form-select" @bind-Value="draft.Type">
+                    @foreach (var t in Enum.GetValues<EventType>())
+                    {
+                        <option value="@t">@t.Cz()</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-3"><InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="draft.Start" /></div>
+            <div class="col-md-2"><InputText class="form-control" @bind-Value="draft.Location" placeholder="Místo" /></div>
+            <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">+</button></div>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private IReadOnlyList<HuntEvent> events = Array.Empty<HuntEvent>();
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private HuntEvent draft = new();
+    private bool canManage;
+    private Guid? myId;
+
+    // Hospodář upravuje účast všech, ostatní jen svou.
+    private IEnumerable<Member> VisibleMembers => canManage ? members : members.Where(m => m.Id == myId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        canManage = user?.GetRole() is { } r && Policies.IsManage(r);
+        myId = user?.GetMemberId();
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        events = (await Events.GetAllAsync()).OrderBy(e => e.Start).ToList();
+        members = await Members.GetAllAsync();
+    }
+
+    private async Task Add()
+    {
+        if (!canManage || string.IsNullOrWhiteSpace(draft.Title)) return;
+        await Events.AddAsync(draft);
+        draft = new();
+        await Reload();
+    }
+
+    private async Task SetStatus(Guid eventId, Guid memberId, object? value)
+    {
+        if (!canManage && memberId != myId) return;
+        if (Enum.TryParse<AttendanceStatus>(value?.ToString(), out var status))
+        {
+            await Events.SetAttendanceAsync(eventId, memberId, status);
+            await Reload();
+        }
+    }
+}

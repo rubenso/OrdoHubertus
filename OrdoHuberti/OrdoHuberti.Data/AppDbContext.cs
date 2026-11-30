@@ -1,0 +1,147 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using OrdoHuberti.Shared.Models;
+
+namespace OrdoHuberti.Data;
+
+public sealed class OrdoDataOptions
+{
+    /// <summary>Cesta k souboru SQLite databáze.</summary>
+    public string DatabasePath { get; set; } = "ordohuberti.db";
+
+    /// <summary>Při prázdné databázi vloží ukázková data.</summary>
+    public bool SeedDemoData { get; set; }
+
+    /// <summary>Při prázdné databázi založí výchozí spolek (server). Mobil spolek získá synchronizací.</summary>
+    public bool CreateDefaultTenant { get; set; } = true;
+
+    /// <summary>
+    /// Zařízení se synchronizací: změněný řádek si ponechá čas verze, ze které vycházel,
+    /// aby server poznal souběžnou úpravu. Server čas změny vždy přepisuje.
+    /// </summary>
+    public bool ClientMode { get; set; }
+}
+
+public class SyncStateEntry
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+}
+
+public class AppDbContext : DbContext
+{
+    private readonly OrdoDataOptions _settings;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options, OrdoDataOptions? settings = null) : base(options)
+    {
+        _settings = settings ?? new OrdoDataOptions();
+    }
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<HuntingGround> Grounds => Set<HuntingGround>();
+    public DbSet<Member> Members => Set<Member>();
+    public DbSet<HuntEvent> Events => Set<HuntEvent>();
+    public DbSet<HarvestPlanItem> PlanItems => Set<HarvestPlanItem>();
+    public DbSet<HarvestRecord> Records => Set<HarvestRecord>();
+    public DbSet<PointOfInterest> Points => Set<PointOfInterest>();
+    public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
+
+    public bool ClientMode => _settings.ClientMode;
+
+    /// <summary>Vypíná automatické razítkování změn (používá synchronizace při přebírání dat).</summary>
+    public bool TrackChanges { get; set; } = true;
+
+    private static readonly ValueConverter<DateTime, DateTime> UtcConverter = new(
+        v => v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : v,
+        v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        ConfigureTenantEntity<HuntingGround>(b);
+        ConfigureTenantEntity<Member>(b);
+        ConfigureTenantEntity<HuntEvent>(b);
+        ConfigureTenantEntity<HarvestPlanItem>(b);
+        ConfigureTenantEntity<HarvestRecord>(b);
+        ConfigureTenantEntity<PointOfInterest>(b);
+
+        b.Entity<Tenant>().Property(t => t.Name).HasMaxLength(200);
+        b.Entity<Tenant>().Property(t => t.UpdatedAt).HasConversion(UtcConverter);
+        b.Entity<Member>().Property(m => m.FullName).HasMaxLength(200);
+        b.Entity<HuntEvent>().Property(e => e.Title).HasMaxLength(200);
+        b.Entity<PointOfInterest>().Property(p => p.Name).HasMaxLength(200);
+
+        b.Entity<HuntEvent>().OwnsMany(e => e.Attendances, a =>
+        {
+            a.ToTable("EventAttendances");
+            a.WithOwner().HasForeignKey("HuntEventId");
+            a.HasKey("HuntEventId", nameof(Attendance.MemberId));
+            a.Property(x => x.UpdatedAt).HasConversion(UtcConverter);
+            a.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<HarvestPlanItem>().HasIndex(p => new { p.TenantId, p.Year, p.Species, p.Sex }).IsUnique();
+        b.Entity<HarvestRecord>().HasIndex(r => new { r.TenantId, r.Date });
+        b.Entity<HarvestRecord>().HasOne<Member>().WithMany().HasForeignKey(r => r.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<HuntEvent>().HasIndex(e => new { e.TenantId, e.Start });
+
+        b.Entity<SyncStateEntry>().HasKey(s => s.Key);
+    }
+
+    private static void ConfigureTenantEntity<T>(ModelBuilder b) where T : TenantEntity
+    {
+        var e = b.Entity<T>();
+        e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(x => x.TenantId);
+        e.HasIndex(x => new { x.TenantId, x.UpdatedAt });
+        e.Property(x => x.UpdatedAt).HasConversion(UtcConverter);
+        e.HasQueryFilter(x => !x.IsDeleted);
+
+        // Řádek změněný na zařízení a ještě neodeslaný na server.
+        e.Property<bool>("IsDirty");
+    }
+
+    /// <summary>Označí entitu jako změněnou, i když se změnila jen její vlastněná kolekce.</summary>
+    public void MarkChanged(TenantEntity entity)
+    {
+        Entry(entity).Property<bool>("IsDirty").CurrentValue = true;
+        if (!ClientMode) entity.UpdatedAt = DateTime.UtcNow;
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        Stamp();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        Stamp();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void Stamp()
+    {
+        if (!TrackChanges) return;
+        var now = DateTime.UtcNow;
+        foreach (var entry in ChangeTracker.Entries<TenantEntity>().ToList())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.UpdatedAt = now;
+                entry.Property<bool>("IsDirty").CurrentValue = true;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                if (!ClientMode) entry.Entity.UpdatedAt = now;
+                entry.Property<bool>("IsDirty").CurrentValue = true;
+            }
+        }
+    }
+}
+
+/// <summary>Používá jen nástroj dotnet ef při vytváření migrací.</summary>
+public sealed class DesignTimeDbContextFactory : Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory<AppDbContext>
+{
+    public AppDbContext CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=design.db").Options);
+}

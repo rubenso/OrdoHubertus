@@ -1,0 +1,103 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using OrdoHuberti.Data;
+using OrdoHuberti.Shared.Models;
+using OrdoHuberti.Shared.Services;
+using OrdoHuberti.Web.Components;
+using OrdoHuberti.Web.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var dataDirectory = builder.Configuration["DataDirectory"] is { Length: > 0 } configured
+    ? Path.GetFullPath(configured, builder.Environment.ContentRootPath)
+    : Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+Directory.CreateDirectory(dataDirectory);
+var paths = new ServerPaths(dataDirectory);
+builder.Services.AddSingleton(paths);
+
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+// Add device-specific services used by the OrdoHuberti.Shared project
+builder.Services.AddSingleton<IFormFactor, FormFactor>();
+builder.Services.AddSingleton(new AdditionalRouteAssemblies(typeof(App).Assembly));
+
+builder.Services.AddOrdoHuberti(o =>
+{
+    o.DatabasePath = paths.AppDatabase;
+    o.SeedDemoData = builder.Environment.IsDevelopment();
+    o.CreateDefaultTenant = true;
+});
+
+// Přihlašovací účty jsou v samostatné databázi; role a údaje o členech v hlavní.
+builder.Services.AddDbContext<AuthDbContext>(o => o.UseSqlite($"Data Source={paths.IdentityDatabase};Default Timeout=30"));
+builder.Services.AddIdentityApiEndpoints<AppUser>(o =>
+    {
+        o.User.RequireUniqueEmail = true;
+        o.Password.RequiredLength = 8;
+        o.Password.RequireDigit = true;
+        o.Password.RequireLowercase = true;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireNonAlphanumeric = false;
+        o.Lockout.MaxFailedAccessAttempts = 5;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddEntityFrameworkStores<AuthDbContext>()
+    .AddClaimsPrincipalFactory<AppClaimsFactory>();
+
+builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o =>
+{
+    o.BearerTokenExpiration = TimeSpan.FromHours(1);
+    o.RefreshTokenExpiration = TimeSpan.FromDays(30);
+});
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.LoginPath = "/login";
+    o.AccessDeniedPath = "/not-found";
+    o.ExpireTimeSpan = TimeSpan.FromDays(14);
+    o.SlidingExpiration = true;
+});
+builder.Services.AddTransient<IClaimsTransformation, MemberClaimsTransformation>();
+// Stránky přesměrovávají na /login (cookie); API pro mobil odpovídá 401 (viz ApiEndpoints).
+builder.Services.AddAuthentication(o => o.DefaultChallengeScheme = IdentityConstants.ApplicationScheme);
+builder.Services.AddAuthorization(Policies.Configure);
+builder.Services.AddCascadingAuthenticationState();
+
+builder.Services.AddSingleton<IAuthService, WebAuthService>();
+builder.Services.AddScoped<IAccountAdmin, AccountAdmin>();
+builder.Services.AddSingleton<BackupStore>();
+builder.Services.AddScoped<IServerBackup, ServerBackup>();
+builder.Services.AddHostedService<BackupWorker>();
+
+var app = builder.Build();
+
+await AccountSeeder.SeedAsync(app.Services, app.Configuration, app.Environment);
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+// API vrací přímý stavový kód (401/403), ne stránku „nenalezeno“.
+app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+
+app.MapOrdoApi();
+
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode()
+    .AddAdditionalAssemblies(
+        typeof(OrdoHuberti.Shared._Imports).Assembly);
+
+app.Run();

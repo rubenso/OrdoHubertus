@@ -1,0 +1,40 @@
+using OrdoHuberti.Shared.Models;
+
+namespace OrdoHuberti.Shared.Services;
+
+/// <summary>Aktivní spolek. Zatím jediný; později se nahradí implementací podle přihlášeného uživatele.</summary>
+public interface ITenantContext
+{
+    Tenant Current { get; }
+}
+
+public interface IMemberService
+{
+    Task<IReadOnlyList<Member>> GetAllAsync();
+    Task AddAsync(Member member);
+    Task SetRoleAsync(Guid id, MemberRole role);
+    Task RemoveAsync(Guid id);
+}
+
+public interface IEventService
+{
+    Task<IReadOnlyList<HuntEvent>> GetAllAsync();
+    Task AddAsync(HuntEvent item);
+    Task SetAttendanceAsync(Guid eventId, Guid memberId, AttendanceStatus status);
+}
+
+public interface IHarvestService
+{
+    Task<IReadOnlyList<HarvestRecord>> GetRecordsAsync(int year);
+    Task<IReadOnlyList<PlanProgress>> GetPlanProgressAsync(int year);
+    Task AddRecordAsync(HarvestRecord record);
+    Task SetPlanAsync(int year, Species species, Sex sex, int plannedCount);
+}
+
+public interface IGroundService
+{
+    Task<HuntingGround?> GetGroundAsync();
+    Task<IReadOnlyList<PointOfInterest>> GetPointsAsync();
+    Task AddPointAsync(PointOfInterest point);
+    Task RemovePointAsync(Guid id);
+}

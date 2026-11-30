@@ -1,0 +1,228 @@
+using Microsoft.EntityFrameworkCore;
+using OrdoHuberti.Shared.Models;
+using OrdoHuberti.Shared.Services;
+
+namespace OrdoHuberti.Data;
+
+internal abstract class EfServiceBase
+{
+    protected readonly IDbContextFactory<AppDbContext> Factory;
+    protected readonly ITenantContext Tenant;
+
+    protected EfServiceBase(IDbContextFactory<AppDbContext> factory, ITenantContext tenant)
+    {
+        Factory = factory;
+        Tenant = tenant;
+    }
+
+    protected Guid TenantId
+    {
+        get
+        {
+            var id = Tenant.Current.Id;
+            if (id == Guid.Empty) throw new InvalidOperationException("Zařízení zatím není spojeno se serverem.");
+            return id;
+        }
+    }
+}
+
+internal sealed class EfMemberService : EfServiceBase, IMemberService
+{
+    public EfMemberService(IDbContextFactory<AppDbContext> f, ITenantContext t) : base(f, t) { }
+
+    public async Task<IReadOnlyList<Member>> GetAllAsync()
+    {
+        var tid = Tenant.Current.Id;
+        await using var db = await Factory.CreateDbContextAsync();
+        return await db.Members.AsNoTracking().Where(m => m.TenantId == tid).OrderBy(m => m.FullName).ToListAsync();
+    }
+
+    public async Task AddAsync(Member member)
+    {
+        member.TenantId = TenantId;
+        member.IsDeleted = false;
+        await using var db = await Factory.CreateDbContextAsync();
+        db.Members.Add(member);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task SetRoleAsync(Guid id, MemberRole role)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var m = await db.Members.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (m is null || m.Role == role) return;
+        m.Role = role;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task RemoveAsync(Guid id)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var m = await db.Members.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (m is null) return;
+        m.IsDeleted = true;
+        await db.SaveChangesAsync();
+    }
+}
+
+internal sealed class EfEventService : EfServiceBase, IEventService
+{
+    public EfEventService(IDbContextFactory<AppDbContext> f, ITenantContext t) : base(f, t) { }
+
+    public async Task<IReadOnlyList<HuntEvent>> GetAllAsync()
+    {
+        var tid = Tenant.Current.Id;
+        await using var db = await Factory.CreateDbContextAsync();
+        var activeMembers = (await db.Members.Where(m => m.TenantId == tid).Select(m => m.Id).ToListAsync()).ToHashSet();
+        var events = await db.Events.AsNoTracking().Include(e => e.Attendances)
+            .Where(e => e.TenantId == tid).OrderBy(e => e.Start).ToListAsync();
+        foreach (var e in events)
+            e.Attendances = e.Attendances.Where(a => activeMembers.Contains(a.MemberId)).ToList();
+        return events;
+    }
+
+    public async Task AddAsync(HuntEvent item)
+    {
+        item.TenantId = TenantId;
+        item.IsDeleted = false;
+        await using var db = await Factory.CreateDbContextAsync();
+        db.Events.Add(item);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task SetAttendanceAsync(Guid eventId, Guid memberId, AttendanceStatus status)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var ev = await db.Events.Include(e => e.Attendances).FirstOrDefaultAsync(e => e.Id == eventId && e.TenantId == tid);
+        if (ev is null) return;
+        if (!await db.Members.AnyAsync(m => m.Id == memberId && m.TenantId == tid)) return;
+
+        var now = DateTime.UtcNow;
+        var att = ev.Attendances.FirstOrDefault(a => a.MemberId == memberId);
+        if (att is null) ev.Attendances.Add(new Attendance { MemberId = memberId, Status = status, UpdatedAt = now });
+        else
+        {
+            att.Status = status;
+            att.UpdatedAt = now;
+        }
+
+        db.MarkChanged(ev);
+        await db.SaveChangesAsync();
+    }
+}
+
+internal sealed class EfHarvestService : EfServiceBase, IHarvestService
+{
+    public EfHarvestService(IDbContextFactory<AppDbContext> f, ITenantContext t) : base(f, t) { }
+
+    private static (DateOnly from, DateOnly to) YearRange(int year) => (new DateOnly(year, 1, 1), new DateOnly(year, 12, 31));
+
+    public async Task<IReadOnlyList<HarvestRecord>> GetRecordsAsync(int year)
+    {
+        var tid = Tenant.Current.Id;
+        var (from, to) = YearRange(year);
+        await using var db = await Factory.CreateDbContextAsync();
+        return await db.Records.AsNoTracking()
+            .Where(r => r.TenantId == tid && r.Date >= from && r.Date <= to)
+            .OrderByDescending(r => r.Date).ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<PlanProgress>> GetPlanProgressAsync(int year)
+    {
+        var tid = Tenant.Current.Id;
+        var (from, to) = YearRange(year);
+        await using var db = await Factory.CreateDbContextAsync();
+        var plan = await db.PlanItems.AsNoTracking().Where(p => p.TenantId == tid && p.Year == year).ToListAsync();
+        var done = (await db.Records.AsNoTracking()
+                .Where(r => r.TenantId == tid && r.Date >= from && r.Date <= to)
+                .Select(r => new { r.Species, r.Sex }).ToListAsync())
+            .GroupBy(r => (r.Species, r.Sex))
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var rows = plan.Select(p => new PlanProgress(p.Species, p.Sex, p.PlannedCount, done.GetValueOrDefault((p.Species, p.Sex))));
+        var unplanned = done.Where(d => !plan.Any(p => p.Species == d.Key.Species && p.Sex == d.Key.Sex))
+            .Select(d => new PlanProgress(d.Key.Species, d.Key.Sex, 0, d.Value));
+        return rows.Concat(unplanned).OrderBy(r => r.Species).ThenBy(r => r.Sex).ToList();
+    }
+
+    public async Task AddRecordAsync(HarvestRecord record)
+    {
+        record.TenantId = TenantId;
+        record.IsDeleted = false;
+        await using var db = await Factory.CreateDbContextAsync();
+        if (record.MemberId is { } mid && !await db.Members.AnyAsync(m => m.Id == mid && m.TenantId == record.TenantId))
+            record.MemberId = null;
+        db.Records.Add(record);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task SetPlanAsync(int year, Species species, Sex sex, int plannedCount)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var item = await db.PlanItems.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.TenantId == tid && p.Year == year && p.Species == species && p.Sex == sex);
+
+        if (plannedCount <= 0)
+        {
+            if (item is null || item.IsDeleted) return;
+            item.IsDeleted = true;
+        }
+        else if (item is null)
+        {
+            db.PlanItems.Add(new HarvestPlanItem
+            {
+                Id = HarvestPlanItem.CreateId(tid, year, species, sex),
+                TenantId = tid, Year = year, Species = species, Sex = sex, PlannedCount = plannedCount,
+            });
+        }
+        else
+        {
+            item.IsDeleted = false;
+            item.PlannedCount = plannedCount;
+        }
+
+        await db.SaveChangesAsync();
+    }
+}
+
+internal sealed class EfGroundService : EfServiceBase, IGroundService
+{
+    public EfGroundService(IDbContextFactory<AppDbContext> f, ITenantContext t) : base(f, t) { }
+
+    public async Task<HuntingGround?> GetGroundAsync()
+    {
+        var tid = Tenant.Current.Id;
+        await using var db = await Factory.CreateDbContextAsync();
+        return await db.Grounds.AsNoTracking().Where(g => g.TenantId == tid).OrderBy(g => g.Name).FirstOrDefaultAsync();
+    }
+
+    public async Task<IReadOnlyList<PointOfInterest>> GetPointsAsync()
+    {
+        var tid = Tenant.Current.Id;
+        await using var db = await Factory.CreateDbContextAsync();
+        return await db.Points.AsNoTracking().Where(p => p.TenantId == tid).OrderBy(p => p.Name).ToListAsync();
+    }
+
+    public async Task AddPointAsync(PointOfInterest point)
+    {
+        point.TenantId = TenantId;
+        point.IsDeleted = false;
+        await using var db = await Factory.CreateDbContextAsync();
+        db.Points.Add(point);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task RemovePointAsync(Guid id)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var p = await db.Points.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (p is null) return;
+        p.IsDeleted = true;
+        await db.SaveChangesAsync();
+    }
+}

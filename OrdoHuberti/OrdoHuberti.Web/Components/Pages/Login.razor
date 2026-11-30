@@ -1,0 +1,80 @@
+@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using OrdoHuberti.Web.Services
+@inject SignInManager<AppUser> SignIn
+@inject NavigationManager Nav
+
+<PageTitle>Přihlášení</PageTitle>
+
+<div class="card">
+    <div class="card-body">
+        <h4 class="card-title">Přihlášení</h4>
+        @if (error is not null)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        <EditForm Model="Input" method="post" OnValidSubmit="DoLogin" FormName="login">
+            <DataAnnotationsValidator />
+            <div class="mb-3">
+                <label class="form-label" for="email">E-mail</label>
+                <InputText id="email" type="email" class="form-control" @bind-Value="Input.Email" autocomplete="username" />
+                <ValidationMessage For="() => Input.Email" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Heslo</label>
+                <InputText id="password" type="password" class="form-control" @bind-Value="Input.Password" autocomplete="current-password" />
+                <ValidationMessage For="() => Input.Password" class="text-danger" />
+            </div>
+            <div class="form-check mb-3">
+                <InputCheckbox id="remember" class="form-check-input" @bind-Value="Input.RememberMe" />
+                <label class="form-check-label" for="remember">Zůstat přihlášen</label>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Přihlásit</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private string? error;
+
+    [SupplyParameterFromForm]
+    private LoginModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task DoLogin()
+    {
+        var result = await SignIn.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+        if (result.Succeeded)
+        {
+            Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/", forceLoad: true);
+            return;
+        }
+
+        error = result.IsLockedOut
+            ? "Účet je dočasně zamčen kvůli opakovaným chybným pokusům. Zkuste to za chvíli."
+            : "Nesprávný e-mail nebo heslo.";
+    }
+
+    // Přesměrování jen na adresu v rámci této aplikace.
+    private static bool IsLocal(string? url) =>
+        !string.IsNullOrEmpty(url) && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'));
+
+    private sealed class LoginModel
+    {
+        [Required(ErrorMessage = "Zadejte e-mail.")]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Zadejte heslo.")]
+        public string Password { get; set; } = "";
+
+        public bool RememberMe { get; set; }
+    }
+}

@@ -1,0 +1,27 @@
+# Build outputs
+bin/
+obj/
+
+# User-specific files
+.vs/
+*.user
+*.suo
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+
+# OS-generated files
+.DS_Store
+
+# Server data and backups
+App_Data/
+
+# Local settings and secrets
+appsettings.Production.json
+*.user
+.env
+
+# Copilot/VS state
+.vs/
