@@ -9,6 +9,9 @@ public sealed class OrdoDataOptions
     /// <summary>Cesta k souboru SQLite databáze.</summary>
     public string DatabasePath { get; set; } = "ordohuberti.db";
 
+    /// <summary>Režim žurnálu SQLite (WAL, DELETE, TRUNCATE, PERSIST); prázdný = výchozí chování EF Core.</summary>
+    public string? JournalMode { get; set; }
+
     /// <summary>Při prázdné databázi vloží ukázková data.</summary>
     public bool SeedDemoData { get; set; }
 

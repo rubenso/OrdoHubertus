@@ -17,6 +17,9 @@ Directory.CreateDirectory(dataDirectory);
 var paths = new ServerPaths(dataDirectory);
 builder.Services.AddSingleton(paths);
 
+// Na Azure App Service je /home síťový disk: tam nastavte Sqlite__JournalMode=DELETE.
+var journalMode = builder.Configuration["Sqlite:JournalMode"];
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -27,12 +30,17 @@ builder.Services.AddSingleton(new AdditionalRouteAssemblies(typeof(App).Assembly
 builder.Services.AddOrdoHuberti(o =>
 {
     o.DatabasePath = paths.AppDatabase;
+    o.JournalMode = journalMode;
     o.SeedDemoData = builder.Environment.IsDevelopment();
     o.CreateDefaultTenant = true;
 });
 
 // Přihlašovací účty jsou v samostatné databázi; role a údaje o členech v hlavní.
-builder.Services.AddDbContext<AuthDbContext>(o => o.UseSqlite($"Data Source={paths.IdentityDatabase};Default Timeout=30"));
+builder.Services.AddDbContext<AuthDbContext>(o =>
+{
+    o.UseSqlite($"Data Source={paths.IdentityDatabase};Default Timeout=30");
+    if (!string.IsNullOrWhiteSpace(journalMode)) o.AddInterceptors(new SqliteJournalModeInterceptor(journalMode));
+});
 builder.Services.AddIdentityApiEndpoints<AppUser>(o =>
     {
         o.User.RequireUniqueEmail = true;
@@ -67,6 +75,8 @@ builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddSingleton<IAuthService, WebAuthService>();
 builder.Services.AddScoped<IAccountAdmin, AccountAdmin>();
+builder.Services.AddScoped<GroundProfileService>();
+builder.Services.AddScoped<GroundMapService>();
 builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddScoped<IServerBackup, ServerBackup>();
 builder.Services.AddHostedService<BackupWorker>();

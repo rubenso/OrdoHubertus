@@ -1,20 +1,26 @@
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    --maui-status-bar-safe-area-background: rgb(3, 23, 62);
+    --maui-status-bar-safe-area-background: #183d2e;
+    color: #263a30;
+    background: #f5f7f3;
 }
 
 a, .btn-link {
-    color: #006bb7;
+    color: #155d89;
 }
 
 .btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #265a3e;
+    --bs-btn-border-color: #265a3e;
+    --bs-btn-hover-bg: #1c4931;
+    --bs-btn-hover-border-color: #1c4931;
+    --bs-btn-active-bg: #173c29;
+    --bs-btn-active-border-color: #173c29;
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #4c93bc;
 }
 
 .content {

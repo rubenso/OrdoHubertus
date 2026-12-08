@@ -183,7 +183,13 @@ public sealed class LocalSyncStore
             });
             _memberIds = (await _db.Members.IgnoreQueryFilters().Select(m => m.Id).ToListAsync()).ToHashSet();
 
-            await ApplySimpleAsync(c.Grounds, _db.Grounds, (d, s) => { d.Name = s.Name; d.Code = s.Code; d.AreaHa = s.AreaHa; });
+            await ApplySimpleAsync(c.Grounds, _db.Grounds, (d, s) =>
+            {
+                d.Name = s.Name; d.Code = s.Code; d.AreaHa = s.AreaHa; d.Municipality = s.Municipality;
+                d.HolderType = s.HolderType; d.HolderName = s.HolderName; d.HolderAddress = s.HolderAddress; d.HolderIco = s.HolderIco; d.HolderContact = s.HolderContact;
+                d.UserType = s.UserType; d.UserName = s.UserName; d.UserAddress = s.UserAddress; d.UserIco = s.UserIco; d.UserContact = s.UserContact;
+                d.MapLatitude = s.MapLatitude; d.MapLongitude = s.MapLongitude; d.MapZoom = s.MapZoom; d.BoundaryGeoJson = s.BoundaryGeoJson;
+            });
             await ApplyPlanAsync(c.PlanItems);
             await ApplySimpleAsync(c.Points, _db.Points, (d, s) =>
             {

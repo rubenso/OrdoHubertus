@@ -1,0 +1,8 @@
+.ground-map {
+    height: min(60vh, 550px);
+    min-height: 320px;
+    width: 100%;
+    border: 1px solid #9aaca1;
+    border-radius: 0.35rem;
+    background: #e7ede8;
+}

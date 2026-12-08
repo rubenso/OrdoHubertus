@@ -13,7 +13,11 @@ public static class ServiceCollectionExtensions
         configure(options);
 
         services.AddSingleton(options);
-        services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={options.DatabasePath};Default Timeout=30"));
+        services.AddDbContextFactory<AppDbContext>(o =>
+        {
+            o.UseSqlite($"Data Source={options.DatabasePath};Default Timeout=30");
+            if (!string.IsNullOrWhiteSpace(options.JournalMode)) o.AddInterceptors(new SqliteJournalModeInterceptor(options.JournalMode));
+        });
 
         services.AddSingleton<DbTenantContext>();
         services.AddSingleton<ITenantContext>(sp => sp.GetRequiredService<DbTenantContext>());

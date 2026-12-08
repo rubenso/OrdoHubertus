@@ -1,0 +1,167 @@
+@page "/honitba/mapa"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OrdoHuberti.Shared.Models.Policies.FullMember)]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using OrdoHuberti.Web.Services
+@implements IAsyncDisposable
+@inject GroundMapService Maps
+@inject IJSRuntime JS
+
+<PageTitle>Mapa honitby</PageTitle>
+<h1>Mapa honitby</h1>
+<p><a href="honitba">← Zpět na honitbu</a></p>
+@if (message is not null)
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success")" role="status">@message</div>
+}
+@if (settings is not null)
+{
+    <h2 class="h4">@settings.Name</h2>
+    <p>Mapový podklad je volitelný. Při jeho zapnutí OpenStreetMap obdrží vaši IP adresu a přibližnou oblast zobrazení; hranice se neposílá.</p>
+    <button class="btn btn-outline-primary mb-3" disabled="@(!mapReady || tilesEnabled)" @onclick="EnableTiles">Zobrazit podklad OpenStreetMap</button>
+    <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
+    @if (settings.CanManage)
+    {
+        <p class="mt-3">Posuňte mapu a nastavte přiblížení. Pro hranici klikněte na „Kreslit hranici“ a pak na jednotlivé vrcholy. Uložení zachová aktuální výřez mapy.</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button class="btn btn-outline-primary" disabled="@(!mapReady)" @onclick="StartDrawing">Kreslit hranici</button>
+            <button class="btn btn-outline-secondary" disabled="@(!mapReady)" @onclick="ClearBoundary">Odstranit hranici</button>
+        </div>
+        <label class="form-label" for="boundary">Hranice GeoJSON (volitelná)</label>
+        <textarea id="boundary" class="form-control mb-2" rows="4" @bind="settings.BoundaryGeoJson" @bind:event="onchange"></textarea>
+        <p class="text-muted">Lze také vložit GeoJSON Polygon s jedním uzavřeným obrysem. Po uložení se zobrazí na mapě.</p>
+        <button class="btn btn-primary" disabled="@(!mapReady || saving)" @onclick="Save">@(saving ? "Ukládám…" : "Uložit mapu")</button>
+    }
+    else if (string.IsNullOrEmpty(settings.BoundaryGeoJson))
+    {
+        <p class="text-muted mt-2">Hranice honitby zatím není nastavena.</p>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    private GroundMapSettings? settings;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<GroundMap>? callback;
+    private string? mapId;
+    private string? message;
+    private bool isError;
+    private bool mapReady;
+    private bool tilesEnabled;
+    private bool saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            settings = await Maps.GetAsync((await AuthState).User);
+            if (settings is null) { isError = true; message = "Honitba nebyla nalezena."; }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            isError = true;
+            message = "Nemáte oprávnění zobrazit tuto mapu.";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || settings is null) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./ground-map.js");
+            callback = DotNetObjectReference.Create(this);
+            mapId = await module.InvokeAsync<string>("create", "ground-map", settings.Latitude ?? 49.8, settings.Longitude ?? 15.5, settings.Zoom ?? 7, settings.BoundaryGeoJson, callback);
+            mapReady = true;
+        }
+        catch (JSException)
+        {
+            isError = true;
+            message = "Mapu se nepodařilo načíst. Zkontrolujte připojení ke knihovně Leaflet a zkuste stránku znovu načíst.";
+        }
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public Task BoundaryChanged(string? boundary)
+    {
+        if (settings is not null && settings.CanManage) settings.BoundaryGeoJson = boundary;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task TilesFailed()
+    {
+        isError = true;
+        message = "Mapový podklad se nepodařilo načíst. Zkontrolujte připojení k OpenStreetMap.";
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task EnableTiles()
+    {
+        if (module is null || mapId is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("enableTiles", mapId);
+            tilesEnabled = true;
+        }
+        catch (JSException)
+        {
+            isError = true;
+            message = "Mapový podklad se nepodařilo zapnout.";
+        }
+    }
+
+    private async Task StartDrawing()
+    {
+        if (module is not null && mapId is not null) await module.InvokeVoidAsync("startDrawing", mapId);
+    }
+
+    private async Task ClearBoundary()
+    {
+        if (module is not null && mapId is not null) await module.InvokeVoidAsync("clearBoundary", mapId);
+    }
+
+    private async Task Save()
+    {
+        if (settings is null || module is null || mapId is null || saving) return;
+        saving = true;
+        try
+        {
+            var view = await module.InvokeAsync<MapView>("getView", mapId);
+            settings.Latitude = view.Latitude;
+            settings.Longitude = view.Longitude;
+            settings.Zoom = view.Zoom;
+            await Maps.SaveAsync((await AuthState).User, settings);
+            await module.InvokeVoidAsync("showBoundary", mapId, settings.BoundaryGeoJson);
+            isError = false;
+            message = "Mapa honitby byla uložena.";
+        }
+        catch (ValidationException e) { isError = true; message = e.Message; }
+        catch (UnauthorizedAccessException) { isError = true; message = "Nemáte oprávnění upravovat tuto mapu."; }
+        catch (KeyNotFoundException e) { isError = true; message = e.Message; }
+        catch (JSException) { isError = true; message = "Mapu se nepodařilo aktualizovat. Zkontrolujte hranici a načtěte stránku znovu."; }
+        finally { saving = false; }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                if (mapId is not null) await module.InvokeVoidAsync("dispose", mapId);
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+        callback?.Dispose();
+    }
+
+    private sealed class MapView
+    {
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+        public int Zoom { get; set; }
+    }
+}

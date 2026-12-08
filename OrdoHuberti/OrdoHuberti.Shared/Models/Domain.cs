@@ -21,11 +21,28 @@ public class Tenant
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
+public enum GroundPartyType { Individual = 1, Organization = 2 }
+
 public class HuntingGround : TenantEntity
 {
     public string Name { get; set; } = "";
     public string? Code { get; set; }
     public decimal AreaHa { get; set; }
+    public string? Municipality { get; set; }
+    public GroundPartyType? HolderType { get; set; }
+    public string? HolderName { get; set; }
+    public string? HolderAddress { get; set; }
+    public string? HolderIco { get; set; }
+    public string? HolderContact { get; set; }
+    public GroundPartyType? UserType { get; set; }
+    public string? UserName { get; set; }
+    public string? UserAddress { get; set; }
+    public string? UserIco { get; set; }
+    public string? UserContact { get; set; }
+    public double? MapLatitude { get; set; }
+    public double? MapLongitude { get; set; }
+    public int? MapZoom { get; set; }
+    public string? BoundaryGeoJson { get; set; }
 }
 
 public enum MemberRole { Member, Guest, Manager, Chairman, Treasurer, Admin }

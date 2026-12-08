@@ -183,14 +183,44 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<decimal>("AreaHa")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BoundaryGeoJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Code")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("HolderAddress")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HolderContact")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HolderIco")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HolderName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("HolderType")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsDirty")
                         .HasColumnType("INTEGER");
+
+                    b.Property<double?>("MapLatitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("MapLongitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<int?>("MapZoom")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Municipality")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -201,6 +231,21 @@ namespace OrdoHuberti.Data.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("UserAddress")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserContact")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserIco")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("UserType")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

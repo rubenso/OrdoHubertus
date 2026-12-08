@@ -1,0 +1,131 @@
+@page "/honitba/nastaveni"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OrdoHuberti.Shared.Models.Policies.Manage)]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Authorization
+@using OrdoHuberti.Web.Services
+@inject GroundProfileService Profiles
+
+<PageTitle>Nastavení honitby</PageTitle>
+
+<h1>Nastavení honitby</h1>
+<p><a href="honitba">← Zpět na honitbu</a></p>
+
+@if (message is not null)
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success")" role="status">@message</div>
+}
+
+@if (profile is not null)
+{
+    @if (MissingFields.Count > 0)
+    {
+        <div class="alert alert-info">Profil je rozpracovaný. Zbývá doplnit: @string.Join(", ", MissingFields).</div>
+    }
+    <EditForm Model="profile" OnValidSubmit="Save" FormName="ground-settings">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <fieldset class="mb-4">
+            <legend>Základní údaje</legend>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="ground-name">Název *</label><InputText id="ground-name" class="form-control" @bind-Value="profile.Name" /></div>
+                <div class="col-md-6"><label class="form-label" for="ground-code">Evidenční číslo</label><InputText id="ground-code" class="form-control" @bind-Value="profile.Code" /></div>
+                <div class="col-md-6"><label class="form-label" for="ground-municipality">Příslušná ORP</label><InputText id="ground-municipality" class="form-control" @bind-Value="profile.Municipality" /></div>
+                <div class="col-md-6"><label class="form-label" for="ground-area">Výměra v ha</label><InputNumber id="ground-area" class="form-control" @bind-Value="profile.AreaHa" /></div>
+            </div>
+        </fieldset>
+        <fieldset class="mb-4">
+            <legend>Držitel honitby</legend>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="holder-type">Typ subjektu</label><InputSelect id="holder-type" class="form-select" @bind-Value="profile.HolderType"><option value="">Nevybráno</option><option value="Individual">Fyzická osoba</option><option value="Organization">Právnická osoba</option></InputSelect></div>
+                <div class="col-md-6"><label class="form-label" for="holder-name">Název nebo jméno</label><InputText id="holder-name" class="form-control" @bind-Value="profile.HolderName" /></div>
+                <div class="col-md-6"><label class="form-label" for="holder-address">Adresa</label><InputText id="holder-address" class="form-control" @bind-Value="profile.HolderAddress" /></div>
+                <div class="col-md-6"><label class="form-label" for="holder-ico">IČO, pokud je přiděleno</label><InputText id="holder-ico" class="form-control" @bind-Value="profile.HolderIco" /></div>
+                <div class="col-md-6"><label class="form-label" for="holder-contact">Kontakt</label><InputText id="holder-contact" class="form-control" @bind-Value="profile.HolderContact" /></div>
+            </div>
+        </fieldset>
+        <fieldset class="mb-4">
+            <legend>Uživatel honitby</legend>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="user-type">Typ subjektu</label><InputSelect id="user-type" class="form-select" @bind-Value="profile.UserType"><option value="">Nevybráno</option><option value="Individual">Fyzická osoba</option><option value="Organization">Právnická osoba</option></InputSelect></div>
+                <div class="col-md-6"><label class="form-label" for="user-name">Název nebo jméno</label><InputText id="user-name" class="form-control" @bind-Value="profile.UserName" /></div>
+                <div class="col-md-6"><label class="form-label" for="user-address">Adresa</label><InputText id="user-address" class="form-control" @bind-Value="profile.UserAddress" /></div>
+                <div class="col-md-6"><label class="form-label" for="user-ico">IČO, pokud je přiděleno</label><InputText id="user-ico" class="form-control" @bind-Value="profile.UserIco" /></div>
+                <div class="col-md-6"><label class="form-label" for="user-contact">Kontakt</label><InputText id="user-contact" class="form-control" @bind-Value="profile.UserContact" /></div>
+            </div>
+        </fieldset>
+        <button type="submit" class="btn btn-primary" disabled="@saving">@(saving ? "Ukládám…" : "Uložit")</button>
+    </EditForm>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    private GroundProfile? profile;
+    private string? message;
+    private bool isError;
+    private bool saving;
+
+    private List<string> MissingFields
+    {
+        get
+        {
+            var missing = new List<string>();
+            if (profile is null) return missing;
+            if (string.IsNullOrWhiteSpace(profile.Code)) missing.Add("evidenční číslo");
+            if (string.IsNullOrWhiteSpace(profile.Municipality)) missing.Add("ORP");
+            if (profile.AreaHa <= 0) missing.Add("výměru");
+            if (profile.HolderType is null) missing.Add("typ držitele");
+            if (string.IsNullOrWhiteSpace(profile.HolderName)) missing.Add("držitele");
+            if (string.IsNullOrWhiteSpace(profile.HolderAddress)) missing.Add("adresu držitele");
+            if (profile.HolderType == OrdoHuberti.Shared.Models.GroundPartyType.Organization && string.IsNullOrWhiteSpace(profile.HolderIco)) missing.Add("IČO držitele");
+            if (string.IsNullOrWhiteSpace(profile.HolderContact)) missing.Add("kontakt držitele");
+            if (profile.UserType is null) missing.Add("typ uživatele");
+            if (string.IsNullOrWhiteSpace(profile.UserName)) missing.Add("uživatele honitby");
+            if (string.IsNullOrWhiteSpace(profile.UserAddress)) missing.Add("adresu uživatele");
+            if (profile.UserType == OrdoHuberti.Shared.Models.GroundPartyType.Organization && string.IsNullOrWhiteSpace(profile.UserIco)) missing.Add("IČO uživatele");
+            if (string.IsNullOrWhiteSpace(profile.UserContact)) missing.Add("kontakt uživatele");
+            return missing;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            profile = await Profiles.GetAsync((await AuthState).User);
+            if (profile is null) { isError = true; message = "Honitba nebyla nalezena."; }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            isError = true;
+            message = "Nemáte oprávnění spravovat tuto honitbu.";
+        }
+    }
+
+    private async Task Save()
+    {
+        if (profile is null || saving) return;
+        saving = true;
+        try
+        {
+            await Profiles.SaveAsync((await AuthState).User, profile);
+            isError = false;
+            message = "Nastavení honitby bylo uloženo.";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            isError = true;
+            message = "Nemáte oprávnění spravovat tuto honitbu.";
+        }
+        catch (ValidationException e)
+        {
+            isError = true;
+            message = e.Message;
+        }
+        catch (KeyNotFoundException e)
+        {
+            isError = true;
+            message = e.Message;
+        }
+        finally { saving = false; }
+    }
+}

@@ -1,6 +1,7 @@
 @page "/honitba"
 @attribute [Authorize(Policy = Policies.FullMember)]
 @inject IGroundService Ground
+@inject IAuthService Auth
 
 <PageTitle>Honitba</PageTitle>
 
@@ -9,6 +10,16 @@
 @if (ground is not null)
 {
     <p>@ground.Name (@ground.Code) · @ground.AreaHa.ToString("N0") ha</p>
+    @if (!Auth.SupportsInlineLogin)
+    {
+        <p>
+            <a class="btn btn-outline-primary" href="honitba/mapa">Mapa honitby</a>
+            @if (canManage)
+            {
+                <a class="btn btn-outline-primary" href="honitba/nastaveni">Nastavení honitby</a>
+            }
+        </p>
+    }
 }
 
 <table class="table align-middle">
