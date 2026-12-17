@@ -46,6 +46,24 @@ internal sealed class EfMemberService : EfServiceBase, IMemberService
         await db.SaveChangesAsync();
     }
 
+    public async Task UpdateAsync(Member member)
+    {
+        var tid = TenantId;
+        if (string.IsNullOrWhiteSpace(member.FullName)) throw new ArgumentException("Jméno je povinné.");
+        if (member.BrigadeHours < 0) throw new ArgumentException("Hodiny brigád nesmí být záporné.");
+        await using var db = await Factory.CreateDbContextAsync();
+        var m = await db.Members.FirstOrDefaultAsync(x => x.Id == member.Id && x.TenantId == tid);
+        if (m is null) return;
+        m.FullName = member.FullName.Trim();
+        m.Email = string.IsNullOrWhiteSpace(member.Email) ? null : member.Email.Trim();
+        m.Phone = string.IsNullOrWhiteSpace(member.Phone) ? null : member.Phone.Trim();
+        m.FirearmLicenseValidTo = member.FirearmLicenseValidTo;
+        m.HuntingTicketValidTo = member.HuntingTicketValidTo;
+        m.FeePaid = member.FeePaid;
+        m.BrigadeHours = member.BrigadeHours;
+        await db.SaveChangesAsync();
+    }
+
     public async Task SetRoleAsync(Guid id, MemberRole role)
     {
         var tid = TenantId;

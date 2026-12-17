@@ -12,6 +12,8 @@ public interface IMemberService
 {
     Task<IReadOnlyList<Member>> GetAllAsync();
     Task AddAsync(Member member);
+    /// <summary>Upraví údaje člena kromě role (ta má vlastní kontrolu oprávnění).</summary>
+    Task UpdateAsync(Member member);
     Task SetRoleAsync(Guid id, MemberRole role);
     Task RemoveAsync(Guid id);
 }
