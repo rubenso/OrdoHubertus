@@ -2,6 +2,8 @@
 
 Aplikace pro hospodáře myslivecké organizace: členové, honitba a mapa, plán, evidence a poplatky. Obsahuje webovou administraci a mobilní aplikaci s offline synchronizací.
 
+Aktuální stav a rozpracované úkoly: [docs/stav-projektu.md](docs/stav-projektu.md).
+
 ## Struktura
 
 | Projekt | Popis |
