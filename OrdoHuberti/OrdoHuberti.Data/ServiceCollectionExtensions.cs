@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using OrdoHuberti.Shared.Models;
 using OrdoHuberti.Shared.Services;
 
 namespace OrdoHuberti.Data;
@@ -29,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IHarvestService, EfHarvestService>();
         services.AddScoped<IGroundService, EfGroundService>();
         services.AddScoped(typeof(ICrudService<>), typeof(EfCrudService<>));
+        services.AddScoped<ICrudService<ManagedGame>, EfManagedGameService>();
         return services;
     }
 }

@@ -9,6 +9,7 @@
 @using OrdoHuberti.Shared.Components
 @inject GroundMapService Maps
 @inject IGroundService Ground
+@inject ILocationService Locations
 @inject IHarvestService Harvest
 @inject IMemberService MemberList
 @inject IJSRuntime JS
@@ -48,7 +49,7 @@
         <MudText Class="mb-2">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</MudText>
     }
     <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">Modré značky jsou body zájmu, oranžová kolečka jsou úlovky letos.</MudText>
+    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">Modré značky jsou body zájmu, oranžová kolečka jsou úlovky letos. Zelené tečky jsou členové, kteří sdílejí polohu (aktualizace každou minutu).</MudText>
     @if (harvestDialog)
     {
         <HarvestDialog Members="memberList" CanManage="settings.CanManage" MyId="myId" Position="dialogPosition" OnSaved="HarvestSaved" OnClose="CloseDialogs" />
@@ -95,6 +96,7 @@
     private (double Lat, double Lon)? dialogPosition;
     private IReadOnlyList<Member> memberList = Array.Empty<Member>();
     private Guid? myId;
+    private CancellationTokenSource? locationCts;
 
     protected override async Task OnInitializedAsync()
     {
@@ -124,6 +126,9 @@
             mapReady = true;
             await RefreshPointsAsync();
             await RefreshHarvestsAsync();
+            await RefreshLocationsAsync();
+            locationCts = new CancellationTokenSource();
+            _ = LocationLoopAsync(locationCts.Token);
         }
         catch (JSException)
         {
@@ -197,6 +202,37 @@
             })
             .ToList();
         await module.InvokeVoidAsync("showHarvests", mapId, records);
+    }
+
+    private async Task RefreshLocationsAsync()
+    {
+        if (module is null || mapId is null) return;
+        var now = DateTime.UtcNow;
+        var positions = (await Locations.GetActiveAsync())
+            .Select(p => new
+            {
+                p.Name,
+                p.Latitude,
+                p.Longitude,
+                MinutesAgo = Math.Max(0, (int)(now - p.UpdatedAt).TotalMinutes),
+            })
+            .ToList();
+        await module.InvokeVoidAsync("showLocations", mapId, positions);
+    }
+
+    private async Task LocationLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(LiveLocation.RefreshInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                try { await InvokeAsync(RefreshLocationsAsync); }
+                catch (JSException) { }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
     }
 
     private async Task StartPick(PickKind kind)
@@ -305,6 +341,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        locationCts?.Cancel();
         if (module is not null)
         {
             try

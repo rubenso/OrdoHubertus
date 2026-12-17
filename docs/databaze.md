@@ -29,6 +29,9 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 | `GameCounts` | Honitba → Stavy zvěře | Year, Type (jarní/podzimní/sčítání), Species, Sex, Count, Method | |
 | `FoundGame` | Honitba → Uhynulá zvěř | Date, Species, Sex, Cause, Latitude, Longitude, ReportedToVet | MemberId → Members |
 | `Damages` | Honitba → Škody zvěří | Date, OwnerName, CadastralArea, ParcelNumber, Crop, Species, AreaHa, Amount, Status, Latitude, Longitude | |
+| `GameSeasons` | Administrace → Zákon o myslivosti → Doby lovu | Category, SpeciesName, FromDay, FromMonth, ToDay, ToMonth (vše null = bez doby lovu), Note | |
+| `ManagedGames` | Administrace → Zvěř obhospodařovaná lovem → Normovaná / Nenormovaná | Title, Kind (Normovaná/Nenormovaná), Note | owned kolekce `ManagedGameSpecies` (GameSeasonId → GameSeasons, kaskádově) |
+| `MemberLocations` | Sdílení polohy (přihlášený člen na mapě honitby) | MemberId (PK), Latitude, Longitude, Accuracy, UpdatedAt | MemberId → Members, jeden řádek na člena, drží se jen poslední poloha |
 
 Všechny cizí klíče na členy a body mají při smazání nastaveno `SET NULL`. Částky jsou v Kč (`decimal`), souřadnice ve WGS 84.
 
@@ -42,6 +45,9 @@ erDiagram
 	Members ||--o{ FoundGame : "nalezl"
 	Members ||--o{ GuestPermits : "vystavil"
 	Members ||--o{ Announcements : "autor"
+	Members ||--|| MemberLocations : "sdílí polohu"
+	ManagedGames ||--o{ ManagedGameSpecies : "druhy"
+	GameSeasons ||--o{ ManagedGameSpecies : "doba lovu"
 	Events ||--o{ Brigades : "brigáda na akci"
 	Points ||--o{ Feedings : "krmeno na"
 	Announcements { guid Id string Title date PublishedOn bool Pinned }
@@ -53,6 +59,10 @@ erDiagram
 	GameCounts { guid Id int Year int Type int Species int Count }
 	FoundGame { guid Id date Date int Cause double Latitude double Longitude }
 	Damages { guid Id string OwnerName string CadastralArea string ParcelNumber decimal Amount }
+	GameSeasons { guid Id string Category string SpeciesName int FromDay int ToDay }
+	ManagedGames { guid Id string Title int Kind }
+	ManagedGameSpecies { guid ManagedGameId guid GameSeasonId }
+	MemberLocations { guid MemberId double Latitude double Longitude datetime UpdatedAt }
 ```
 
 ## Zapojení do architektury

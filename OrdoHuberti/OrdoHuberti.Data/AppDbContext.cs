@@ -56,6 +56,9 @@ public class AppDbContext : DbContext
     public DbSet<GameCount> GameCounts => Set<GameCount>();
     public DbSet<FoundGameRecord> FoundGame => Set<FoundGameRecord>();
     public DbSet<GuestPermit> GuestPermits => Set<GuestPermit>();
+    public DbSet<GameSeason> GameSeasons => Set<GameSeason>();
+    public DbSet<ManagedGame> ManagedGames => Set<ManagedGame>();
+    public DbSet<MemberLocation> MemberLocations => Set<MemberLocation>();
     public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
 
     public bool ClientMode => _settings.ClientMode;
@@ -112,6 +115,8 @@ public class AppDbContext : DbContext
         ConfigureTenantEntity<GameCount>(b);
         ConfigureTenantEntity<FoundGameRecord>(b);
         ConfigureTenantEntity<GuestPermit>(b);
+        ConfigureTenantEntity<GameSeason>(b);
+        ConfigureTenantEntity<ManagedGame>(b);
 
         b.Entity<Announcement>().Property(x => x.Title).HasMaxLength(200);
         b.Entity<DocumentLink>().Property(x => x.Title).HasMaxLength(200);
@@ -134,6 +139,29 @@ public class AppDbContext : DbContext
         b.Entity<FoundGameRecord>().HasIndex(x => new { x.TenantId, x.Date });
         b.Entity<GameCount>().HasIndex(x => new { x.TenantId, x.Year, x.Type });
         b.Entity<GuestPermit>().HasIndex(x => new { x.TenantId, x.ValidTo });
+
+        b.Entity<GameSeason>().Property(x => x.Category).HasMaxLength(200);
+        b.Entity<GameSeason>().Property(x => x.SpeciesName).HasMaxLength(200);
+        b.Entity<GameSeason>().HasIndex(x => new { x.TenantId, x.Category });
+        b.Entity<ManagedGame>().Property(x => x.Title).HasMaxLength(200);
+        b.Entity<ManagedGame>().HasIndex(x => new { x.TenantId, x.Kind });
+        b.Entity<ManagedGame>().OwnsMany(g => g.Species, s =>
+        {
+            s.ToTable("ManagedGameSpecies");
+            s.WithOwner().HasForeignKey("ManagedGameId");
+            s.HasKey("ManagedGameId", nameof(ManagedGameSpecies.GameSeasonId));
+            s.HasOne<GameSeason>().WithMany().HasForeignKey(x => x.GameSeasonId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Poslední poloha člena na mapě honitby; nesynchronizuje se a nemá časové razítko verze.
+        b.Entity<MemberLocation>(e =>
+        {
+            e.HasKey(x => x.MemberId);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.TenantId);
+            e.Property(x => x.UpdatedAt).HasConversion(UtcConverter);
+        });
     }
 
     private static void ConfigureTenantEntity<T>(ModelBuilder b) where T : TenantEntity

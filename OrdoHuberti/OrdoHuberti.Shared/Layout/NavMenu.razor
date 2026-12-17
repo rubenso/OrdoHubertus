@@ -80,6 +80,21 @@
                 </NavLink>
             </div>
         </AuthorizeView>
+
+        @if (!Auth.SupportsInlineLogin)
+        {
+            <AuthorizeView Policy="@Policies.Manage">
+                <NavGroup Title="Administrace" Icon="🛠️" Paths="@(["administrace"])">
+                    <NavGroup Title="Zákon o myslivosti" Icon="📜" Paths="@(["administrace/doby-lovu"])">
+                        <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Doby lovu</NavLink>
+                    </NavGroup>
+                    <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])">
+                        <NavLink class="nav-link" href="administrace/zver-normovana" Match="NavLinkMatch.All">Normovaná</NavLink>
+                        <NavLink class="nav-link" href="administrace/zver-nenormovana" Match="NavLinkMatch.All">Nenormovaná</NavLink>
+                    </NavGroup>
+                </NavGroup>
+            </AuthorizeView>
+        }
     </nav>
 </div>
 

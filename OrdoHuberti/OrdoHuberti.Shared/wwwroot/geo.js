@@ -11,3 +11,13 @@ export function getPosition() {
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     });
 }
+
+// Příznak „sdílím polohu“ si prohlížeč pamatuje, aby se sdílení po obnovení stránky obnovilo.
+export function getFlag(key) {
+    return localStorage.getItem(key) === '1';
+}
+
+export function setFlag(key, value) {
+    if (value) localStorage.setItem(key, '1');
+    else localStorage.removeItem(key);
+}

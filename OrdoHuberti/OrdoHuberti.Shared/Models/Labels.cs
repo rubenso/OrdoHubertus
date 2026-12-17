@@ -122,6 +122,8 @@ public static class Labels
         _ => "Jiné"
     };
 
+    public static string Cz(this ManagedGameKind v) => v == ManagedGameKind.Normovana ? "Normovaná" : "Nenormovaná";
+
     /// <summary>Český popisek libovolného výčtu v seznamu (hodnoty bez popisku vrátí jako text).</summary>
     public static string CzLabel(Enum v) => v switch
     {
@@ -138,6 +140,7 @@ public static class Labels
         CountType x => x.Cz(),
         FoundCause x => x.Cz(),
         PointType x => x.Cz(),
+        ManagedGameKind x => x.Cz(),
         _ => v.ToString()
     };
 }

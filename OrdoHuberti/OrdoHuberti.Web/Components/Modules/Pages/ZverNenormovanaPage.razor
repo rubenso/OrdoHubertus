@@ -1,0 +1,6 @@
+@page "/administrace/zver-nenormovana"
+@attribute [Authorize(Policy = Policies.Manage)]
+
+<PageTitle>Zvěř obhospodařovaná lovem – nenormovaná</PageTitle>
+
+<ManagedGameList Kind="ManagedGameKind.Nenormovana" />

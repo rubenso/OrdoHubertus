@@ -50,6 +50,14 @@ public interface ICrudService<T> where T : TenantEntity
     Task RemoveAsync(Guid id);
 }
 
+/// <summary>Sdílení polohy účastníků v honitbě. Používá webová aplikace v prohlížeči telefonu.</summary>
+public interface ILocationService
+{
+    Task ShareAsync(Guid memberId, double latitude, double longitude, double accuracy);
+    Task StopAsync(Guid memberId);
+    Task<IReadOnlyList<SharedPosition>> GetActiveAsync();
+}
+
 public interface IGroundService
 {
     Task<HuntingGround?> GetGroundAsync();

@@ -89,6 +89,25 @@ export function showHarvests(id, records) {
     }
 }
 
+// Členové sdílející polohu; jméno se vkládá přes textContent, aby nešlo o HTML injection.
+export function showLocations(id, positions) {
+    const state = maps.get(id);
+    if (!state.locationLayer) state.locationLayer = L.layerGroup().addTo(state.map);
+    state.locationLayer.clearLayers();
+    for (const p of positions) {
+        if (typeof p.latitude !== 'number' || typeof p.longitude !== 'number') continue;
+        const tip = document.createElement('span');
+        tip.textContent = `${p.name} – ${p.minutesAgo < 1 ? 'právě teď' : 'před ' + p.minutesAgo + ' min'}`;
+        const icon = L.divIcon({
+            className: 'live-pos',
+            html: '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#2e7d32;border:2px solid #fff;box-shadow:0 0 0 2px #2e7d32;"></span>',
+            iconSize: [18, 18],
+            iconAnchor: [9, 9],
+        });
+        L.marker([p.latitude, p.longitude], { icon, keyboard: false }).bindTooltip(tip).addTo(state.locationLayer);
+    }
+}
+
 export function startDrawing(id) {
     const state = maps.get(id);
     setPicking(state, false);

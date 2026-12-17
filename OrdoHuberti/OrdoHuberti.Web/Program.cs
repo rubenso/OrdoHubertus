@@ -79,6 +79,7 @@ builder.Services.AddSingleton<IAuthService, WebAuthService>();
 builder.Services.AddScoped<IAccountAdmin, AccountAdmin>();
 builder.Services.AddScoped<GroundProfileService>();
 builder.Services.AddScoped<GroundMapService>();
+builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddScoped<IServerBackup, ServerBackup>();
 builder.Services.AddHostedService<BackupWorker>();

@@ -127,3 +127,32 @@ public class GuestPermit : TenantEntity
     public Guid? IssuedByMemberId { get; set; }
     public string? Note { get; set; }
 }
+
+/// <summary>Doba lovu druhu zvěře podle zákona o myslivosti. Seznam zadává hospodář. Všechny údaje o dni prázdné = bez doby lovu.</summary>
+public class GameSeason : TenantEntity
+{
+    public string Category { get; set; } = "";
+    public string SpeciesName { get; set; } = "";
+    public int? FromDay { get; set; }
+    public int? FromMonth { get; set; }
+    public int? ToDay { get; set; }
+    public int? ToMonth { get; set; }
+    public string? Note { get; set; }
+}
+
+public enum ManagedGameKind { Normovana, Nenormovana }
+
+/// <summary>Zvěř obhospodařovaná lovem: název a druhy vybrané z dob lovu.</summary>
+public class ManagedGame : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public ManagedGameKind Kind { get; set; }
+    public List<ManagedGameSpecies> Species { get; set; } = new();
+    public string? Note { get; set; }
+}
+
+/// <summary>Druh vybraný u zvěře obhospodařované lovem (vlastněná tabulka).</summary>
+public class ManagedGameSpecies
+{
+    public Guid GameSeasonId { get; set; }
+}

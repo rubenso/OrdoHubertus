@@ -15,7 +15,7 @@ namespace OrdoHuberti.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("OrdoHuberti.Data.SyncStateEntry", b =>
                 {
@@ -398,6 +398,60 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("GameCounts");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.GameSeason", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("FromDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("FromMonth")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SpeciesName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ToDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ToMonth")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Category");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.ToTable("GameSeasons");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.GuestPermit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -741,6 +795,46 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("Ledger");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.ManagedGame", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Kind");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.ToTable("ManagedGames");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -792,6 +886,33 @@ namespace OrdoHuberti.Data.Migrations
                     b.HasIndex("TenantId", "UpdatedAt");
 
                     b.ToTable("Members");
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.MemberLocation", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Accuracy")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("MemberId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("MemberLocations");
                 });
 
             modelBuilder.Entity("OrdoHuberti.Shared.Models.PointOfInterest", b =>
@@ -953,6 +1074,15 @@ namespace OrdoHuberti.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.GameSeason", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.GuestPermit", b =>
                 {
                     b.HasOne("OrdoHuberti.Shared.Models.Member", null)
@@ -1054,8 +1184,58 @@ namespace OrdoHuberti.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.ManagedGame", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("OrdoHuberti.Shared.Models.ManagedGameSpecies", "Species", b1 =>
+                        {
+                            b1.Property<Guid>("ManagedGameId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("GameSeasonId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("ManagedGameId", "GameSeasonId");
+
+                            b1.HasIndex("GameSeasonId");
+
+                            b1.ToTable("ManagedGameSpecies", (string)null);
+
+                            b1.HasOne("OrdoHuberti.Shared.Models.GameSeason", null)
+                                .WithMany()
+                                .HasForeignKey("GameSeasonId")
+                                .OnDelete(DeleteBehavior.Cascade)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("ManagedGameId");
+                        });
+
+                    b.Navigation("Species");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.Member", b =>
                 {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.MemberLocation", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

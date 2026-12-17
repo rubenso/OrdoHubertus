@@ -1,0 +1,145 @@
+@implements IAsyncDisposable
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+@if (service is not null && MemberId is not null)
+{
+    <div class="d-flex align-center gap-2">
+        <MudSwitch T="bool" Value="sharing" ValueChanged="OnToggled" Label="Sdílet polohu" Color="Color.Success" />
+        @if (message is not null)
+        {
+            <small class="text-muted">@message</small>
+        }
+    </div>
+}
+
+@code {
+    private ILocationService? service;
+    private IJSObjectReference? module;
+    private CancellationTokenSource? loopCts;
+    private bool sharing;
+    private string? message;
+
+    [Parameter] public Guid? MemberId { get; set; }
+
+    private string FlagKey => $"ordo.sharePosition.{MemberId}";
+
+    protected override void OnInitialized() => service = Services.GetService<ILocationService>();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || service is null || MemberId is null) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/OrdoHuberti.Shared/geo.js");
+            if (await module.InvokeAsync<bool>("getFlag", FlagKey))
+                await StartAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private Task OnToggled(bool on) => on ? StartAsync() : StopAsync();
+
+    private async Task StartAsync()
+    {
+        if (service is null || module is null || MemberId is null || loopCts is not null) return;
+        sharing = true;
+        if (!await SendOnceAsync())
+        {
+            await StopAsync();
+            return;
+        }
+        await module.InvokeVoidAsync("setFlag", FlagKey, true);
+        loopCts = new CancellationTokenSource();
+        _ = RunLoopAsync(loopCts.Token);
+    }
+
+    private async Task StopAsync()
+    {
+        sharing = false;
+        message = null;
+        loopCts?.Cancel();
+        loopCts = null;
+        if (service is not null && MemberId is { } id)
+        {
+            try { await service.StopAsync(id); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                message = "Sdílení se na serveru nepodařilo vypnout.";
+            }
+        }
+        if (module is not null)
+        {
+            try { await module.InvokeVoidAsync("setFlag", FlagKey, false); }
+            catch (JSDisconnectedException) { }
+        }
+        StateHasChanged();
+    }
+
+    /// <summary>Vrátí false, když sdílení nelze dál provádět (zakázaný přístup k poloze).</summary>
+    private async Task<bool> SendOnceAsync()
+    {
+        if (service is null || module is null || MemberId is not { } id || !sharing) return false;
+        var fix = await module.InvokeAsync<PositionResult>("getPosition");
+        if (fix.Error is not null)
+        {
+            message = fix.Error switch
+            {
+                "denied" => "Přístup k poloze je v prohlížeči zakázán.",
+                "unsupported" => "Prohlížeč nepodporuje zjištění polohy.",
+                _ => "Polohu se nepodařilo zjistit, zkusím to znovu.",
+            };
+            return fix.Error == "unavailable";
+        }
+        try
+        {
+            await service.ShareAsync(id, fix.Lat!.Value, fix.Lon!.Value, fix.Accuracy);
+            message = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            message = "Polohu se nepodařilo odeslat, zkusím to znovu.";
+        }
+        return true;
+    }
+
+    private async Task RunLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(LiveLocation.RefreshInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                bool ok = false;
+                await InvokeAsync(async () => ok = await SendOnceAsync());
+                if (!ok)
+                {
+                    await InvokeAsync(StopAsync);
+                    return;
+                }
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        loopCts?.Cancel();
+        loopCts = null;
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
+    private sealed class PositionResult
+    {
+        public double? Lat { get; set; }
+        public double? Lon { get; set; }
+        public double Accuracy { get; set; }
+        public string? Error { get; set; }
+    }
+}

@@ -1,0 +1,64 @@
+@page "/administrace/doby-lovu"
+@attribute [Authorize(Policy = Policies.Manage)]
+
+<PageTitle>Doby lovu</PageTitle>
+
+<CrudPage T="GameSeason" Title="Doby lovu" Description="Doby lovu podle Zákona o myslivosti. Zvěř bez zadaného období nemá vyplněnou dobu lovu."
+          AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
+          Create="() => new GameSeason()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
+    <Header><MudTh>Kategorie</MudTh><MudTh>Zvěř</MudTh><MudTh>Doba lovu</MudTh><MudTh>Poznámka</MudTh></Header>
+    <Row Context="s">
+        <MudTd DataLabel="Kategorie">@s.Category</MudTd>
+        <MudTd DataLabel="Zvěř">@s.SpeciesName</MudTd>
+        <MudTd DataLabel="Doba lovu">@FormatSeason(s)</MudTd>
+        <MudTd DataLabel="Poznámka">@s.Note</MudTd>
+    </Row>
+    <Form Context="s">
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Kategorie" @bind-Value="s.Category" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Zvěř" @bind-Value="s.SpeciesName" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="6" md="3">
+            <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Od (den)" @bind-Value="s.FromDay" Min="1" Max="31" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="6" md="3">
+            <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Od (měsíc)" @bind-Value="s.FromMonth" Min="1" Max="12" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="6" md="3">
+            <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Do (den)" @bind-Value="s.ToDay" Min="1" Max="31" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="6" md="3">
+            <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Do (měsíc)" @bind-Value="s.ToMonth" Min="1" Max="12" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" @bind-Value="s.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+    </Form>
+</CrudPage>
+
+@code {
+    private static IEnumerable<GameSeason> Sort(IEnumerable<GameSeason> all) =>
+        all.OrderBy(s => s.Category).ThenBy(s => s.SpeciesName);
+
+    private static string FormatSeason(GameSeason s) =>
+        s.FromDay is null || s.FromMonth is null || s.ToDay is null || s.ToMonth is null
+            ? "bez údaje"
+            : $"{s.FromDay}. {s.FromMonth}. – {s.ToDay}. {s.ToMonth}.";
+
+    private static string? Validate(GameSeason s)
+    {
+        if (string.IsNullOrWhiteSpace(s.SpeciesName)) return "Zadejte název zvěře.";
+        var parts = new[] { s.FromDay, s.FromMonth, s.ToDay, s.ToMonth };
+        if (parts.All(v => v is null)) return null;
+        if (parts.Any(v => v is null)) return "Doba lovu musí mít vyplněný celý začátek i konec, nebo nemá být vyplněna vůbec.";
+        return IsValidDate(s.FromDay!.Value, s.FromMonth!.Value) && IsValidDate(s.ToDay!.Value, s.ToMonth!.Value)
+            ? null
+            : "Zadané datum neexistuje.";
+    }
+
+    // Přestupný rok, aby byl únor 29. dnem platným.
+    private static bool IsValidDate(int day, int month) =>
+        month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(2024, month);
+}

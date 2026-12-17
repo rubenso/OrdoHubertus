@@ -20,6 +20,7 @@
             <AuthorizeView>
                 <Authorized>
                     <span>@context.User.Identity?.Name <small class="text-muted">(@RoleLabel(context.User))</small></span>
+                    <LocationShareToggle MemberId="context.User.GetMemberId()" />
                     @if (sync is not null)
                     {
                         <small class="text-muted">@SyncStatus()</small>
