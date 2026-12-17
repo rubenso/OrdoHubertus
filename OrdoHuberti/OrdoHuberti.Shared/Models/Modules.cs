@@ -1,0 +1,129 @@
+namespace OrdoHuberti.Shared.Models;
+
+// Další moduly hospodáře. Všechny entity patří spolku (TenantEntity), mažou se jen příznakem
+// a mají časové razítko změny, takže je půjde později přidat do synchronizace s mobilem.
+
+/// <summary>Nástěnka: oznámení spolku.</summary>
+public class Announcement : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public string? Body { get; set; }
+    public DateOnly PublishedOn { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly? ExpiresOn { get; set; }
+    public bool Pinned { get; set; }
+    public Guid? AuthorMemberId { get; set; }
+}
+
+public enum DocumentCategory { Statutes, Minutes, Permit, Plan, Insurance, Other }
+
+/// <summary>Dokument spolku. Zatím odkaz na soubor jinde; vlastní úložiště souborů se doplní později.</summary>
+public class DocumentLink : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public DocumentCategory Category { get; set; }
+    public string? Url { get; set; }
+    public DateOnly? ValidTo { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>Odpracovaná brigáda člena.</summary>
+public class BrigadeEntry : TenantEntity
+{
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public Guid? MemberId { get; set; }
+    public decimal Hours { get; set; }
+    public string? Description { get; set; }
+    public Guid? EventId { get; set; }
+}
+
+public enum LedgerKind { Income, Expense }
+
+public enum LedgerCategory { Fee, Lease, Feed, Equipment, Damage, Insurance, Event, Other }
+
+/// <summary>Pokladní doklad: příjem nebo výdaj spolku.</summary>
+public class LedgerEntry : TenantEntity
+{
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public LedgerKind Kind { get; set; } = LedgerKind.Expense;
+    public LedgerCategory Category { get; set; } = LedgerCategory.Other;
+    public decimal Amount { get; set; }
+    public Guid? MemberId { get; set; }
+    public string? DocumentNumber { get; set; }
+    public string? Description { get; set; }
+}
+
+public enum FeedType { Corn, Hay, Pellets, Salt, Beet, Other }
+
+/// <summary>Přikrmování nebo solení na krmelci, solnisku či políčku.</summary>
+public class FeedingRecord : TenantEntity
+{
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public Guid? PointId { get; set; }
+    public FeedType Feed { get; set; }
+    public decimal QuantityKg { get; set; }
+    public Guid? MemberId { get; set; }
+    public string? Note { get; set; }
+}
+
+public enum DamageStatus { New, Inspected, Settled, Rejected }
+
+/// <summary>Škoda způsobená zvěří na pozemku (katastrální území a parcela umožní napojení na katastr).</summary>
+public class DamageClaim : TenantEntity
+{
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public string OwnerName { get; set; } = "";
+    public string? CadastralArea { get; set; }
+    public string? ParcelNumber { get; set; }
+    public string? Crop { get; set; }
+    public Species? Species { get; set; }
+    public decimal? AreaHa { get; set; }
+    public decimal? Amount { get; set; }
+    public DamageStatus Status { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string? Note { get; set; }
+}
+
+public enum CountType { Spring, Autumn, Census }
+
+/// <summary>Zjištěný stav zvěře (jarní a podzimní kmenové stavy, sčítání).</summary>
+public class GameCount : TenantEntity
+{
+    public int Year { get; set; } = DateTime.Today.Year;
+    public CountType Type { get; set; }
+    public Species Species { get; set; }
+    public Sex Sex { get; set; }
+    public int Count { get; set; }
+    public string? Method { get; set; }
+    public string? Note { get; set; }
+}
+
+public enum FoundCause { Traffic, Disease, Predator, Weather, Unknown, Other }
+
+/// <summary>Nález uhynulé zvěře (důležité např. při hlášení nákaz).</summary>
+public class FoundGameRecord : TenantEntity
+{
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public Species Species { get; set; }
+    public Sex Sex { get; set; }
+    public FoundCause Cause { get; set; } = FoundCause.Unknown;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public bool ReportedToVet { get; set; }
+    public Guid? MemberId { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>Povolenka k lovu pro hosta.</summary>
+public class GuestPermit : TenantEntity
+{
+    public string GuestName { get; set; } = "";
+    public string? GuestContact { get; set; }
+    public DateOnly ValidFrom { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly ValidTo { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public string? Scope { get; set; }
+    public decimal Fee { get; set; }
+    public bool Paid { get; set; }
+    public Guid? IssuedByMemberId { get; set; }
+    public string? Note { get; set; }
+}

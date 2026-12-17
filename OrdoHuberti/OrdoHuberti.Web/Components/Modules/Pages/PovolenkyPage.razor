@@ -1,0 +1,84 @@
+@page "/povolenky"
+@attribute [Authorize(Policy = Policies.Staff)]
+@inject IMemberService Members
+
+<PageTitle>Povolenky hostů</PageTitle>
+
+<CrudPage T="GuestPermit" Title="Povolenky hostů" Description="Povolenky k lovu pro hosty: platnost, rozsah a poplatek."
+          AddText="Nová povolenka" EditText="Upravit povolenku" EmptyText="Zatím nejsou vystavené žádné povolenky."
+          Create="() => new GuestPermit()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
+    <Header><th>Host</th><th>Platnost</th><th>Rozsah</th><th class="text-end">Poplatek</th><th>Vystavil</th><th>Stav</th></Header>
+    <Row Context="g">
+        <td>@g.GuestName<small class="text-muted d-block">@g.GuestContact</small></td>
+        <td>@g.ValidFrom.ToString("d. M. yyyy") – @g.ValidTo.ToString("d. M. yyyy")</td>
+        <td>@g.Scope</td>
+        <td class="text-end">@g.Fee.ToString("N0") Kč @(g.Paid ? "✔" : "")</td>
+        <td>@members.FirstOrDefault(m => m.Id == g.IssuedByMemberId)?.FullName</td>
+        <td>
+            @if (g.ValidTo < Today) { <span class="badge text-bg-secondary">prošla</span> }
+            else if (g.ValidFrom > Today) { <span class="badge text-bg-info">budoucí</span> }
+            else { <span class="badge text-bg-success">platná</span> }
+        </td>
+    </Row>
+    <Form Context="g">
+        <div class="col-md-6">
+            <label class="form-label">Jméno hosta</label>
+            <InputText class="form-control" @bind-Value="g.GuestName" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Kontakt</label>
+            <InputText class="form-control" @bind-Value="g.GuestContact" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Platí od</label>
+            <InputDate class="form-control" @bind-Value="g.ValidFrom" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Platí do</label>
+            <InputDate class="form-control" @bind-Value="g.ValidTo" />
+        </div>
+        <div class="col-12">
+            <label class="form-label">Rozsah (zvěř, počet kusů, místo)</label>
+            <InputText class="form-control" @bind-Value="g.Scope" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Poplatek (Kč)</label>
+            <InputNumber class="form-control" @bind-Value="g.Fee" min="0" step="1" />
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <InputCheckbox class="form-check-input" id="paid" @bind-Value="g.Paid" />
+                <label class="form-check-label" for="paid">Zaplaceno</label>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Vystavil</label>
+            <InputSelect class="form-select" @bind-Value="g.IssuedByMemberId">
+                <option value="">—</option>
+                @foreach (var m in members)
+                {
+                    <option value="@m.Id">@m.FullName</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-12">
+            <label class="form-label">Poznámka</label>
+            <InputText class="form-control" @bind-Value="g.Note" />
+        </div>
+    </Form>
+</CrudPage>
+
+@code {
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    protected override async Task OnInitializedAsync() => members = await Members.GetAllAsync();
+
+    private static IEnumerable<GuestPermit> Sort(IEnumerable<GuestPermit> all) => all.OrderByDescending(g => g.ValidTo);
+
+    private static string? Validate(GuestPermit g) =>
+        string.IsNullOrWhiteSpace(g.GuestName) ? "Zadejte jméno hosta."
+        : g.ValidTo < g.ValidFrom ? "Konec platnosti nesmí být před začátkem."
+        : g.Fee < 0 ? "Poplatek nesmí být záporný."
+        : null;
+}

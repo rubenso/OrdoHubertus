@@ -21,6 +21,7 @@ namespace OrdoHuberti
 
             // Add device-specific services used by the OrdoHuberti.Shared project
             builder.Services.AddSingleton<IFormFactor, FormFactor>();
+            builder.Services.AddOrdoWeather();
 
             // Zařízení má jen kopii dat svého spolku; spolek i členy dostane synchronizací po přihlášení.
             builder.Services.AddOrdoHuberti(o =>

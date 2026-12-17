@@ -1,0 +1,72 @@
+@page "/dokumenty"
+@attribute [Authorize(Policy = Policies.FullMember)]
+
+<PageTitle>Dokumenty</PageTitle>
+
+<CrudPage T="DocumentLink" Title="Dokumenty" Description="Stanovy, zápisy, povolení a další dokumenty spolku. Zatím jako odkazy na soubory (např. sdílené úložiště)."
+          AddText="Nový dokument" EditText="Upravit dokument" EmptyText="Zatím nejsou evidovány žádné dokumenty."
+          Create="() => new DocumentLink()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
+    <Header><th>Název</th><th>Kategorie</th><th>Platí do</th><th>Poznámka</th></Header>
+    <Row Context="d">
+        <td>
+            @if (IsWebUrl(d.Url))
+            {
+                <a href="@d.Url" target="_blank" rel="noopener noreferrer">@d.Title</a>
+            }
+            else
+            {
+                @d.Title
+            }
+        </td>
+        <td>@d.Category.Cz()</td>
+        <td>
+            @if (d.ValidTo is { } v)
+            {
+                @v.ToString("d. M. yyyy")
+                @if (v < DateOnly.FromDateTime(DateTime.Today)) { <span class="badge text-bg-danger ms-1">prošlo</span> }
+            }
+        </td>
+        <td>@d.Note</td>
+    </Row>
+    <Form Context="d">
+        <div class="col-md-8">
+            <label class="form-label">Název</label>
+            <InputText class="form-control" @bind-Value="d.Title" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Kategorie</label>
+            <InputSelect class="form-select" @bind-Value="d.Category">
+                @foreach (var c in Enum.GetValues<DocumentCategory>())
+                {
+                    <option value="@c">@c.Cz()</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-8">
+            <label class="form-label">Odkaz (https://…)</label>
+            <InputText class="form-control" @bind-Value="d.Url" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Platí do (volitelné)</label>
+            <InputDate class="form-control" @bind-Value="d.ValidTo" />
+        </div>
+        <div class="col-12">
+            <label class="form-label">Poznámka</label>
+            <InputTextArea class="form-control" rows="2" @bind-Value="d.Note" />
+        </div>
+    </Form>
+</CrudPage>
+
+@code {
+    private static IEnumerable<DocumentLink> Sort(IEnumerable<DocumentLink> all) =>
+        all.OrderBy(d => d.Category).ThenBy(d => d.Title);
+
+    // Odkaz se zobrazí jen pro http(s), aby se do stránky nedostalo např. javascript:.
+    private static bool IsWebUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp);
+
+    private static string? Validate(DocumentLink d) =>
+        string.IsNullOrWhiteSpace(d.Title) ? "Zadejte název dokumentu."
+        : !string.IsNullOrWhiteSpace(d.Url) && !IsWebUrl(d.Url) ? "Odkaz musí začínat http:// nebo https://."
+        : null;
+}

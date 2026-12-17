@@ -38,6 +38,18 @@ public interface IHarvestService
     Task SetPlanAsync(int year, Species species, Sex sex, int plannedCount);
 }
 
+/// <summary>
+/// Společné ukládání záznamů nových modulů (nástěnka, finance, krmení, škody…).
+/// Pracuje vždy jen s aktivním spolkem; oprávnění hlídá uživatelské rozhraní.
+/// </summary>
+public interface ICrudService<T> where T : TenantEntity
+{
+    Task<IReadOnlyList<T>> GetAllAsync();
+    Task AddAsync(T item);
+    Task UpdateAsync(T item);
+    Task RemoveAsync(Guid id);
+}
+
 public interface IGroundService
 {
     Task<HuntingGround?> GetGroundAsync();

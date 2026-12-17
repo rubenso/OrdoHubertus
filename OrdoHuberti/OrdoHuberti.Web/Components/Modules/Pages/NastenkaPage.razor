@@ -1,0 +1,61 @@
+@page "/nastenka"
+@attribute [Authorize]
+
+<PageTitle>Nástěnka</PageTitle>
+
+<CrudPage T="Announcement" Title="Nástěnka" Description="Oznámení pro členy spolku. Připnutá oznámení jsou nahoře."
+          AddText="Nové oznámení" EditText="Upravit oznámení" EmptyText="Zatím nejsou žádná oznámení."
+          Create="() => new Announcement()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage" LargeDialog="true">
+    <Header><th>Oznámení</th><th>Zveřejněno</th><th>Platí do</th></Header>
+    <Row Context="a">
+        <td>
+            <strong>@(a.Pinned ? "📌 " : "")@a.Title</strong>
+            @if (!string.IsNullOrWhiteSpace(a.Body))
+            {
+                <div class="text-muted" style="white-space: pre-line">@a.Body</div>
+            }
+        </td>
+        <td>@a.PublishedOn.ToString("d. M. yyyy")</td>
+        <td>
+            @if (a.ExpiresOn is { } e)
+            {
+                @e.ToString("d. M. yyyy")
+                @if (e < DateOnly.FromDateTime(DateTime.Today)) { <span class="badge text-bg-secondary ms-1">prošlé</span> }
+            }
+        </td>
+    </Row>
+    <Form Context="a">
+        <div class="col-12">
+            <label class="form-label">Nadpis</label>
+            <InputText class="form-control" @bind-Value="a.Title" />
+        </div>
+        <div class="col-12">
+            <label class="form-label">Text</label>
+            <InputTextArea class="form-control" rows="5" @bind-Value="a.Body" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Zveřejněno</label>
+            <InputDate class="form-control" @bind-Value="a.PublishedOn" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Platí do (volitelné)</label>
+            <InputDate class="form-control" @bind-Value="a.ExpiresOn" />
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <InputCheckbox class="form-check-input" id="pin" @bind-Value="a.Pinned" />
+                <label class="form-check-label" for="pin">Připnout nahoru</label>
+            </div>
+        </div>
+    </Form>
+</CrudPage>
+
+@code {
+    private static IEnumerable<Announcement> Sort(IEnumerable<Announcement> all) =>
+        all.OrderByDescending(a => a.Pinned).ThenByDescending(a => a.PublishedOn);
+
+    private static string? Validate(Announcement a) =>
+        string.IsNullOrWhiteSpace(a.Title) ? "Zadejte nadpis oznámení."
+        : a.ExpiresOn is { } e && e < a.PublishedOn ? "Konec platnosti nesmí být před zveřejněním."
+        : null;
+}

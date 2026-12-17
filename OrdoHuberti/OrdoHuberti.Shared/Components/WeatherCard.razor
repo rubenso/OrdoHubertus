@@ -1,0 +1,113 @@
+@inject IGroundService Ground
+@inject IWeatherService Weather
+
+<section class="card weather-card mb-4" aria-label="Počasí v honitbě">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+            <h4 class="mb-0"><span aria-hidden="true">🌦️</span> Počasí v honitbě</h4>
+            @if (place is not null)
+            {
+                <small class="text-muted">@place</small>
+            }
+        </div>
+
+        @if (loading)
+        {
+            <p class="text-muted mb-0">Načítám počasí…</p>
+        }
+        else if (position is null)
+        {
+            <p class="text-muted mb-0">Honitba zatím nemá nastavenou polohu. Nastavte střed mapy v nastavení honitby.</p>
+        }
+        else if (report is null)
+        {
+            <p class="text-muted mb-0">Předpověď se nepodařilo načíst. Zkuste to prosím později.</p>
+        }
+        else
+        {
+            var now = report.Now;
+            var (icon, text) = WeatherText.Describe(now.Code, now.IsDay);
+            var today = report.Days.FirstOrDefault();
+            var moon = WeatherText.Moon(DateOnly.FromDateTime(DateTime.Today));
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5 col-xl-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="weather-icon" aria-hidden="true">@icon</span>
+                        <div>
+                            <div class="weather-temp">@Math.Round(now.TempC)&nbsp;°C</div>
+                            <div>@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-7 col-xl-8">
+                    <dl class="weather-facts mb-0">
+                        <div><dt>Vítr</dt><dd>od @WeatherText.WindFrom(now.WindFromDeg), @Math.Round(now.WindKmh) km/h (nárazy @Math.Round(now.GustKmh))</dd></div>
+                        <div><dt>Srážky</dt><dd>@now.PrecipMm.ToString("0.#") mm</dd></div>
+                        <div><dt>Oblačnost</dt><dd>@now.CloudPct %</dd></div>
+                        <div><dt>Vlhkost</dt><dd>@now.HumidityPct %</dd></div>
+                        <div><dt>Tlak</dt><dd>@Math.Round(now.PressureHPa) hPa</dd></div>
+                        @if (today is { Sunrise: { } sr, Sunset: { } ss })
+                        {
+                            <div><dt>Slunce</dt><dd>🌅 @sr.ToString("H:mm") – 🌇 @ss.ToString("H:mm")</dd></div>
+                        }
+                        <div><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="weather-days mt-3">
+                @foreach (var d in report.Days)
+                {
+                    var (dIcon, dText) = WeatherText.Describe(d.Code);
+                    <div class="weather-day" title="@dText">
+                        <div class="fw-semibold">@DayName(d.Date)</div>
+                        <div class="weather-day-icon" aria-hidden="true">@dIcon</div>
+                        <div>@Math.Round(d.TempMax)° / <span class="text-muted">@Math.Round(d.TempMin)°</span></div>
+                        <small class="text-muted d-block">💧 @d.PrecipMm.ToString("0.#") mm (@d.PrecipProbPct %)</small>
+                        <small class="text-muted d-block">💨 @WeatherText.WindFrom(d.WindFromDeg) @Math.Round(d.WindMaxKmh) km/h</small>
+                    </div>
+                }
+            </div>
+            <small class="text-muted d-block mt-2">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly string[] DayNames = { "Ne", "Po", "Út", "St", "Čt", "Pá", "So" };
+
+    private bool loading = true;
+    private (double Lat, double Lon)? position;
+    private string? place;
+    private WeatherReport? report;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            var ground = await Ground.GetGroundAsync();
+            if (ground is not null)
+            {
+                position = GroundLocation.Resolve(ground.MapLatitude, ground.MapLongitude, ground.BoundaryGeoJson);
+                var name = string.IsNullOrWhiteSpace(ground.Name) ? "Honitba" : ground.Name;
+                place = string.IsNullOrWhiteSpace(ground.Municipality) ? name : $"{name} · k. ú. {ground.Municipality}";
+                if (position is { } p) place += FormattableString.Invariant($" · GPS {p.Lat:0.0000}, {p.Lon:0.0000}");
+            }
+            if (position is { } pos) report = await Weather.GetAsync(pos.Lat, pos.Lon);
+        }
+        catch (Exception)
+        {
+            // Počasí je doplněk přehledu; jeho chyba nesmí shodit úvodní stránku.
+            report = null;
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private static string DayName(DateOnly d) =>
+        d == DateOnly.FromDateTime(DateTime.Today) ? "Dnes" : $"{DayNames[(int)d.DayOfWeek]} {d.Day}. {d.Month}.";
+}

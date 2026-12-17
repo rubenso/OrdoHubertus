@@ -1,0 +1,95 @@
+@page "/krmeni"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IMemberService Members
+@inject IGroundService Ground
+
+<PageTitle>Krmení</PageTitle>
+
+<CrudPage T="FeedingRecord" Title="Krmení a solení" Description="Přikrmování na krmelcích, solniscích a políčkách. Zapisovat může každý člen."
+          AddText="Zapsat krmení" EditText="Upravit krmení" EmptyText="Zatím není zapsané žádné krmení."
+          Create="() => new FeedingRecord()" Sort="Sort" Validate="Validate"
+          WritePolicy="@Policies.FullMember" DeletePolicy="@Policies.Manage">
+    <Summary Context="all">
+        @if (all.Count > 0)
+        {
+            <div class="mb-3">
+                <strong>Za rok @DateTime.Today.Year:</strong>
+                <span class="text-muted">
+                    @{
+                        var thisYear = all.Where(f => f.Date.Year == DateTime.Today.Year).GroupBy(f => f.Feed)
+                            .Select(g => $"{g.Key.Cz()} {g.Sum(f => f.QuantityKg):0.#} kg").ToList();
+                    }
+                    @(thisYear.Count == 0 ? "zatím nic" : string.Join(", ", thisYear))
+                </span>
+            </div>
+        }
+    </Summary>
+    <Header><th>Datum</th><th>Místo</th><th>Krmivo</th><th class="text-end">Množství</th><th>Zapsal</th><th>Poznámka</th></Header>
+    <Row Context="f">
+        <td>@f.Date.ToString("d. M. yyyy")</td>
+        <td>@(points.FirstOrDefault(p => p.Id == f.PointId)?.Name ?? "—")</td>
+        <td>@f.Feed.Cz()</td>
+        <td class="text-end">@f.QuantityKg.ToString("0.#") kg</td>
+        <td>@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</td>
+        <td>@f.Note</td>
+    </Row>
+    <Form Context="f">
+        <div class="col-md-4">
+            <label class="form-label">Datum</label>
+            <InputDate class="form-control" @bind-Value="f.Date" />
+        </div>
+        <div class="col-md-8">
+            <label class="form-label">Místo (bod honitby)</label>
+            <InputSelect class="form-select" @bind-Value="f.PointId">
+                <option value="">— jiné / neuvedeno —</option>
+                @foreach (var p in points)
+                {
+                    <option value="@p.Id">@p.Name (@p.Type.Cz())</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Krmivo</label>
+            <InputSelect class="form-select" @bind-Value="f.Feed">
+                @foreach (var t in Enum.GetValues<FeedType>())
+                {
+                    <option value="@t">@t.Cz()</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Množství (kg)</label>
+            <InputNumber class="form-control" @bind-Value="f.QuantityKg" min="0" step="0.5" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Zapsal</label>
+            <InputSelect class="form-select" @bind-Value="f.MemberId">
+                <option value="">—</option>
+                @foreach (var m in members)
+                {
+                    <option value="@m.Id">@m.FullName</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-12">
+            <label class="form-label">Poznámka</label>
+            <InputText class="form-control" @bind-Value="f.Note" />
+        </div>
+    </Form>
+</CrudPage>
+
+@code {
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private IReadOnlyList<PointOfInterest> points = Array.Empty<PointOfInterest>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        members = await Members.GetAllAsync();
+        points = await Ground.GetPointsAsync();
+    }
+
+    private static IEnumerable<FeedingRecord> Sort(IEnumerable<FeedingRecord> all) => all.OrderByDescending(f => f.Date);
+
+    private static string? Validate(FeedingRecord f) =>
+        f.QuantityKg <= 0 ? "Zadejte množství větší než nula." : null;
+}

@@ -1,0 +1,72 @@
+# Databázové schéma
+
+Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny tabulky spolku dědí ze společného základu `TenantEntity`, takže je lze později zapojit do synchronizace s mobilem stejným způsobem jako stávající tabulky.
+
+## Společné sloupce (každá tabulka spolku)
+
+| Sloupec | Význam |
+|---|---|
+| `Id` (GUID) | Primární klíč |
+| `TenantId` | Spolek, kterému záznam patří (FK na `Tenants`, kaskádové mazání) |
+| `UpdatedAt` | Čas poslední změny (UTC), nastavuje se automaticky |
+| `IsDeleted` | Smazáno příznakem (globální filtr dotazů) |
+| `IsDirty` (stínový) | Změněno na zařízení a ještě neodesláno |
+
+## Stávající tabulky
+
+`Tenants`, `Grounds` (honitba), `Members`, `Events` + `EventAttendances`, `PlanItems` (odlovový plán), `Records` (úlovky), `Points` (body zájmu).
+
+## Nové moduly (webová aplikace)
+
+| Tabulka | Modul v menu | Hlavní sloupce | Vazby |
+|---|---|---|---|
+| `Announcements` | Spolek → Nástěnka | Title, Body, PublishedOn, ExpiresOn, Pinned | AuthorMemberId → Members |
+| `Documents` | Spolek → Dokumenty | Title, Category, Url, ValidTo, Note | |
+| `Brigades` | Spolek → Brigády | Date, Hours, Description | MemberId → Members, EventId → Events |
+| `Ledger` | Spolek → Pokladna | Date, Kind (příjem/výdaj), Category, Amount, DocumentNumber, Description | MemberId → Members |
+| `GuestPermits` | Spolek → Povolenky hostů | GuestName, GuestContact, ValidFrom, ValidTo, Scope, Fee, Paid | IssuedByMemberId → Members |
+| `Feedings` | Honitba → Krmení a solení | Date, Feed, QuantityKg, Note | PointId → Points, MemberId → Members |
+| `GameCounts` | Honitba → Stavy zvěře | Year, Type (jarní/podzimní/sčítání), Species, Sex, Count, Method | |
+| `FoundGame` | Honitba → Uhynulá zvěř | Date, Species, Sex, Cause, Latitude, Longitude, ReportedToVet | MemberId → Members |
+| `Damages` | Honitba → Škody zvěří | Date, OwnerName, CadastralArea, ParcelNumber, Crop, Species, AreaHa, Amount, Status, Latitude, Longitude | |
+
+Všechny cizí klíče na členy a body mají při smazání nastaveno `SET NULL`. Částky jsou v Kč (`decimal`), souřadnice ve WGS 84.
+
+```mermaid
+erDiagram
+	Tenants ||--o{ Members : "má"
+	Tenants ||--o{ Grounds : "má"
+	Members ||--o{ Brigades : "odpracoval"
+	Members ||--o{ Ledger : "doklad"
+	Members ||--o{ Feedings : "zapsal"
+	Members ||--o{ FoundGame : "nalezl"
+	Members ||--o{ GuestPermits : "vystavil"
+	Members ||--o{ Announcements : "autor"
+	Events ||--o{ Brigades : "brigáda na akci"
+	Points ||--o{ Feedings : "krmeno na"
+	Announcements { guid Id string Title date PublishedOn bool Pinned }
+	Documents { guid Id string Title int Category string Url }
+	Brigades { guid Id date Date decimal Hours }
+	Ledger { guid Id date Date int Kind decimal Amount }
+	GuestPermits { guid Id string GuestName date ValidFrom date ValidTo decimal Fee }
+	Feedings { guid Id date Date int Feed decimal QuantityKg }
+	GameCounts { guid Id int Year int Type int Species int Count }
+	FoundGame { guid Id date Date int Cause double Latitude double Longitude }
+	Damages { guid Id string OwnerName string CadastralArea string ParcelNumber decimal Amount }
+```
+
+## Zapojení do architektury
+
+- **Entity**: `OrdoHuberti.Shared\Models\Modules.cs`, české popisky v `Labels.cs`.
+- **Databáze**: `DbSet` a konfigurace (`ConfigureModules`) v `AppDbContext`, migrace `AddHospodarModules`.
+- **Služba**: jedno obecné `ICrudService<T>` (`EfCrudService<T>`) pro všechny moduly, registrované jako otevřený generický typ v `AddOrdoHuberti`. Pracuje jen se záznamy aktivního spolku a maže příznakem.
+- **Stránky**: `OrdoHuberti.Web\Components\Modules\Pages\*.razor` nad společnou komponentou `CrudPage<T>` (seznam, dialog přidání a úpravy, potvrzení smazání, kontrola oprávnění). Nový modul tedy stačí entita, `DbSet`, migrace a ~50 řádků stránky.
+- **Oprávnění**: čtení většinou `FullMember`, zápis `Manage`; krmení a nálezy zapisuje každý člen, pokladna a povolenky jen výbor (`Staff`).
+- **Menu**: skupiny *Spolek* a *Honitba* v `NavMenu.razor`; moduly jsou zatím jen ve webové aplikaci.
+
+## Další kroky (zatím neudělané)
+
+- Synchronizace nových tabulek s mobilní aplikací (rozšíření `SyncServer` a `LocalSyncStore`, mobilní stránky).
+- Úložiště souborů pro dokumenty (dnes jen odkaz).
+- Propojení brigád s polem `Members.BrigadeHours` a plateb s `Members.FeePaid`.
+- Statistiky a tisk výkazů (např. roční výkaz o chovu a lovu).

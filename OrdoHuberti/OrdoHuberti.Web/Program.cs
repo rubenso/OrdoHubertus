@@ -25,6 +25,7 @@ builder.Services.AddRazorComponents()
 
 // Add device-specific services used by the OrdoHuberti.Shared project
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
+builder.Services.AddOrdoWeather();
 builder.Services.AddSingleton(new AdditionalRouteAssemblies(typeof(App).Assembly));
 
 builder.Services.AddOrdoHuberti(o =>

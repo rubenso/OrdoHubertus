@@ -47,6 +47,15 @@ public class AppDbContext : DbContext
     public DbSet<HarvestPlanItem> PlanItems => Set<HarvestPlanItem>();
     public DbSet<HarvestRecord> Records => Set<HarvestRecord>();
     public DbSet<PointOfInterest> Points => Set<PointOfInterest>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<DocumentLink> Documents => Set<DocumentLink>();
+    public DbSet<BrigadeEntry> Brigades => Set<BrigadeEntry>();
+    public DbSet<LedgerEntry> Ledger => Set<LedgerEntry>();
+    public DbSet<FeedingRecord> Feedings => Set<FeedingRecord>();
+    public DbSet<DamageClaim> Damages => Set<DamageClaim>();
+    public DbSet<GameCount> GameCounts => Set<GameCount>();
+    public DbSet<FoundGameRecord> FoundGame => Set<FoundGameRecord>();
+    public DbSet<GuestPermit> GuestPermits => Set<GuestPermit>();
     public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
 
     public bool ClientMode => _settings.ClientMode;
@@ -66,6 +75,7 @@ public class AppDbContext : DbContext
         ConfigureTenantEntity<HarvestPlanItem>(b);
         ConfigureTenantEntity<HarvestRecord>(b);
         ConfigureTenantEntity<PointOfInterest>(b);
+        ConfigureModules(b);
 
         b.Entity<Tenant>().Property(t => t.Name).HasMaxLength(200);
         b.Entity<Tenant>().Property(t => t.UpdatedAt).HasConversion(UtcConverter);
@@ -88,6 +98,42 @@ public class AppDbContext : DbContext
         b.Entity<HuntEvent>().HasIndex(e => new { e.TenantId, e.Start });
 
         b.Entity<SyncStateEntry>().HasKey(s => s.Key);
+    }
+
+    /// <summary>Tabulky dalších modulů (schéma viz docs\databaze.md).</summary>
+    private static void ConfigureModules(ModelBuilder b)
+    {
+        ConfigureTenantEntity<Announcement>(b);
+        ConfigureTenantEntity<DocumentLink>(b);
+        ConfigureTenantEntity<BrigadeEntry>(b);
+        ConfigureTenantEntity<LedgerEntry>(b);
+        ConfigureTenantEntity<FeedingRecord>(b);
+        ConfigureTenantEntity<DamageClaim>(b);
+        ConfigureTenantEntity<GameCount>(b);
+        ConfigureTenantEntity<FoundGameRecord>(b);
+        ConfigureTenantEntity<GuestPermit>(b);
+
+        b.Entity<Announcement>().Property(x => x.Title).HasMaxLength(200);
+        b.Entity<DocumentLink>().Property(x => x.Title).HasMaxLength(200);
+        b.Entity<DamageClaim>().Property(x => x.OwnerName).HasMaxLength(200);
+        b.Entity<GuestPermit>().Property(x => x.GuestName).HasMaxLength(200);
+
+        b.Entity<Announcement>().HasOne<Member>().WithMany().HasForeignKey(x => x.AuthorMemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<BrigadeEntry>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<BrigadeEntry>().HasOne<HuntEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<LedgerEntry>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<FeedingRecord>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<FeedingRecord>().HasOne<PointOfInterest>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<FoundGameRecord>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<GuestPermit>().HasOne<Member>().WithMany().HasForeignKey(x => x.IssuedByMemberId).OnDelete(DeleteBehavior.SetNull);
+
+        b.Entity<BrigadeEntry>().HasIndex(x => new { x.TenantId, x.Date });
+        b.Entity<LedgerEntry>().HasIndex(x => new { x.TenantId, x.Date });
+        b.Entity<FeedingRecord>().HasIndex(x => new { x.TenantId, x.Date });
+        b.Entity<DamageClaim>().HasIndex(x => new { x.TenantId, x.Date });
+        b.Entity<FoundGameRecord>().HasIndex(x => new { x.TenantId, x.Date });
+        b.Entity<GameCount>().HasIndex(x => new { x.TenantId, x.Year, x.Type });
+        b.Entity<GuestPermit>().HasIndex(x => new { x.TenantId, x.ValidTo });
     }
 
     private static void ConfigureTenantEntity<T>(ModelBuilder b) where T : TenantEntity

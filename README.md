@@ -18,6 +18,8 @@ Aplikace pro hospodáře myslivecké organizace: členové, honitba a mapa, plá
 - **Mapa honitby** (`/honitba/mapa`): hranice, body zájmu a úlovky; „Zapsat úlovek na mapě“ a „Přidat bod na mapě“ otevřou dialog s předvyplněnou polohou.
 - **Export CSV** (středník, UTF-8 s BOM, pro Excel): `/export/clenove.csv` (výbor) a `/export/ulovky.csv?rok=2026`.
 - **Menu a přehled**: skupiny menu se rozbalují, přehled má karty rychlých akcí. Odkazy `?pridat=1` (např. `/ulovky?pridat=1`) rovnou otevřou dialog pro přidání.
+- **Počasí v honitbě**: karta na přehledu s aktuálním počasím, pětidenní předpovědí, směrem větru, východem a západem slunce a fází měsíce pro střed honitby (GPS z mapy, jinak střed hranice). Zdroj Open-Meteo, bez API klíče, výsledek se drží 30 minut.
+- **Další moduly (jen web)**: Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky hostů, Krmení a solení, Stavy zvěře, Uhynulá zvěř, Škody zvěří. Schéma databáze a zapojení do architektury viz [docs/databaze.md](docs/databaze.md).
 
 ## Spuštění webu lokálně
 

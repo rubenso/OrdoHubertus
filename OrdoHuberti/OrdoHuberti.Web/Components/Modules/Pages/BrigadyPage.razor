@@ -1,0 +1,69 @@
+@page "/brigady"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IMemberService Members
+
+<PageTitle>Brigády</PageTitle>
+
+<CrudPage T="BrigadeEntry" Title="Brigády" Description="Odpracované hodiny členů (výstavba a oprava zařízení, práce v honitbě)."
+          AddText="Zapsat brigádu" EditText="Upravit brigádu" EmptyText="Zatím nejsou zapsané žádné brigády."
+          Create="() => new BrigadeEntry()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
+    <Summary Context="all">
+        @if (all.Count > 0)
+        {
+            <div class="mb-3">
+                <strong>Celkem @all.Sum(b => b.Hours).ToString("0.#") h.</strong>
+                <span class="text-muted">
+                    @string.Join(", ", all.GroupBy(b => b.MemberId).Select(g => new { Name = Name(g.Key), Sum = g.Sum(b => b.Hours) })
+                        .OrderByDescending(x => x.Sum).Take(5).Select(x => $"{x.Name} {x.Sum:0.#} h"))
+                </span>
+            </div>
+        }
+    </Summary>
+    <Header><th>Datum</th><th>Člen</th><th class="text-end">Hodiny</th><th>Popis</th></Header>
+    <Row Context="b">
+        <td>@b.Date.ToString("d. M. yyyy")</td>
+        <td>@Name(b.MemberId)</td>
+        <td class="text-end">@b.Hours.ToString("0.#")</td>
+        <td>@b.Description</td>
+    </Row>
+    <Form Context="b">
+        <div class="col-md-4">
+            <label class="form-label">Datum</label>
+            <InputDate class="form-control" @bind-Value="b.Date" />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label">Člen</label>
+            <InputSelect class="form-select" @bind-Value="b.MemberId">
+                <option value="">— vyberte —</option>
+                @foreach (var m in members)
+                {
+                    <option value="@m.Id">@m.FullName</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Hodiny</label>
+            <InputNumber class="form-control" @bind-Value="b.Hours" min="0" step="0.5" />
+        </div>
+        <div class="col-12">
+            <label class="form-label">Popis práce</label>
+            <InputText class="form-control" @bind-Value="b.Description" />
+        </div>
+    </Form>
+</CrudPage>
+
+@code {
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+
+    protected override async Task OnInitializedAsync() => members = await Members.GetAllAsync();
+
+    private string Name(Guid? id) => members.FirstOrDefault(m => m.Id == id)?.FullName ?? "—";
+
+    private static IEnumerable<BrigadeEntry> Sort(IEnumerable<BrigadeEntry> all) => all.OrderByDescending(b => b.Date);
+
+    private static string? Validate(BrigadeEntry b) =>
+        b.MemberId is null ? "Vyberte člena."
+        : b.Hours <= 0 ? "Zadejte počet hodin větší než nula."
+        : b.Hours > 24 ? "Za jeden den nelze zapsat víc než 24 hodin."
+        : null;
+}

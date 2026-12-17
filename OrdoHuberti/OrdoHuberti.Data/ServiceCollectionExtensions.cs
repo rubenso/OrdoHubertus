@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEventService, EfEventService>();
         services.AddScoped<IHarvestService, EfHarvestService>();
         services.AddScoped<IGroundService, EfGroundService>();
+        services.AddScoped(typeof(ICrudService<>), typeof(EfCrudService<>));
         return services;
     }
 }

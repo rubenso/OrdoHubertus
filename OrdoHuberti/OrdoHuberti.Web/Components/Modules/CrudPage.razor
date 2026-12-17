@@ -1,0 +1,202 @@
+@typeparam T where T : TenantEntity
+@using System.Text.Json
+@inject ICrudService<T> Service
+@inject IAuthorizationService AuthZ
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <h1 class="me-auto mb-0">@Title</h1>
+    @if (canWrite)
+    {
+        <button class="btn btn-primary" @onclick="OpenNew">@AddText</button>
+    }
+</div>
+@if (!string.IsNullOrEmpty(Description))
+{
+    <p class="text-muted">@Description</p>
+}
+
+@if (message is not null)
+{
+    <div class="alert alert-danger" role="alert">@message</div>
+}
+
+@if (Summary is not null && items is not null)
+{
+    @Summary(items)
+}
+
+@if (items is null)
+{
+    <p class="text-muted">Načítám…</p>
+}
+else if (items.Count == 0)
+{
+    <p class="text-muted">@EmptyText</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr>@Header<th></th></tr></thead>
+            <tbody>
+                @foreach (var item in items)
+                {
+                    <tr>
+                        @Row(item)
+                        <td class="text-nowrap text-end">
+                            @if (canWrite)
+                            {
+                                <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(item)">Upravit</button>
+                            }
+                            @if (canDelete)
+                            {
+                                @if (confirmId == item.Id)
+                                {
+                                    <span class="ms-1">Smazat? </span>
+                                    <button class="btn btn-sm btn-danger" @onclick="() => Delete(item)">Ano</button>
+                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => confirmId = null">Ne</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => confirmId = item.Id">Smazat</button>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (editing is not null)
+{
+    <Modal Title="@(isNew ? AddText : EditText)" Large="@LargeDialog" OnClose="CloseDialog">
+        <EditForm Model="editing" OnValidSubmit="Save">
+            <div class="row g-3">
+                @Form(editing)
+            </div>
+            @if (error is not null)
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+            }
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CloseDialog">Zrušit</button>
+                <button type="submit" class="btn btn-primary" disabled="@saving">Uložit</button>
+            </div>
+        </EditForm>
+    </Modal>
+}
+
+@code {
+    private List<T>? items;
+    private T? editing;
+    private bool isNew;
+    private bool saving;
+    private bool canWrite;
+    private bool canDelete;
+    private Guid? confirmId;
+    private string? error;
+    private string? message;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string AddText { get; set; } = "Přidat";
+    [Parameter] public string EditText { get; set; } = "Upravit";
+    [Parameter] public string EmptyText { get; set; } = "Zatím tu nic není.";
+    [Parameter] public bool LargeDialog { get; set; }
+
+    /// <summary>Kdo smí záznamy přidávat a upravovat.</summary>
+    [Parameter] public string WritePolicy { get; set; } = Policies.Manage;
+
+    /// <summary>Kdo smí záznamy mazat.</summary>
+    [Parameter] public string DeletePolicy { get; set; } = Policies.Manage;
+
+    [Parameter, EditorRequired] public RenderFragment Header { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<T> Row { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<T> Form { get; set; } = default!;
+    [Parameter] public RenderFragment<IReadOnlyList<T>>? Summary { get; set; }
+
+    [Parameter, EditorRequired] public Func<T> Create { get; set; } = default!;
+
+    /// <summary>Řazení seznamu; bez něj se použije pořadí z databáze.</summary>
+    [Parameter] public Func<IEnumerable<T>, IEnumerable<T>>? Sort { get; set; }
+
+    /// <summary>Vrátí text chyby, nebo null, když je záznam v pořádku.</summary>
+    [Parameter] public Func<T, string?>? Validate { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        if (user is not null)
+        {
+            canWrite = (await AuthZ.AuthorizeAsync(user, WritePolicy)).Succeeded;
+            canDelete = (await AuthZ.AuthorizeAsync(user, DeletePolicy)).Succeeded;
+        }
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        var all = await Service.GetAllAsync();
+        items = (Sort is null ? all : Sort(all)).ToList();
+    }
+
+    private void OpenNew()
+    {
+        editing = Create();
+        isNew = true;
+        error = null;
+    }
+
+    private void OpenEdit(T item)
+    {
+        // Dialog upravuje kopii, aby zrušení nezměnilo seznam.
+        editing = JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(item));
+        isNew = false;
+        error = null;
+    }
+
+    private void CloseDialog() => editing = null;
+
+    private async Task Save()
+    {
+        if (editing is null) return;
+        error = Validate?.Invoke(editing);
+        if (error is not null) return;
+
+        saving = true;
+        try
+        {
+            if (isNew) await Service.AddAsync(editing);
+            else await Service.UpdateAsync(editing);
+            editing = null;
+            await Load();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            error = "Záznam se nepodařilo uložit.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task Delete(T item)
+    {
+        confirmId = null;
+        message = null;
+        try
+        {
+            await Service.RemoveAsync(item.Id);
+            await Load();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            message = "Záznam se nepodařilo smazat.";
+        }
+    }
+}
