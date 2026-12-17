@@ -4,7 +4,10 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using OrdoHuberti.Web.Services
 @implements IAsyncDisposable
+@using OrdoHuberti.Shared.Models
+@using OrdoHuberti.Shared.Services
 @inject GroundMapService Maps
+@inject IGroundService Ground
 @inject IJSRuntime JS
 
 <PageTitle>Mapa honitby</PageTitle>
@@ -19,7 +22,30 @@
     <h2 class="h4">@settings.Name</h2>
     <p>Mapový podklad je volitelný. Při jeho zapnutí OpenStreetMap obdrží vaši IP adresu a přibližnou oblast zobrazení; hranice se neposílá.</p>
     <button class="btn btn-outline-primary mb-3" disabled="@(!mapReady || tilesEnabled)" @onclick="EnableTiles">Zobrazit podklad OpenStreetMap</button>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn btn-outline-success" disabled="@(!mapReady || locating)" @onclick="Locate">@(locating ? "Zjišťuji polohu…" : "Moje poloha")</button>
+    </div>
+    @if (here is not null)
+    {
+        <p role="status">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</p>
+    }
     <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
+    @if (settings.CanManage)
+    {
+        <h3 class="h5 mt-3">Přidat bod na vaší poloze</h3>
+        <div class="row g-2 mb-3">
+            <div class="col-md-5"><input class="form-control" maxlength="200" placeholder="Název (např. Posed U potoka)" aria-label="Název bodu" @bind="newPointName" @bind:event="oninput" /></div>
+            <div class="col-md-4">
+                <select class="form-select" aria-label="Typ bodu" @bind="newPointType">
+                    @foreach (var t in Enum.GetValues<PointType>())
+                    {
+                        <option value="@t">@t.Cz()</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-success w-100" disabled="@(!mapReady || locating || addingPoint || string.IsNullOrWhiteSpace(newPointName))" @onclick="AddPointHere">Přidat bod zde</button></div>
+        </div>
+    }
     @if (settings.CanManage)
     {
         <p class="mt-3">Posuňte mapu a nastavte přiblížení. Pro hranici klikněte na „Kreslit hranici“ a pak na jednotlivé vrcholy. Uložení zachová aktuální výřez mapy.</p>
@@ -49,6 +75,11 @@
     private bool mapReady;
     private bool tilesEnabled;
     private bool saving;
+    private bool locating;
+    private bool addingPoint;
+    private Position? here;
+    private string newPointName = "";
+    private PointType newPointType = PointType.HighSeat;
 
     protected override async Task OnInitializedAsync()
     {
@@ -73,6 +104,7 @@
             callback = DotNetObjectReference.Create(this);
             mapId = await module.InvokeAsync<string>("create", "ground-map", settings.Latitude ?? 49.8, settings.Longitude ?? 15.5, settings.Zoom ?? 7, settings.BoundaryGeoJson, callback);
             mapReady = true;
+            await RefreshPointsAsync();
         }
         catch (JSException)
         {
@@ -111,6 +143,62 @@
             message = "Mapový podklad se nepodařilo zapnout.";
         }
     }
+
+    private async Task RefreshPointsAsync()
+    {
+        if (module is null || mapId is null) return;
+        var points = (await Ground.GetPointsAsync())
+            .Where(p => !p.IsDeleted)
+            .Select(p => new { p.Name, Type = p.Type.Cz(), p.Latitude, p.Longitude })
+            .ToList();
+        await module.InvokeVoidAsync("showPoints", mapId, points);
+    }
+
+    private async Task Locate()
+    {
+        if (module is null || mapId is null || locating) return;
+        locating = true;
+        try
+        {
+            here = await module.InvokeAsync<Position>("locate", mapId);
+            isError = false;
+            message = null;
+        }
+        catch (JSException)
+        {
+            here = null;
+            isError = true;
+            message = "Polohu se nepodařilo zjistit. Povolte v prohlížeči přístup k poloze (vyžaduje HTTPS) a zkuste to znovu.";
+        }
+        finally { locating = false; }
+    }
+
+    private async Task AddPointHere()
+    {
+        if (settings is null || !settings.CanManage || addingPoint || string.IsNullOrWhiteSpace(newPointName)) return;
+        addingPoint = true;
+        try
+        {
+            await Locate();
+            if (here is null) return;
+            await Ground.AddPointAsync(new PointOfInterest
+            {
+                Name = newPointName.Trim(),
+                Type = newPointType,
+                Latitude = here.Latitude,
+                Longitude = here.Longitude,
+            });
+            await RefreshPointsAsync();
+            isError = false;
+            message = $"Bod „{newPointName.Trim()}“ byl přidán.";
+            newPointName = "";
+        }
+        catch (JSException) { isError = true; message = "Bod se nepodařilo zobrazit na mapě."; }
+        finally { addingPoint = false; }
+    }
+
+    private static string FormatCoordinates(Position p) =>
+        FormattableString.Invariant($"{p.Latitude:0.00000}, {p.Longitude:0.00000}");
 
     private async Task StartDrawing()
     {
@@ -156,6 +244,13 @@
             catch (JSDisconnectedException) { }
         }
         callback?.Dispose();
+    }
+
+    private sealed class Position
+    {
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+        public double Accuracy { get; set; }
     }
 
     private sealed class MapView

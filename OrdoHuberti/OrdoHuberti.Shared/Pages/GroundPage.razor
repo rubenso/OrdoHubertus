@@ -32,6 +32,10 @@
                 <td>@p.Type.Cz()</td>
                 <td>@(p.Latitude is { } la && p.Longitude is { } lo ? FormattableString.Invariant($"{la:0.0000}, {lo:0.0000}") : "–")</td>
                 <td>
+                    @if (p.Latitude is { } nla && p.Longitude is { } nlo)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="@NavigationUrl(nla, nlo)">Navigovat</a>
+                    }
                     @if (canManage)
                     {
                         <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(p.Id)">Smazat</button>
@@ -78,6 +82,9 @@
         ground = await Ground.GetGroundAsync();
         points = await Ground.GetPointsAsync();
     }
+
+    private static string NavigationUrl(double latitude, double longitude) =>
+        FormattableString.Invariant($"https://www.google.com/maps/dir/?api=1&destination={latitude},{longitude}");
 
     private async Task Add()
     {

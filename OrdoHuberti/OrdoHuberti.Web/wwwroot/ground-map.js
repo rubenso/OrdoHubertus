@@ -65,6 +65,39 @@ export function showBoundary(id, boundary) {
     if (boundary) L.geoJSON(JSON.parse(boundary), { style: { color: '#155d89', fillColor: '#265a3e', fillOpacity: 0.18 } }).addTo(state.outline);
 }
 
+export function showPoints(id, points) {
+    const state = maps.get(id);
+    if (!state.pointsLayer) state.pointsLayer = L.layerGroup().addTo(state.map);
+    state.pointsLayer.clearLayers();
+    for (const p of points) {
+        if (typeof p.latitude !== 'number' || typeof p.longitude !== 'number') continue;
+        const popup = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = `${p.name} (${p.type})`;
+        const link = document.createElement('a');
+        link.href = `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Navigovat';
+        popup.append(title, document.createElement('br'), link);
+        L.marker([p.latitude, p.longitude], { title: p.name }).bindPopup(popup).addTo(state.pointsLayer);
+    }
+}
+
+export function locate(id) {
+    const state = maps.get(id);
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) { reject(new Error('unsupported')); return; }
+        navigator.geolocation.getCurrentPosition(pos => {
+            const { latitude, longitude, accuracy } = pos.coords;
+            if (state.me) state.me.remove();
+            state.me = L.circle([latitude, longitude], { radius: accuracy, color: '#d9534f', weight: 2 }).addTo(state.map);
+            state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 16));
+            resolve({ latitude, longitude, accuracy });
+        }, err => reject(new Error(err.message)), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+    });
+}
+
 export function getView(id) {
     const state = maps.get(id);
     const center = state.map.getCenter();
