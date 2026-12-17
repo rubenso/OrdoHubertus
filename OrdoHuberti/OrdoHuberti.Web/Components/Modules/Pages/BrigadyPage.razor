@@ -1,4 +1,4 @@
-@page "/brigady"
+﻿@page "/brigady"
 @attribute [Authorize(Policy = Policies.FullMember)]
 @inject IMemberService Members
 
@@ -10,45 +10,31 @@
     <Summary Context="all">
         @if (all.Count > 0)
         {
-            <div class="mb-3">
+            <MudText Class="mb-3">
                 <strong>Celkem @all.Sum(b => b.Hours).ToString("0.#") h.</strong>
-                <span class="text-muted">
+                <MudText HtmlTag="span" Color="Color.Secondary">
                     @string.Join(", ", all.GroupBy(b => b.MemberId).Select(g => new { Name = Name(g.Key), Sum = g.Sum(b => b.Hours) })
                         .OrderByDescending(x => x.Sum).Take(5).Select(x => $"{x.Name} {x.Sum:0.#} h"))
-                </span>
-            </div>
+                </MudText>
+            </MudText>
         }
     </Summary>
-    <Header><th>Datum</th><th>Člen</th><th class="text-end">Hodiny</th><th>Popis</th></Header>
+    <Header><MudTh>Datum</MudTh><MudTh>Člen</MudTh><MudTh Style="text-align:right">Hodiny</MudTh><MudTh>Popis</MudTh></Header>
     <Row Context="b">
-        <td>@b.Date.ToString("d. M. yyyy")</td>
-        <td>@Name(b.MemberId)</td>
-        <td class="text-end">@b.Hours.ToString("0.#")</td>
-        <td>@b.Description</td>
+        <MudTd DataLabel="Datum">@b.Date.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Člen">@Name(b.MemberId)</MudTd>
+        <MudTd DataLabel="Hodiny" Style="text-align:right">@b.Hours.ToString("0.#")</MudTd>
+        <MudTd DataLabel="Popis">@b.Description</MudTd>
     </Row>
     <Form Context="b">
-        <div class="col-md-4">
-            <label class="form-label">Datum</label>
-            <InputDate class="form-control" @bind-Value="b.Date" />
-        </div>
-        <div class="col-md-5">
-            <label class="form-label">Člen</label>
-            <InputSelect class="form-select" @bind-Value="b.MemberId">
-                <option value="">— vyberte —</option>
-                @foreach (var m in members)
-                {
-                    <option value="@m.Id">@m.FullName</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-3">
-            <label class="form-label">Hodiny</label>
-            <InputNumber class="form-control" @bind-Value="b.Hours" min="0" step="0.5" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Popis práce</label>
-            <InputText class="form-control" @bind-Value="b.Description" />
-        </div>
+        <MudItem xs="12" md="4"><DateField Label="Datum" @bind-Value="b.Date" /></MudItem>
+        <MudItem xs="12" md="5"><MemberSelect Label="Člen" Members="members" @bind-Value="b.MemberId" /></MudItem>
+        <MudItem xs="12" md="3">
+            <MudNumericField T="decimal" Label="Hodiny" @bind-Value="b.Hours" Min="0" Max="24" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Popis práce" @bind-Value="b.Description" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 

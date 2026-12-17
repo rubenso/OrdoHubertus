@@ -7,64 +7,41 @@
 <CrudPage T="GuestPermit" Title="Povolenky hostů" Description="Povolenky k lovu pro hosty: platnost, rozsah a poplatek."
           AddText="Nová povolenka" EditText="Upravit povolenku" EmptyText="Zatím nejsou vystavené žádné povolenky."
           Create="() => new GuestPermit()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><th>Host</th><th>Platnost</th><th>Rozsah</th><th class="text-end">Poplatek</th><th>Vystavil</th><th>Stav</th></Header>
+    <Header><MudTh>Host</MudTh><MudTh>Platnost</MudTh><MudTh>Rozsah</MudTh><MudTh Style="text-align:right">Poplatek</MudTh><MudTh>Vystavil</MudTh><MudTh>Stav</MudTh></Header>
     <Row Context="g">
-        <td>@g.GuestName<small class="text-muted d-block">@g.GuestContact</small></td>
-        <td>@g.ValidFrom.ToString("d. M. yyyy") – @g.ValidTo.ToString("d. M. yyyy")</td>
-        <td>@g.Scope</td>
-        <td class="text-end">@g.Fee.ToString("N0") Kč @(g.Paid ? "✔" : "")</td>
-        <td>@members.FirstOrDefault(m => m.Id == g.IssuedByMemberId)?.FullName</td>
-        <td>
-            @if (g.ValidTo < Today) { <span class="badge text-bg-secondary">prošla</span> }
-            else if (g.ValidFrom > Today) { <span class="badge text-bg-info">budoucí</span> }
-            else { <span class="badge text-bg-success">platná</span> }
-        </td>
+        <MudTd DataLabel="Host">@g.GuestName<MudText Typo="Typo.caption" Color="Color.Secondary">@g.GuestContact</MudText></MudTd>
+        <MudTd DataLabel="Platnost">@g.ValidFrom.ToString("d. M. yyyy") – @g.ValidTo.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Rozsah">@g.Scope</MudTd>
+        <MudTd DataLabel="Poplatek" Style="text-align:right">@g.Fee.ToString("N0") Kč @(g.Paid ? "✔" : "")</MudTd>
+        <MudTd DataLabel="Vystavil">@members.FirstOrDefault(m => m.Id == g.IssuedByMemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Stav">
+            @if (g.ValidTo < Today) { <MudChip T="string" Size="Size.Small">prošla</MudChip> }
+            else if (g.ValidFrom > Today) { <MudChip T="string" Size="Size.Small" Color="Color.Info">budoucí</MudChip> }
+            else { <MudChip T="string" Size="Size.Small" Color="Color.Success">platná</MudChip> }
+        </MudTd>
     </Row>
     <Form Context="g">
-        <div class="col-md-6">
-            <label class="form-label">Jméno hosta</label>
-            <InputText class="form-control" @bind-Value="g.GuestName" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Kontakt</label>
-            <InputText class="form-control" @bind-Value="g.GuestContact" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Platí od</label>
-            <InputDate class="form-control" @bind-Value="g.ValidFrom" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Platí do</label>
-            <InputDate class="form-control" @bind-Value="g.ValidTo" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Rozsah (zvěř, počet kusů, místo)</label>
-            <InputText class="form-control" @bind-Value="g.Scope" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Poplatek (Kč)</label>
-            <InputNumber class="form-control" @bind-Value="g.Fee" min="0" step="1" />
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check">
-                <InputCheckbox class="form-check-input" id="paid" @bind-Value="g.Paid" />
-                <label class="form-check-label" for="paid">Zaplaceno</label>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Vystavil</label>
-            <InputSelect class="form-select" @bind-Value="g.IssuedByMemberId">
-                <option value="">—</option>
-                @foreach (var m in members)
-                {
-                    <option value="@m.Id">@m.FullName</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-12">
-            <label class="form-label">Poznámka</label>
-            <InputText class="form-control" @bind-Value="g.Note" />
-        </div>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Jméno hosta" @bind-Value="g.GuestName" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Kontakt" @bind-Value="g.GuestContact" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6"><DateField Label="Platí od" @bind-Value="g.ValidFrom" /></MudItem>
+        <MudItem xs="12" md="6"><DateField Label="Platí do" @bind-Value="g.ValidTo" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Rozsah (zvěř, počet kusů, místo)" @bind-Value="g.Scope" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudNumericField T="decimal" Label="Poplatek (Kč)" @bind-Value="g.Fee" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="12" md="4" Class="d-flex align-center">
+            <MudCheckBox T="bool" Label="Zaplaceno" @bind-Value="g.Paid" Color="Color.Primary" />
+        </MudItem>
+        <MudItem xs="12" md="4"><MemberSelect Label="Vystavil" Members="members" @bind-Value="g.IssuedByMemberId" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" @bind-Value="g.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 

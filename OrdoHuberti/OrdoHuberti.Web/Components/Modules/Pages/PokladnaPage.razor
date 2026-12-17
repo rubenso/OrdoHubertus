@@ -13,67 +13,38 @@
             var income = all.Where(e => e.Kind == LedgerKind.Income).Sum(e => e.Amount);
             var expense = all.Where(e => e.Kind == LedgerKind.Expense).Sum(e => e.Amount);
         }
-        <div class="row g-3 mb-3">
-            <div class="col-sm-4"><div class="card"><div class="card-body"><div class="text-muted">Příjmy</div><div class="fs-4 text-success">@Money(income)</div></div></div></div>
-            <div class="col-sm-4"><div class="card"><div class="card-body"><div class="text-muted">Výdaje</div><div class="fs-4 text-danger">@Money(expense)</div></div></div></div>
-            <div class="col-sm-4"><div class="card"><div class="card-body"><div class="text-muted">Zůstatek</div><div class="fs-4">@Money(income - expense)</div></div></div></div>
-        </div>
+        <MudGrid Spacing="2" Class="mb-3">
+            <MudItem xs="12" sm="4"><StatCard Title="Příjmy" Value="@Money(income)" Color="Color.Success" /></MudItem>
+            <MudItem xs="12" sm="4"><StatCard Title="Výdaje" Value="@Money(expense)" Color="Color.Error" /></MudItem>
+            <MudItem xs="12" sm="4"><StatCard Title="Zůstatek" Value="@Money(income - expense)" Color="@(income >= expense ? Color.Success : Color.Error)" /></MudItem>
+        </MudGrid>
     </Summary>
-    <Header><th>Datum</th><th>Druh</th><th>Kategorie</th><th class="text-end">Částka</th><th>Člen</th><th>Doklad</th><th>Popis</th></Header>
+    <Header><MudTh>Datum</MudTh><MudTh>Druh</MudTh><MudTh>Kategorie</MudTh><MudTh Style="text-align:right">Částka</MudTh><MudTh>Člen</MudTh><MudTh>Doklad</MudTh><MudTh>Popis</MudTh></Header>
     <Row Context="e">
-        <td>@e.Date.ToString("d. M. yyyy")</td>
-        <td>@e.Kind.Cz()</td>
-        <td>@e.Category.Cz()</td>
-        <td class="text-end @(e.Kind == LedgerKind.Income ? "text-success" : "text-danger")">@Money(e.Kind == LedgerKind.Income ? e.Amount : -e.Amount)</td>
-        <td>@members.FirstOrDefault(m => m.Id == e.MemberId)?.FullName</td>
-        <td>@e.DocumentNumber</td>
-        <td>@e.Description</td>
+        <MudTd DataLabel="Datum">@e.Date.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Druh">@e.Kind.Cz()</MudTd>
+        <MudTd DataLabel="Kategorie">@e.Category.Cz()</MudTd>
+        <MudTd DataLabel="Částka" Style="text-align:right">
+            <MudText Color="@(e.Kind == LedgerKind.Income ? Color.Success : Color.Error)">@Money(e.Kind == LedgerKind.Income ? e.Amount : -e.Amount)</MudText>
+        </MudTd>
+        <MudTd DataLabel="Člen">@members.FirstOrDefault(m => m.Id == e.MemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Doklad">@e.DocumentNumber</MudTd>
+        <MudTd DataLabel="Popis">@e.Description</MudTd>
     </Row>
     <Form Context="e">
-        <div class="col-md-4">
-            <label class="form-label">Datum</label>
-            <InputDate class="form-control" @bind-Value="e.Date" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Druh</label>
-            <InputSelect class="form-select" @bind-Value="e.Kind">
-                @foreach (var k in Enum.GetValues<LedgerKind>())
-                {
-                    <option value="@k">@k.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Kategorie</label>
-            <InputSelect class="form-select" @bind-Value="e.Category">
-                @foreach (var c in Enum.GetValues<LedgerCategory>())
-                {
-                    <option value="@c">@c.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Částka (Kč)</label>
-            <InputNumber class="form-control" @bind-Value="e.Amount" min="0" step="0.01" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Číslo dokladu</label>
-            <InputText class="form-control" @bind-Value="e.DocumentNumber" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Člen (volitelné)</label>
-            <InputSelect class="form-select" @bind-Value="e.MemberId">
-                <option value="">—</option>
-                @foreach (var m in members)
-                {
-                    <option value="@m.Id">@m.FullName</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-12">
-            <label class="form-label">Popis</label>
-            <InputText class="form-control" @bind-Value="e.Description" />
-        </div>
+        <MudItem xs="12" md="4"><DateField Label="Datum" @bind-Value="e.Date" /></MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="LedgerKind" Label="Druh" @bind-Value="e.Kind" /></MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="LedgerCategory" Label="Kategorie" @bind-Value="e.Category" /></MudItem>
+        <MudItem xs="12" md="4">
+            <MudNumericField T="decimal" Label="Částka (Kč)" @bind-Value="e.Amount" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudTextField T="string" Label="Číslo dokladu" @bind-Value="e.DocumentNumber" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4"><MemberSelect Label="Člen (volitelné)" Members="members" @bind-Value="e.MemberId" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Popis" @bind-Value="e.Description" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 

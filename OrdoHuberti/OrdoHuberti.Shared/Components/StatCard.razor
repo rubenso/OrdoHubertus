@@ -1,0 +1,15 @@
+<MudPaper Elevation="1" Class="pa-3 h-100">
+    <MudText Typo="Typo.caption" Color="Color.Secondary">@Title</MudText>
+    <MudText Typo="Typo.h5" Color="Color">@Value</MudText>
+    @if (!string.IsNullOrEmpty(Hint))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@Hint</MudText>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public Color Color { get; set; } = Color.Default;
+}

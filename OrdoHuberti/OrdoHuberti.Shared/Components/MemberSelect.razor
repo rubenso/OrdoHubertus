@@ -1,0 +1,15 @@
+@* Výběr člena; prázdná hodnota (null) znamená „nevybráno“. *@
+<MudSelect T="Guid?" Label="@Label" Value="Value" ValueChanged="ValueChanged" Variant="Variant.Outlined" Margin="Margin.Dense"
+           Clearable="true" AnchorOrigin="Origin.BottomCenter">
+    @foreach (var m in Members)
+    {
+        <MudSelectItem T="Guid?" Value="@((Guid?)m.Id)">@m.FullName</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public Guid? Value { get; set; }
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<Member> Members { get; set; } = Array.Empty<Member>();
+}

@@ -121,4 +121,23 @@ public static class Labels
         PointType.GameField => "Políčko",
         _ => "Jiné"
     };
+
+    /// <summary>Český popisek libovolného výčtu v seznamu (hodnoty bez popisku vrátí jako text).</summary>
+    public static string CzLabel(Enum v) => v switch
+    {
+        MemberRole x => x.Cz(),
+        EventType x => x.Cz(),
+        AttendanceStatus x => x.Cz(),
+        Species x => x.Cz(),
+        Sex x => x.Cz(),
+        DocumentCategory x => x.Cz(),
+        LedgerKind x => x.Cz(),
+        LedgerCategory x => x.Cz(),
+        FeedType x => x.Cz(),
+        DamageStatus x => x.Cz(),
+        CountType x => x.Cz(),
+        FoundCause x => x.Cz(),
+        PointType x => x.Cz(),
+        _ => v.ToString()
+    };
 }

@@ -8,117 +8,98 @@
 
 <PageTitle>Přehled</PageTitle>
 
-<h1>@Tenant.Current.Name</h1>
-<p class="text-muted">Přehled hospodáře</p>
+<MudText Typo="Typo.h4" HtmlTag="h1">@Tenant.Current.Name</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">Přehled hospodáře</MudText>
 
 <WeatherCard />
 
-<h4>Rychlé akce</h4>
-<div class="row g-3 mb-4">
+<MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Rychlé akce</MudText>
+<MudGrid Spacing="3" Class="mb-4">
     <AuthorizeView Policy="@Policies.FullMember">
-        <div class="col-md-6 col-xl-4">
-            <div class="card quick-card h-100">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title"><span aria-hidden="true">🦌</span> Úlovky</h5>
-                    <p class="card-text text-muted flex-grow-1">Lovecký deník, odlovový plán a zápis nového úlovku včetně GPS polohy.</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-outline-primary" href="ulovky">Zobrazit úlovky</a>
-                        <a class="btn btn-primary" href="ulovky?pridat=1">Přidat úlovek</a>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <MudItem xs="12" md="6" xl="4">
+            <QuickCard Icon="🦌" Title="Úlovky" Description="Lovecký deník, odlovový plán a zápis nového úlovku včetně GPS polohy.">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="ulovky">Zobrazit úlovky</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="ulovky?pridat=1">Přidat úlovek</MudButton>
+            </QuickCard>
+        </MudItem>
     </AuthorizeView>
     <AuthorizeView Policy="@Policies.Staff">
-        <div class="col-md-6 col-xl-4">
-            <div class="card quick-card h-100">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title"><span aria-hidden="true">👥</span> Členové</h5>
-                    <p class="card-text text-muted flex-grow-1">Evidence členů, platnost zbrojních průkazů a loveckých lístků, příspěvky a brigády.</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-outline-primary" href="clenove">Zobrazit členy</a>
-                        <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                            <a class="btn btn-primary" href="clenove?pridat=1">Přidat člena</a>
-                        </AuthorizeView>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <MudItem xs="12" md="6" xl="4">
+            <QuickCard Icon="👥" Title="Členové" Description="Evidence členů, platnost zbrojních průkazů a loveckých lístků, příspěvky a brigády.">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="clenove">Zobrazit členy</MudButton>
+                <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="clenove?pridat=1">Přidat člena</MudButton>
+                </AuthorizeView>
+            </QuickCard>
+        </MudItem>
     </AuthorizeView>
     <AuthorizeView>
-        <div class="col-md-6 col-xl-4">
-            <div class="card quick-card h-100">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title"><span aria-hidden="true">📅</span> Akce</h5>
-                    <p class="card-text text-muted flex-grow-1">Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-outline-primary" href="akce">Zobrazit akce</a>
-                        <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                            <a class="btn btn-primary" href="akce?pridat=1">Přidat akci</a>
-                        </AuthorizeView>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <MudItem xs="12" md="6" xl="4">
+            <QuickCard Icon="📅" Title="Akce" Description="Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="akce">Zobrazit akce</MudButton>
+                <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="akce?pridat=1">Přidat akci</MudButton>
+                </AuthorizeView>
+            </QuickCard>
+        </MudItem>
     </AuthorizeView>
     <AuthorizeView Policy="@Policies.FullMember">
-        <div class="col-md-6 col-xl-4">
-            <div class="card quick-card h-100">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title"><span aria-hidden="true">🗺️</span> Honitba</h5>
-                    <p class="card-text text-muted flex-grow-1">Body zájmu (posedy, krmeliště, solítka) s navigací@(Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby").</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-outline-primary" href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</a>
-                        <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                            <a class="btn btn-primary" href="honitba?pridat=1">Přidat bod</a>
-                        </AuthorizeView>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <MudItem xs="12" md="6" xl="4">
+            <QuickCard Icon="🗺️" Title="Honitba"
+                       Description="@("Body zájmu (posedy, krmeliště, solítka) s navigací" + (Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby") + ".")">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</MudButton>
+                <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="honitba?pridat=1">Přidat bod</MudButton>
+                </AuthorizeView>
+            </QuickCard>
+        </MudItem>
     </AuthorizeView>
-</div>
+</MudGrid>
 
-<div class="row">
-    <div class="col-lg-6 mb-4">
-        <h4>Nejbližší akce</h4>
+<MudGrid Spacing="3" Class="mb-2">
+    <MudItem xs="12" lg="6">
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Nejbližší akce</MudText>
         @if (upcoming.Count == 0)
         {
-            <p class="text-muted">Žádné plánované akce.</p>
+            <MudText Color="Color.Secondary">Žádné plánované akce.</MudText>
         }
         else
         {
-            <ul class="list-group">
-                @foreach (var e in upcoming)
-                {
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span><strong>@e.Title</strong> <small class="text-muted">(@e.Type.Cz())</small></span>
-                        <span>@e.Start.ToString("d. M. HH:mm")</span>
-                    </li>
-                }
-            </ul>
+            <MudPaper Elevation="1">
+                <MudList T="string" Dense="true">
+                    @foreach (var e in upcoming)
+                    {
+                        <MudListItem T="string">
+                            <div class="d-flex justify-content-between gap-2">
+                                <span><strong>@e.Title</strong> <MudText HtmlTag="span" Typo="Typo.caption" Color="Color.Secondary">(@e.Type.Cz())</MudText></span>
+                                <span class="text-nowrap">@e.Start.ToString("d. M. HH:mm")</span>
+                            </div>
+                        </MudListItem>
+                    }
+                </MudList>
+            </MudPaper>
         }
-    </div>
+    </MudItem>
 
-    <div class="col-lg-6 mb-4">
-        <h4>Upozornění na doklady a příspěvky</h4>
+    <MudItem xs="12" lg="6">
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Upozornění na doklady a příspěvky</MudText>
         @if (warnings.Count == 0)
         {
-            <p class="text-muted">Vše v pořádku.</p>
+            <MudAlert Severity="Severity.Success" Dense="true">Vše v pořádku.</MudAlert>
         }
         else
         {
-            <ul class="list-group">
+            <div class="d-flex flex-column gap-1">
                 @foreach (var w in warnings)
                 {
-                    <li class="list-group-item list-group-item-warning">@w</li>
+                    <MudAlert Severity="Severity.Warning" Dense="true">@w</MudAlert>
                 }
-            </ul>
+            </div>
         }
-    </div>
-</div>
+    </MudItem>
+</MudGrid>
 
-<h4>Plnění odlovového plánu @year</h4>
+<MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
 <PlanProgressTable Items="progress" />
 
 @code {

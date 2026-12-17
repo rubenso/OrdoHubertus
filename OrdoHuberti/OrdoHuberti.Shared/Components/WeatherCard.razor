@@ -1,30 +1,29 @@
 @inject IGroundService Ground
 @inject IWeatherService Weather
 
-<section class="card weather-card mb-4" aria-label="Počasí v honitbě">
-    <div class="card-body">
-        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
-            <h4 class="mb-0"><span aria-hidden="true">🌦️</span> Počasí v honitbě</h4>
-            @if (place is not null)
-            {
-                <small class="text-muted">@place</small>
-            }
-        </div>
+<MudPaper Elevation="1" Class="weather-card pa-4 mb-4" aria-label="Počasí v honitbě">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <MudText Typo="Typo.h6" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
+        @if (place is not null)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary">@place</MudText>
+        }
+    </div>
 
-        @if (loading)
-        {
-            <p class="text-muted mb-0">Načítám počasí…</p>
-        }
-        else if (position is null)
-        {
-            <p class="text-muted mb-0">Honitba zatím nemá nastavenou polohu. Nastavte střed mapy v nastavení honitby.</p>
-        }
-        else if (report is null)
-        {
-            <p class="text-muted mb-0">Předpověď se nepodařilo načíst. Zkuste to prosím později.</p>
-        }
-        else
-        {
+    @if (loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" aria-label="Načítám počasí" />
+    }
+    else if (position is null)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true">Honitba zatím nemá nastavenou polohu. Nastavte střed mapy v nastavení honitby.</MudAlert>
+    }
+    else if (report is null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true">Předpověď se nepodařilo načíst. Zkuste to prosím později.</MudAlert>
+    }
+    else
+    {
             var now = report.Now;
             var (icon, text) = WeatherText.Describe(now.Code, now.IsDay);
             var today = report.Days.FirstOrDefault();
@@ -69,9 +68,8 @@
                 }
             </div>
             <small class="text-muted d-block mt-2">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
-        }
-    </div>
-</section>
+    }
+</MudPaper>
 
 @code {
     private static readonly string[] DayNames = { "Ne", "Po", "Út", "St", "Čt", "Pá", "So" };

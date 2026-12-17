@@ -26,6 +26,7 @@ builder.Services.AddRazorComponents()
 // Add device-specific services used by the OrdoHuberti.Shared project
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 builder.Services.AddOrdoWeather();
+builder.Services.AddOrdoUi();
 builder.Services.AddSingleton(new AdditionalRouteAssemblies(typeof(App).Assembly));
 
 builder.Services.AddOrdoHuberti(o =>
@@ -97,6 +98,14 @@ if (!app.Environment.IsDevelopment())
 app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
     branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
 app.UseHttpsRedirection();
+
+// Aplikace je česky: data, čísla a částky se zobrazují česky bez ohledu na jazyk prohlížeče.
+var czech = new RequestLocalizationOptions()
+    .SetDefaultCulture("cs-CZ")
+    .AddSupportedCultures("cs-CZ")
+    .AddSupportedUICultures("cs-CZ");
+czech.RequestCultureProviders.Clear();
+app.UseRequestLocalization(czech);
 
 app.UseAuthentication();
 app.UseAuthorization();

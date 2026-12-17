@@ -6,47 +6,36 @@
 <CrudPage T="Announcement" Title="Nástěnka" Description="Oznámení pro členy spolku. Připnutá oznámení jsou nahoře."
           AddText="Nové oznámení" EditText="Upravit oznámení" EmptyText="Zatím nejsou žádná oznámení."
           Create="() => new Announcement()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage" LargeDialog="true">
-    <Header><th>Oznámení</th><th>Zveřejněno</th><th>Platí do</th></Header>
+    <Header><MudTh>Oznámení</MudTh><MudTh>Zveřejněno</MudTh><MudTh>Platí do</MudTh></Header>
     <Row Context="a">
-        <td>
+        <MudTd DataLabel="Oznámení">
             <strong>@(a.Pinned ? "📌 " : "")@a.Title</strong>
             @if (!string.IsNullOrWhiteSpace(a.Body))
             {
-                <div class="text-muted" style="white-space: pre-line">@a.Body</div>
+                <MudText Color="Color.Secondary" Style="white-space: pre-line">@a.Body</MudText>
             }
-        </td>
-        <td>@a.PublishedOn.ToString("d. M. yyyy")</td>
-        <td>
+        </MudTd>
+        <MudTd DataLabel="Zveřejněno">@a.PublishedOn.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Platí do">
             @if (a.ExpiresOn is { } e)
             {
                 @e.ToString("d. M. yyyy")
-                @if (e < DateOnly.FromDateTime(DateTime.Today)) { <span class="badge text-bg-secondary ms-1">prošlé</span> }
+                @if (e < DateOnly.FromDateTime(DateTime.Today)) { <MudChip T="string" Size="Size.Small" Class="ms-1">prošlé</MudChip> }
             }
-        </td>
+        </MudTd>
     </Row>
     <Form Context="a">
-        <div class="col-12">
-            <label class="form-label">Nadpis</label>
-            <InputText class="form-control" @bind-Value="a.Title" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Text</label>
-            <InputTextArea class="form-control" rows="5" @bind-Value="a.Body" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Zveřejněno</label>
-            <InputDate class="form-control" @bind-Value="a.PublishedOn" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Platí do (volitelné)</label>
-            <InputDate class="form-control" @bind-Value="a.ExpiresOn" />
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check">
-                <InputCheckbox class="form-check-input" id="pin" @bind-Value="a.Pinned" />
-                <label class="form-check-label" for="pin">Připnout nahoru</label>
-            </div>
-        </div>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Nadpis" @bind-Value="a.Title" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Text" Lines="5" @bind-Value="a.Body" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4"><DateField Label="Zveřejněno" @bind-Value="a.PublishedOn" /></MudItem>
+        <MudItem xs="12" md="4"><DateFieldN Label="Platí do (volitelné)" @bind-Value="a.ExpiresOn" /></MudItem>
+        <MudItem xs="12" md="4" Class="d-flex align-center">
+            <MudCheckBox T="bool" Label="Připnout nahoru" @bind-Value="a.Pinned" Color="Color.Primary" />
+        </MudItem>
     </Form>
 </CrudPage>
 

@@ -1,0 +1,16 @@
+<MudCard Elevation="1" Class="quick-card h-100 d-flex flex-column">
+    <MudCardContent Class="flex-grow-1">
+        <MudText Typo="Typo.h6"><span aria-hidden="true">@Icon</span> @Title</MudText>
+        <MudText Color="Color.Secondary">@Description</MudText>
+    </MudCardContent>
+    <MudCardActions Class="px-4 pb-3 gap-2 flex-wrap">
+        @ChildContent
+    </MudCardActions>
+</MudCard>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

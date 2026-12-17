@@ -1,31 +1,14 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="location-picker">
-    <label class="form-label" for="@inputId">@Label</label>
-    <div class="input-group">
-        <input id="@inputId" class="form-control @(error is null ? "" : "is-invalid")" value="@text" @onchange="OnTextChanged"
-               placeholder="49.2363, 14.8054" autocomplete="off" spellcheck="false" />
-        <button type="button" class="btn btn-outline-secondary" @onclick="UseMyLocation" disabled="@busy">
-            @(busy ? "Zjišťuji…" : "Moje poloha")
-        </button>
-        @if (Latitude is not null)
-        {
-            <button type="button" class="btn btn-outline-secondary" @onclick="Clear" aria-label="Smazat souřadnice">×</button>
-        }
-    </div>
-    @if (error is not null)
-    {
-        <div class="text-danger small mt-1" role="alert">@error</div>
-    }
-    else if (accuracy is { } acc)
-    {
-        <div class="text-muted small mt-1">Přesnost polohy asi @Math.Round(acc) m.</div>
-    }
-    else
-    {
-        <div class="form-text">Desetinně nebo ve stupních, např. 49.2363, 14.8054 · 49°14'10.7"N 14°48'19.4"E</div>
-    }
+<div class="location-picker d-flex align-start gap-2">
+    <MudTextField T="string" Label="@Label" Value="@text" ValueChanged="OnTextChanged" Variant="Variant.Outlined" Margin="Margin.Dense"
+                  Placeholder="49.2363, 14.8054" Error="error is not null" ErrorText="@error" Clearable="true"
+                  HelperText="@Help" spellcheck="false" autocomplete="off" />
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="busy" OnClick="UseMyLocation"
+               StartIcon="@Icons.Material.Filled.MyLocation" Class="mt-1 text-nowrap">
+        @(busy ? "Zjišťuji…" : "Moje poloha")
+    </MudButton>
 </div>
 
 @code {
@@ -37,7 +20,6 @@
         public string? Error { get; set; }
     }
 
-    private readonly string inputId = "loc-" + Guid.NewGuid().ToString("N")[..8];
     private IJSObjectReference? module;
     private string text = "";
     private string? error;
@@ -63,9 +45,13 @@
         }
     }
 
-    private async Task OnTextChanged(ChangeEventArgs e)
+    private string Help => accuracy is { } acc
+        ? $"Přesnost polohy asi {Math.Round(acc)} m."
+        : "Desetinně nebo ve stupních, např. 49.2363, 14.8054 · 49°14'10.7\"N 14°48'19.4\"E";
+
+    private async Task OnTextChanged(string? value)
     {
-        text = e.Value?.ToString() ?? "";
+        text = value ?? "";
         accuracy = null;
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -117,14 +103,6 @@
         {
             busy = false;
         }
-    }
-
-    private async Task Clear()
-    {
-        text = "";
-        error = null;
-        accuracy = null;
-        await Set(null, null);
     }
 
     private async Task Set(double? lat, double? lon)

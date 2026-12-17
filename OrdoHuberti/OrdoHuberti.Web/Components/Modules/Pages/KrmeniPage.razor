@@ -1,4 +1,4 @@
-@page "/krmeni"
+﻿@page "/krmeni"
 @attribute [Authorize(Policy = Policies.FullMember)]
 @inject IMemberService Members
 @inject IGroundService Ground
@@ -12,69 +12,42 @@
     <Summary Context="all">
         @if (all.Count > 0)
         {
-            <div class="mb-3">
+            var thisYear = all.Where(f => f.Date.Year == DateTime.Today.Year).GroupBy(f => f.Feed)
+                .Select(g => $"{g.Key.Cz()} {g.Sum(f => f.QuantityKg):0.#} kg").ToList();
+            <MudText Class="mb-3">
                 <strong>Za rok @DateTime.Today.Year:</strong>
-                <span class="text-muted">
-                    @{
-                        var thisYear = all.Where(f => f.Date.Year == DateTime.Today.Year).GroupBy(f => f.Feed)
-                            .Select(g => $"{g.Key.Cz()} {g.Sum(f => f.QuantityKg):0.#} kg").ToList();
-                    }
-                    @(thisYear.Count == 0 ? "zatím nic" : string.Join(", ", thisYear))
-                </span>
-            </div>
+                <MudText HtmlTag="span" Color="Color.Secondary">@(thisYear.Count == 0 ? "zatím nic" : string.Join(", ", thisYear))</MudText>
+            </MudText>
         }
     </Summary>
-    <Header><th>Datum</th><th>Místo</th><th>Krmivo</th><th class="text-end">Množství</th><th>Zapsal</th><th>Poznámka</th></Header>
+    <Header><MudTh>Datum</MudTh><MudTh>Místo</MudTh><MudTh>Krmivo</MudTh><MudTh Style="text-align:right">Množství</MudTh><MudTh>Zapsal</MudTh><MudTh>Poznámka</MudTh></Header>
     <Row Context="f">
-        <td>@f.Date.ToString("d. M. yyyy")</td>
-        <td>@(points.FirstOrDefault(p => p.Id == f.PointId)?.Name ?? "—")</td>
-        <td>@f.Feed.Cz()</td>
-        <td class="text-end">@f.QuantityKg.ToString("0.#") kg</td>
-        <td>@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</td>
-        <td>@f.Note</td>
+        <MudTd DataLabel="Datum">@f.Date.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Místo">@(points.FirstOrDefault(p => p.Id == f.PointId)?.Name ?? "—")</MudTd>
+        <MudTd DataLabel="Krmivo">@f.Feed.Cz()</MudTd>
+        <MudTd DataLabel="Množství" Style="text-align:right">@f.QuantityKg.ToString("0.#") kg</MudTd>
+        <MudTd DataLabel="Zapsal">@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Poznámka">@f.Note</MudTd>
     </Row>
     <Form Context="f">
-        <div class="col-md-4">
-            <label class="form-label">Datum</label>
-            <InputDate class="form-control" @bind-Value="f.Date" />
-        </div>
-        <div class="col-md-8">
-            <label class="form-label">Místo (bod honitby)</label>
-            <InputSelect class="form-select" @bind-Value="f.PointId">
-                <option value="">— jiné / neuvedeno —</option>
+        <MudItem xs="12" md="4"><DateField Label="Datum" @bind-Value="f.Date" /></MudItem>
+        <MudItem xs="12" md="8">
+            <MudSelect T="Guid?" Label="Místo (bod honitby)" @bind-Value="f.PointId" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Clearable="true" AnchorOrigin="Origin.BottomCenter">
                 @foreach (var p in points)
                 {
-                    <option value="@p.Id">@p.Name (@p.Type.Cz())</option>
+                    <MudSelectItem T="Guid?" Value="@((Guid?)p.Id)">@p.Name (@p.Type.Cz())</MudSelectItem>
                 }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Krmivo</label>
-            <InputSelect class="form-select" @bind-Value="f.Feed">
-                @foreach (var t in Enum.GetValues<FeedType>())
-                {
-                    <option value="@t">@t.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Množství (kg)</label>
-            <InputNumber class="form-control" @bind-Value="f.QuantityKg" min="0" step="0.5" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Zapsal</label>
-            <InputSelect class="form-select" @bind-Value="f.MemberId">
-                <option value="">—</option>
-                @foreach (var m in members)
-                {
-                    <option value="@m.Id">@m.FullName</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-12">
-            <label class="form-label">Poznámka</label>
-            <InputText class="form-control" @bind-Value="f.Note" />
-        </div>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="FeedType" Label="Krmivo" @bind-Value="f.Feed" /></MudItem>
+        <MudItem xs="12" md="4">
+            <MudNumericField T="decimal" Label="Množství (kg)" @bind-Value="f.QuantityKg" Min="0" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4"><MemberSelect Label="Zapsal" Members="members" @bind-Value="f.MemberId" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" @bind-Value="f.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 

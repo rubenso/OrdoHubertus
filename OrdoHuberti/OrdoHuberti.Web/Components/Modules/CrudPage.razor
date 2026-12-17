@@ -1,23 +1,25 @@
-@typeparam T where T : TenantEntity
+﻿@typeparam T where T : TenantEntity
 @using System.Text.Json
 @inject ICrudService<T> Service
 @inject IAuthorizationService AuthZ
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-    <h1 class="me-auto mb-0">@Title</h1>
+    <MudText Typo="Typo.h4" Class="me-auto" HtmlTag="h1">@Title</MudText>
     @if (canWrite)
     {
-        <button class="btn btn-primary" @onclick="OpenNew">@AddText</button>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">@AddText</MudButton>
     }
 </div>
 @if (!string.IsNullOrEmpty(Description))
 {
-    <p class="text-muted">@Description</p>
+    <MudText Color="Color.Secondary" Class="mb-3">@Description</MudText>
 }
 
 @if (message is not null)
 {
-    <div class="alert alert-danger" role="alert">@message</div>
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => message = null">@message</MudAlert>
 }
 
 @if (Summary is not null && items is not null)
@@ -27,66 +29,57 @@
 
 @if (items is null)
 {
-    <p class="text-muted">Načítám…</p>
-}
-else if (items.Count == 0)
-{
-    <p class="text-muted">@EmptyText</p>
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead><tr>@Header<th></th></tr></thead>
-            <tbody>
-                @foreach (var item in items)
+    <MudTable Items="items" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+        <HeaderContent>
+            @Header
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            @Row(context)
+            <MudTd Class="text-nowrap" Style="text-align:right">
+                @if (canWrite)
                 {
-                    <tr>
-                        @Row(item)
-                        <td class="text-nowrap text-end">
-                            @if (canWrite)
-                            {
-                                <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(item)">Upravit</button>
-                            }
-                            @if (canDelete)
-                            {
-                                @if (confirmId == item.Id)
-                                {
-                                    <span class="ms-1">Smazat? </span>
-                                    <button class="btn btn-sm btn-danger" @onclick="() => Delete(item)">Ano</button>
-                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => confirmId = null">Ne</button>
-                                }
-                                else
-                                {
-                                    <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => confirmId = item.Id">Smazat</button>
-                                }
-                            }
-                        </td>
-                    </tr>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" title="Upravit"
+                                   aria-label="Upravit" OnClick="() => OpenEdit(context)" />
                 }
-            </tbody>
-        </table>
-    </div>
+                @if (canDelete)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Smazat"
+                                   aria-label="Smazat" OnClick="() => Delete(context)" />
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Color="Color.Secondary">@EmptyText</MudText>
+        </NoRecordsContent>
+    </MudTable>
 }
 
-@if (editing is not null)
-{
-    <Modal Title="@(isNew ? AddText : EditText)" Large="@LargeDialog" OnClose="CloseDialog">
-        <EditForm Model="editing" OnValidSubmit="Save">
-            <div class="row g-3">
+<MudDialog Visible="dialogOpen" VisibleChanged="OnVisibleChanged" Options="dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(isNew ? AddText : EditText)</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (editing is not null)
+        {
+            <MudGrid Spacing="2" Class="mt-1">
                 @Form(editing)
-            </div>
+            </MudGrid>
             @if (error is not null)
             {
-                <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+                <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
             }
-            <div class="d-flex justify-content-end gap-2 mt-3">
-                <button type="button" class="btn btn-outline-secondary" @onclick="CloseDialog">Zrušit</button>
-                <button type="submit" class="btn btn-primary" disabled="@saving">Uložit</button>
-            </div>
-        </EditForm>
-    </Modal>
-}
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseDialog">Zrušit</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="saving" OnClick="Save">Uložit</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
     private List<T>? items;
@@ -95,9 +88,10 @@ else
     private bool saving;
     private bool canWrite;
     private bool canDelete;
-    private Guid? confirmId;
+    private bool dialogOpen;
     private string? error;
     private string? message;
+    private DialogOptions dialogOptions = new();
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
@@ -114,8 +108,13 @@ else
     /// <summary>Kdo smí záznamy mazat.</summary>
     [Parameter] public string DeletePolicy { get; set; } = Policies.Manage;
 
+    /// <summary>Sloupce hlavičky (MudTh).</summary>
     [Parameter, EditorRequired] public RenderFragment Header { get; set; } = default!;
+
+    /// <summary>Buňky řádku (MudTd s DataLabel kvůli zobrazení na telefonu).</summary>
     [Parameter, EditorRequired] public RenderFragment<T> Row { get; set; } = default!;
+
+    /// <summary>Položky formuláře (MudItem) uvnitř MudGrid.</summary>
     [Parameter, EditorRequired] public RenderFragment<T> Form { get; set; } = default!;
     [Parameter] public RenderFragment<IReadOnlyList<T>>? Summary { get; set; }
 
@@ -138,6 +137,14 @@ else
         await Load();
     }
 
+    protected override void OnParametersSet() =>
+        dialogOptions = new DialogOptions
+        {
+            MaxWidth = LargeDialog ? MaxWidth.Medium : MaxWidth.Small,
+            FullWidth = true,
+            CloseOnEscapeKey = true,
+        };
+
     private async Task Load()
     {
         var all = await Service.GetAllAsync();
@@ -149,6 +156,7 @@ else
         editing = Create();
         isNew = true;
         error = null;
+        dialogOpen = true;
     }
 
     private void OpenEdit(T item)
@@ -157,9 +165,12 @@ else
         editing = JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(item));
         isNew = false;
         error = null;
+        dialogOpen = true;
     }
 
-    private void CloseDialog() => editing = null;
+    private void OnVisibleChanged(bool visible) => dialogOpen = visible;
+
+    private void CloseDialog() => dialogOpen = false;
 
     private async Task Save()
     {
@@ -172,8 +183,9 @@ else
         {
             if (isNew) await Service.AddAsync(editing);
             else await Service.UpdateAsync(editing);
-            editing = null;
+            dialogOpen = false;
             await Load();
+            Snackbar.Add("Záznam byl uložen.", Severity.Success);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
         {
@@ -187,12 +199,16 @@ else
 
     private async Task Delete(T item)
     {
-        confirmId = null;
         message = null;
+        var confirmed = await Dialogs.ShowMessageBoxAsync("Smazat záznam?", "Záznam bude odstraněn ze seznamu.",
+            yesText: "Smazat", cancelText: "Zrušit");
+        if (confirmed != true) return;
+
         try
         {
             await Service.RemoveAsync(item.Id);
             await Load();
+            Snackbar.Add("Záznam byl smazán.", Severity.Info);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
         {

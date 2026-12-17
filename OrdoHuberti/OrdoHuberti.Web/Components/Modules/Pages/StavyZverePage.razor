@@ -6,60 +6,32 @@
 <CrudPage T="GameCount" Title="Stavy a sčítání zvěře" Description="Jarní kmenové stavy, podzimní stavy a výsledky sčítání podle druhu a pohlaví."
           AddText="Zapsat stav" EditText="Upravit stav" EmptyText="Zatím nejsou zapsané žádné stavy."
           Create="() => new GameCount()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><th>Rok</th><th>Druh zjištění</th><th>Zvěř</th><th>Pohlaví</th><th class="text-end">Počet</th><th>Metoda</th><th>Poznámka</th></Header>
+    <Header><MudTh>Rok</MudTh><MudTh>Druh zjištění</MudTh><MudTh>Zvěř</MudTh><MudTh>Pohlaví</MudTh><MudTh Style="text-align:right">Počet</MudTh><MudTh>Metoda</MudTh><MudTh>Poznámka</MudTh></Header>
     <Row Context="c">
-        <td>@c.Year</td>
-        <td>@c.Type.Cz()</td>
-        <td>@c.Species.Cz()</td>
-        <td>@c.Sex.Cz()</td>
-        <td class="text-end">@c.Count</td>
-        <td>@c.Method</td>
-        <td>@c.Note</td>
+        <MudTd DataLabel="Rok">@c.Year</MudTd>
+        <MudTd DataLabel="Druh zjištění">@c.Type.Cz()</MudTd>
+        <MudTd DataLabel="Zvěř">@c.Species.Cz()</MudTd>
+        <MudTd DataLabel="Pohlaví">@c.Sex.Cz()</MudTd>
+        <MudTd DataLabel="Počet" Style="text-align:right">@c.Count</MudTd>
+        <MudTd DataLabel="Metoda">@c.Method</MudTd>
+        <MudTd DataLabel="Poznámka">@c.Note</MudTd>
     </Row>
     <Form Context="c">
-        <div class="col-md-4">
-            <label class="form-label">Rok</label>
-            <InputNumber class="form-control" @bind-Value="c.Year" min="2000" max="2100" />
-        </div>
-        <div class="col-md-8">
-            <label class="form-label">Druh zjištění</label>
-            <InputSelect class="form-select" @bind-Value="c.Type">
-                @foreach (var t in Enum.GetValues<CountType>())
-                {
-                    <option value="@t">@t.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Zvěř</label>
-            <InputSelect class="form-select" @bind-Value="c.Species">
-                @foreach (var s in Enum.GetValues<Species>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Pohlaví</label>
-            <InputSelect class="form-select" @bind-Value="c.Sex">
-                @foreach (var s in Enum.GetValues<Sex>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Počet</label>
-            <InputNumber class="form-control" @bind-Value="c.Count" min="0" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Metoda (např. noční svícení, pozorování)</label>
-            <InputText class="form-control" @bind-Value="c.Method" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Poznámka</label>
-            <InputText class="form-control" @bind-Value="c.Note" />
-        </div>
+        <MudItem xs="12" md="4">
+            <MudNumericField T="int" Label="Rok" @bind-Value="c.Year" Min="2000" Max="2100" Format="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="12" md="8"><EnumSelect T="CountType" Label="Druh zjištění" @bind-Value="c.Type" /></MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="Species" Label="Zvěř" @bind-Value="c.Species" /></MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="Sex" Label="Pohlaví" @bind-Value="c.Sex" /></MudItem>
+        <MudItem xs="12" md="4">
+            <MudNumericField T="int" Label="Počet" @bind-Value="c.Count" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Metoda (např. noční svícení, pozorování)" @bind-Value="c.Method" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" @bind-Value="c.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 

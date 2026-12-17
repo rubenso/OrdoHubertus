@@ -1,4 +1,4 @@
-@page "/skody"
+﻿@page "/skody"
 @attribute [Authorize(Policy = Policies.FullMember)]
 
 <PageTitle>Škody zvěří</PageTitle>
@@ -9,95 +9,66 @@
     <Summary Context="all">
         @if (all.Count > 0)
         {
-            <div class="mb-3">
+            <MudText Class="mb-3">
                 <strong>Celkem @all.Count škod, nevyřízeno @all.Count(d => d.Status is DamageStatus.New or DamageStatus.Inspected).</strong>
-                <span class="text-muted">Nárokovaná částka @all.Where(d => d.Status != DamageStatus.Rejected).Sum(d => d.Amount ?? 0).ToString("N0") Kč.</span>
-            </div>
+                <MudText HtmlTag="span" Color="Color.Secondary">Nárokovaná částka @all.Where(d => d.Status != DamageStatus.Rejected).Sum(d => d.Amount ?? 0).ToString("N0") Kč.</MudText>
+            </MudText>
         }
     </Summary>
-    <Header><th>Datum</th><th>Vlastník</th><th>Pozemek</th><th>Plodina</th><th>Zvěř</th><th class="text-end">Částka</th><th>Stav</th><th></th></Header>
+    <Header><MudTh>Datum</MudTh><MudTh>Vlastník</MudTh><MudTh>Pozemek</MudTh><MudTh>Plodina</MudTh><MudTh>Zvěř</MudTh><MudTh Style="text-align:right">Částka</MudTh><MudTh>Stav</MudTh><MudTh></MudTh></Header>
     <Row Context="d">
-        <td>@d.Date.ToString("d. M. yyyy")</td>
-        <td>@d.OwnerName</td>
-        <td>@d.CadastralArea @d.ParcelNumber</td>
-        <td>@d.Crop@(d.AreaHa is { } a ? $" ({a:0.##} ha)" : "")</td>
-        <td>@(d.Species?.Cz())</td>
-        <td class="text-end">@(d.Amount is { } m ? $"{m:N0} Kč" : "")</td>
-        <td><span class="badge @StatusClass(d.Status)">@d.Status.Cz()</span></td>
-        <td>
+        <MudTd DataLabel="Datum">@d.Date.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Vlastník">@d.OwnerName</MudTd>
+        <MudTd DataLabel="Pozemek">@d.CadastralArea @d.ParcelNumber</MudTd>
+        <MudTd DataLabel="Plodina">@d.Crop@(d.AreaHa is { } a ? $" ({a:0.##} ha)" : "")</MudTd>
+        <MudTd DataLabel="Zvěř">@(d.Species?.Cz())</MudTd>
+        <MudTd DataLabel="Částka" Style="text-align:right">@(d.Amount is { } m ? $"{m:N0} Kč" : "")</MudTd>
+        <MudTd DataLabel="Stav"><MudChip T="string" Size="Size.Small" Color="@StatusColor(d.Status)">@d.Status.Cz()</MudChip></MudTd>
+        <MudTd>
             @if (d.Latitude is { } la && d.Longitude is { } lo)
             {
-                <a href="@GeoCoordinate.NavigationUrl(la, lo)" target="_blank" rel="noopener noreferrer">Navigovat</a>
+                <MudLink Href="@GeoCoordinate.NavigationUrl(la, lo)" Target="_blank" rel="noopener noreferrer">Navigovat</MudLink>
             }
-        </td>
+        </MudTd>
     </Row>
     <Form Context="d">
-        <div class="col-md-4">
-            <label class="form-label">Datum zjištění</label>
-            <InputDate class="form-control" @bind-Value="d.Date" />
-        </div>
-        <div class="col-md-8">
-            <label class="form-label">Vlastník / nájemce pozemku</label>
-            <InputText class="form-control" @bind-Value="d.OwnerName" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Katastrální území</label>
-            <InputText class="form-control" @bind-Value="d.CadastralArea" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Parcelní číslo</label>
-            <InputText class="form-control" @bind-Value="d.ParcelNumber" placeholder="např. 123/4" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Plodina</label>
-            <InputText class="form-control" @bind-Value="d.Crop" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Poškozená plocha (ha)</label>
-            <InputNumber class="form-control" @bind-Value="d.AreaHa" min="0" step="0.01" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Původce</label>
-            <InputSelect class="form-select" @bind-Value="d.Species">
-                <option value="">— neurčeno —</option>
-                @foreach (var s in Enum.GetValues<Species>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Výše škody (Kč)</label>
-            <InputNumber class="form-control" @bind-Value="d.Amount" min="0" step="1" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Stav</label>
-            <InputSelect class="form-select" @bind-Value="d.Status">
-                @foreach (var s in Enum.GetValues<DamageStatus>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-12">
-            <LocationPicker @bind-Latitude="d.Latitude" @bind-Longitude="d.Longitude" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Poznámka</label>
-            <InputTextArea class="form-control" rows="2" @bind-Value="d.Note" />
-        </div>
+        <MudItem xs="12" md="4"><DateField Label="Datum zjištění" @bind-Value="d.Date" /></MudItem>
+        <MudItem xs="12" md="8">
+            <MudTextField T="string" Label="Vlastník / nájemce pozemku" @bind-Value="d.OwnerName" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Katastrální území" @bind-Value="d.CadastralArea" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Parcelní číslo" Placeholder="např. 123/4" @bind-Value="d.ParcelNumber" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudTextField T="string" Label="Plodina" @bind-Value="d.Crop" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudNumericField T="decimal?" Label="Poškozená plocha (ha)" @bind-Value="d.AreaHa" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="12" md="4"><EnumSelectN T="Species" Label="Původce" @bind-Value="d.Species" /></MudItem>
+        <MudItem xs="12" md="6">
+            <MudNumericField T="decimal?" Label="Výše škody (Kč)" @bind-Value="d.Amount" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+        </MudItem>
+        <MudItem xs="12" md="6"><EnumSelect T="DamageStatus" Label="Stav" @bind-Value="d.Status" /></MudItem>
+        <MudItem xs="12"><LocationPicker @bind-Latitude="d.Latitude" @bind-Longitude="d.Longitude" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="d.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 
 @code {
     private static IEnumerable<DamageClaim> Sort(IEnumerable<DamageClaim> all) => all.OrderByDescending(d => d.Date);
 
-    private static string StatusClass(DamageStatus s) => s switch
+    private static Color StatusColor(DamageStatus s) => s switch
     {
-        DamageStatus.New => "text-bg-warning",
-        DamageStatus.Inspected => "text-bg-info",
-        DamageStatus.Settled => "text-bg-success",
-        _ => "text-bg-secondary"
+        DamageStatus.New => Color.Warning,
+        DamageStatus.Inspected => Color.Info,
+        DamageStatus.Settled => Color.Success,
+        _ => Color.Default
     };
 
     private static string? Validate(DamageClaim d) =>

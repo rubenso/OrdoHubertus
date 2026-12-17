@@ -5,78 +5,36 @@
 <PageTitle>Uhynulá zvěř</PageTitle>
 
 <CrudPage T="FoundGameRecord" Title="Uhynulá zvěř" Description="Nálezy uhynulé zvěře včetně příčiny a polohy. Zapisovat může každý člen."
-          AddText="Zapsat nález" EditText="Upravit nález" EmptyText="Zatím nejsou zapsané žádné nálezy."
+          AddText="Zapsat nález" EditText="Upravit nález" EmptyText="Zatím nejsou zapsané žádné nálezy." LargeDialog="true"
           Create="() => new FoundGameRecord()" Sort="Sort" WritePolicy="@Policies.FullMember" DeletePolicy="@Policies.Manage">
-    <Header><th>Datum</th><th>Zvěř</th><th>Pohlaví</th><th>Příčina</th><th>Nahlášeno veterináři</th><th>Nálezce</th><th></th></Header>
+    <Header><MudTh>Datum</MudTh><MudTh>Zvěř</MudTh><MudTh>Pohlaví</MudTh><MudTh>Příčina</MudTh><MudTh>Nahlášeno veterináři</MudTh><MudTh>Nálezce</MudTh><MudTh></MudTh></Header>
     <Row Context="f">
-        <td>@f.Date.ToString("d. M. yyyy")</td>
-        <td>@f.Species.Cz()</td>
-        <td>@f.Sex.Cz()</td>
-        <td>@f.Cause.Cz()</td>
-        <td>@(f.ReportedToVet ? "ano" : "ne")</td>
-        <td>@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</td>
-        <td>
+        <MudTd DataLabel="Datum">@f.Date.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Zvěř">@f.Species.Cz()</MudTd>
+        <MudTd DataLabel="Pohlaví">@f.Sex.Cz()</MudTd>
+        <MudTd DataLabel="Příčina">@f.Cause.Cz()</MudTd>
+        <MudTd DataLabel="Nahlášeno veterináři">@(f.ReportedToVet ? "ano" : "ne")</MudTd>
+        <MudTd DataLabel="Nálezce">@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</MudTd>
+        <MudTd>
             @if (f.Latitude is { } la && f.Longitude is { } lo)
             {
-                <a href="@GeoCoordinate.NavigationUrl(la, lo)" target="_blank" rel="noopener noreferrer">Navigovat</a>
+                <MudLink Href="@GeoCoordinate.NavigationUrl(la, lo)" Target="_blank" rel="noopener noreferrer">Navigovat</MudLink>
             }
-        </td>
+        </MudTd>
     </Row>
     <Form Context="f">
-        <div class="col-md-4">
-            <label class="form-label">Datum nálezu</label>
-            <InputDate class="form-control" @bind-Value="f.Date" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Zvěř</label>
-            <InputSelect class="form-select" @bind-Value="f.Species">
-                @foreach (var s in Enum.GetValues<Species>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Pohlaví</label>
-            <InputSelect class="form-select" @bind-Value="f.Sex">
-                @foreach (var s in Enum.GetValues<Sex>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Příčina</label>
-            <InputSelect class="form-select" @bind-Value="f.Cause">
-                @foreach (var c in Enum.GetValues<FoundCause>())
-                {
-                    <option value="@c">@c.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Nálezce</label>
-            <InputSelect class="form-select" @bind-Value="f.MemberId">
-                <option value="">—</option>
-                @foreach (var m in members)
-                {
-                    <option value="@m.Id">@m.FullName</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check">
-                <InputCheckbox class="form-check-input" id="vet" @bind-Value="f.ReportedToVet" />
-                <label class="form-check-label" for="vet">Nahlášeno veterináři</label>
-            </div>
-        </div>
-        <div class="col-12">
-            <LocationPicker @bind-Latitude="f.Latitude" @bind-Longitude="f.Longitude" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Poznámka</label>
-            <InputTextArea class="form-control" rows="2" @bind-Value="f.Note" />
-        </div>
+        <MudItem xs="12" md="4"><DateField Label="Datum nálezu" @bind-Value="f.Date" /></MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="Species" Label="Zvěř" @bind-Value="f.Species" /></MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="Sex" Label="Pohlaví" @bind-Value="f.Sex" /></MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="FoundCause" Label="Příčina" @bind-Value="f.Cause" /></MudItem>
+        <MudItem xs="12" md="4"><MemberSelect Label="Nálezce" Members="members" @bind-Value="f.MemberId" /></MudItem>
+        <MudItem xs="12" md="4" Class="d-flex align-center">
+            <MudCheckBox T="bool" Label="Nahlášeno veterináři" @bind-Value="f.ReportedToVet" Color="Color.Primary" />
+        </MudItem>
+        <MudItem xs="12"><LocationPicker @bind-Latitude="f.Latitude" @bind-Longitude="f.Longitude" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="f.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 

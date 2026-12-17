@@ -4,6 +4,11 @@
 @inject IAuthService Auth
 @inject IServiceProvider Services
 
+<MudThemeProvider Theme="OrdoTheme.Theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
 <div class="page">
     <div class="sidebar">
         <NavMenu />
@@ -18,19 +23,19 @@
                     @if (sync is not null)
                     {
                         <small class="text-muted">@SyncStatus()</small>
-                        <button class="btn btn-sm btn-outline-primary" disabled="@sync.IsSyncing" @onclick="SyncNow">
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Disabled="@sync.IsSyncing" OnClick="SyncNow">
                             @(sync.IsSyncing ? "Synchronizuji…" : "Synchronizovat")
-                        </button>
+                        </MudButton>
                     }
                     @if (Auth.SupportsInlineLogin)
                     {
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="Logout">Odhlásit</button>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" OnClick="Logout">Odhlásit</MudButton>
                     }
                     else
                     {
                         <form method="post" action="account/logout" class="m-0">
                             <AntiforgeryToken />
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Odhlásit</button>
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small">Odhlásit</MudButton>
                         </form>
                     }
                 </Authorized>

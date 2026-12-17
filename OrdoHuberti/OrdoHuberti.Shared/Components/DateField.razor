@@ -1,0 +1,13 @@
+@* Výběr data pro DateOnly (MudDatePicker pracuje s DateTime). *@
+<MudDatePicker Label="@Label" Date="@Value.ToDateTime(TimeOnly.MinValue)" DateChanged="Changed"
+               DateFormat="d. M. yyyy" Editable="true" FirstDayOfWeek="DayOfWeek.Monday"
+               Variant="Variant.Outlined" Margin="Margin.Dense" PickerVariant="PickerVariant.Dialog" />
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public DateOnly Value { get; set; }
+    [Parameter] public EventCallback<DateOnly> ValueChanged { get; set; }
+
+    private Task Changed(DateTime? d) =>
+        d is { } v ? ValueChanged.InvokeAsync(DateOnly.FromDateTime(v)) : Task.CompletedTask;
+}

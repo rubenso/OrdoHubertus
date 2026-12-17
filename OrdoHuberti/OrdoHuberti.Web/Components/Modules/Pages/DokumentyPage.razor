@@ -6,54 +6,40 @@
 <CrudPage T="DocumentLink" Title="Dokumenty" Description="Stanovy, zápisy, povolení a další dokumenty spolku. Zatím jako odkazy na soubory (např. sdílené úložiště)."
           AddText="Nový dokument" EditText="Upravit dokument" EmptyText="Zatím nejsou evidovány žádné dokumenty."
           Create="() => new DocumentLink()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><th>Název</th><th>Kategorie</th><th>Platí do</th><th>Poznámka</th></Header>
+    <Header><MudTh>Název</MudTh><MudTh>Kategorie</MudTh><MudTh>Platí do</MudTh><MudTh>Poznámka</MudTh></Header>
     <Row Context="d">
-        <td>
+        <MudTd DataLabel="Název">
             @if (IsWebUrl(d.Url))
             {
-                <a href="@d.Url" target="_blank" rel="noopener noreferrer">@d.Title</a>
+                <MudLink Href="@d.Url" Target="_blank" rel="noopener noreferrer">@d.Title</MudLink>
             }
             else
             {
                 @d.Title
             }
-        </td>
-        <td>@d.Category.Cz()</td>
-        <td>
+        </MudTd>
+        <MudTd DataLabel="Kategorie">@d.Category.Cz()</MudTd>
+        <MudTd DataLabel="Platí do">
             @if (d.ValidTo is { } v)
             {
                 @v.ToString("d. M. yyyy")
-                @if (v < DateOnly.FromDateTime(DateTime.Today)) { <span class="badge text-bg-danger ms-1">prošlo</span> }
+                @if (v < DateOnly.FromDateTime(DateTime.Today)) { <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="ms-1">prošlo</MudChip> }
             }
-        </td>
-        <td>@d.Note</td>
+        </MudTd>
+        <MudTd DataLabel="Poznámka">@d.Note</MudTd>
     </Row>
     <Form Context="d">
-        <div class="col-md-8">
-            <label class="form-label">Název</label>
-            <InputText class="form-control" @bind-Value="d.Title" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Kategorie</label>
-            <InputSelect class="form-select" @bind-Value="d.Category">
-                @foreach (var c in Enum.GetValues<DocumentCategory>())
-                {
-                    <option value="@c">@c.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-8">
-            <label class="form-label">Odkaz (https://…)</label>
-            <InputText class="form-control" @bind-Value="d.Url" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Platí do (volitelné)</label>
-            <InputDate class="form-control" @bind-Value="d.ValidTo" />
-        </div>
-        <div class="col-12">
-            <label class="form-label">Poznámka</label>
-            <InputTextArea class="form-control" rows="2" @bind-Value="d.Note" />
-        </div>
+        <MudItem xs="12" md="8">
+            <MudTextField T="string" Label="Název" @bind-Value="d.Title" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4"><EnumSelect T="DocumentCategory" Label="Kategorie" @bind-Value="d.Category" /></MudItem>
+        <MudItem xs="12" md="8">
+            <MudTextField T="string" Label="Odkaz (https://…)" @bind-Value="d.Url" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="4"><DateFieldN Label="Platí do (volitelné)" @bind-Value="d.ValidTo" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="d.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
     </Form>
 </CrudPage>
 

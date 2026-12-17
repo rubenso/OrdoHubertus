@@ -1,0 +1,16 @@
+@typeparam T where T : struct, Enum
+
+@* Výběr s možností „neurčeno“ (hodnota null). *@
+<MudSelect T="T?" Label="@Label" Value="Value" ValueChanged="ValueChanged" Variant="Variant.Outlined" Margin="Margin.Dense"
+           Clearable="true" AnchorOrigin="Origin.BottomCenter">
+    @foreach (var v in Enum.GetValues<T>())
+    {
+        <MudSelectItem T="T?" Value="@((T?)v)">@Labels.CzLabel(v)</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public T? Value { get; set; }
+    [Parameter] public EventCallback<T?> ValueChanged { get; set; }
+}

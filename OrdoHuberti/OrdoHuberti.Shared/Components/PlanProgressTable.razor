@@ -1,30 +1,27 @@
 @if (Items.Count == 0)
 {
-    <p class="text-muted">Pro tento rok není zadán žádný plán.</p>
+    <MudText Color="Color.Secondary">Pro tento rok není zadán žádný plán.</MudText>
 }
 else
 {
-    <table class="table align-middle">
-        <thead>
-            <tr><th>Druh</th><th>Pohlaví</th><th>Plán</th><th>Splněno</th><th style="width:40%">Plnění</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var p in Items)
-            {
-                <tr>
-                    <td>@p.Species.Cz()</td>
-                    <td>@p.Sex.Cz()</td>
-                    <td>@p.Planned</td>
-                    <td>@p.Done</td>
-                    <td>
-                        <div class="progress">
-                            <div class="progress-bar @(p.Done > p.Planned ? "bg-danger" : "")" style="width:@(p.Percent)%">@p.Percent %</div>
-                        </div>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <MudTable Items="Items" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm">
+        <HeaderContent>
+            <MudTh>Druh</MudTh><MudTh>Pohlaví</MudTh><MudTh>Plán</MudTh><MudTh>Splněno</MudTh><MudTh Style="width:40%">Plnění</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Druh">@context.Species.Cz()</MudTd>
+            <MudTd DataLabel="Pohlaví">@context.Sex.Cz()</MudTd>
+            <MudTd DataLabel="Plán">@context.Planned</MudTd>
+            <MudTd DataLabel="Splněno">@context.Done</MudTd>
+            <MudTd DataLabel="Plnění">
+                <div class="d-flex align-items-center gap-2">
+                    <MudProgressLinear Value="@Math.Min(100d, (double)context.Percent)" Max="100" Rounded="true" Size="Size.Large"
+                                       Color="@(context.Done > context.Planned ? Color.Error : Color.Primary)" Class="flex-grow-1" />
+                    <span class="text-nowrap">@context.Percent %</span>
+                </div>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
 }
 
 @code {
