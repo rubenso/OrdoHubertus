@@ -88,6 +88,12 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<bool>("IsDirty")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("REAL");
+
                     b.Property<Guid?>("MemberId")
                         .HasColumnType("TEXT");
 

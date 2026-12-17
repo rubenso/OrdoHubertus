@@ -2,10 +2,19 @@
 @attribute [Authorize(Policy = Policies.FullMember)]
 @inject IHarvestService Harvest
 @inject IMemberService Members
+@inject IAuthService Auth
+@inject NavigationManager Nav
 
 <PageTitle>Odlov</PageTitle>
 
-<h1>Odlovový plán a úlovky @year</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="me-auto mb-0">Odlovový plán a úlovky @year</h1>
+    <button class="btn btn-primary" @onclick="OpenNew">Zapsat úlovek</button>
+    @if (!Auth.SupportsInlineLogin)
+    {
+        <a class="btn btn-outline-secondary" href="export/ulovky.csv?rok=@year" download>Export CSV</a>
+    }
+</div>
 
 <PlanProgressTable Items="progress" />
 
@@ -14,7 +23,7 @@
     <h4>Nastavit plán</h4>
     <div class="row g-2 mb-4">
         <div class="col-md-4">
-            <select class="form-select" @bind="planSpecies">
+            <select class="form-select" @bind="planSpecies" aria-label="Druh zvěře">
                 @foreach (var s in Enum.GetValues<Species>())
                 {
                     <option value="@s">@s.Cz()</option>
@@ -22,82 +31,76 @@
             </select>
         </div>
         <div class="col-md-3">
-            <select class="form-select" @bind="planSex">
+            <select class="form-select" @bind="planSex" aria-label="Pohlaví">
                 @foreach (var s in Enum.GetValues<Sex>())
                 {
                     <option value="@s">@s.Cz()</option>
                 }
             </select>
         </div>
-        <div class="col-md-3"><input type="number" min="0" class="form-control" @bind="planCount" /></div>
+        <div class="col-md-3"><input type="number" min="0" class="form-control" @bind="planCount" aria-label="Plánovaný počet" /></div>
         <div class="col-md-2"><button class="btn btn-outline-primary w-100" @onclick="SavePlan">Uložit</button></div>
     </div>
 }
 
-<h4>Zapsat úlovek</h4>
-<EditForm Model="draft" OnValidSubmit="AddRecord" FormName="new-harvest">
-    <div class="row g-2 mb-4">
-        <div class="col-md-2"><InputDate class="form-control" @bind-Value="draft.Date" /></div>
-        <div class="col-md-2">
-            <InputSelect class="form-select" @bind-Value="draft.Species">
-                @foreach (var s in Enum.GetValues<Species>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        <div class="col-md-2">
-            <InputSelect class="form-select" @bind-Value="draft.Sex">
-                @foreach (var s in Enum.GetValues<Sex>())
-                {
-                    <option value="@s">@s.Cz()</option>
-                }
-            </InputSelect>
-        </div>
-        @if (canManage)
-        {
-            <div class="col-md-2">
-                <InputSelect class="form-select" @bind-Value="draft.MemberId">
-                    <option value="">– lovec –</option>
-                    @foreach (var m in members)
-                    {
-                        <option value="@m.Id">@m.FullName</option>
-                    }
-                </InputSelect>
-            </div>
-        }
-        <div class="col-md-1"><InputNumber class="form-control" @bind-Value="draft.WeightKg" placeholder="kg" /></div>
-        <div class="col-md-2"><InputText class="form-control" @bind-Value="draft.Place" placeholder="Místo" /></div>
-        <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">+</button></div>
-    </div>
-</EditForm>
-
 <h4>Lovecký deník</h4>
-<table class="table">
-    <thead><tr><th>Datum</th><th>Druh</th><th>Pohlaví</th><th>Lovec</th><th>Váha</th><th>Místo</th></tr></thead>
-    <tbody>
-        @foreach (var r in records.OrderByDescending(r => r.Date))
-        {
-            <tr>
-                <td>@r.Date.ToString("d. M. yyyy")</td>
-                <td>@r.Species.Cz()</td>
-                <td>@r.Sex.Cz()</td>
-                <td>@members.FirstOrDefault(m => m.Id == r.MemberId)?.FullName</td>
-                <td>@(r.WeightKg is { } w ? $"{w} kg" : "")</td>
-                <td>@r.Place</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead><tr><th>Datum</th><th>Druh</th><th>Pohlaví</th><th>Lovec</th><th>Váha</th><th>Místo</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in records.OrderByDescending(r => r.Date))
+            {
+                <tr>
+                    <td>@r.Date.ToString("d. M. yyyy")</td>
+                    <td>@r.Species.Cz()</td>
+                    <td>@r.Sex.Cz()</td>
+                    <td>@members.FirstOrDefault(m => m.Id == r.MemberId)?.FullName</td>
+                    <td>@(r.WeightKg is { } w ? $"{w} kg" : "")</td>
+                    <td>
+                        @r.Place
+                        @if (r.Latitude is { } la && r.Longitude is { } lo)
+                        {
+                            <a class="small ms-1" target="_blank" rel="noopener" href="@GeoCoordinate.NavigationUrl(la, lo)">GPS</a>
+                        }
+                    </td>
+                    <td class="text-nowrap text-end">
+                        @if (CanEdit(r))
+                        {
+                            @if (deleteId == r.Id)
+                            {
+                                <span class="me-1">Smazat?</span>
+                                <button class="btn btn-sm btn-danger" @onclick="() => Remove(r.Id)">Ano</button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => deleteId = null">Ne</button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(r)">Upravit</button>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => deleteId = r.Id">Smazat</button>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (dialogOpen)
+{
+    <HarvestDialog Record="editing" Members="members" CanManage="canManage" MyId="myId" OnSaved="Saved" OnClose="CloseDialog" />
+}
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "pridat")] private string? AddFlag { get; set; }
 
     private readonly int year = DateTime.Today.Year;
     private IReadOnlyList<PlanProgress> progress = Array.Empty<PlanProgress>();
     private IReadOnlyList<HarvestRecord> records = Array.Empty<HarvestRecord>();
     private IReadOnlyList<Member> members = Array.Empty<Member>();
-    private HarvestRecord draft = new();
+    private HarvestRecord? editing;
+    private bool dialogOpen;
+    private Guid? deleteId;
     private Species planSpecies;
     private Sex planSex;
     private int planCount;
@@ -109,10 +112,17 @@
         var user = AuthState is null ? null : (await AuthState).User;
         canManage = user?.GetRole() is { } r && Policies.IsManage(r);
         myId = user?.GetMemberId();
-        draft.MemberId = canManage ? null : myId;
         members = await Members.GetAllAsync();
         await Reload();
     }
+
+    protected override void OnParametersSet()
+    {
+        if (AddFlag == "1" && !dialogOpen) OpenNew();
+    }
+
+    // Hospodář upravuje vše, ostatní jen své úlovky.
+    private bool CanEdit(HarvestRecord r) => canManage || (myId is not null && r.MemberId == myId);
 
     private async Task Reload()
     {
@@ -120,12 +130,43 @@
         records = await Harvest.GetRecordsAsync(year);
     }
 
-    private async Task AddRecord()
+    private void OpenNew()
     {
-        // Běžný člen zapisuje úlovky jen na sebe.
-        if (!canManage) draft.MemberId = myId;
-        await Harvest.AddRecordAsync(draft);
-        draft = new() { MemberId = canManage ? null : myId };
+        editing = null;
+        dialogOpen = true;
+    }
+
+    private void OpenEdit(HarvestRecord r)
+    {
+        if (!CanEdit(r)) return;
+        editing = r;
+        dialogOpen = true;
+    }
+
+    private void CloseDialog()
+    {
+        dialogOpen = false;
+        ClearAddFlag();
+    }
+
+    private void ClearAddFlag()
+    {
+        if (AddFlag == "1") Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
+    }
+
+    private async Task Saved()
+    {
+        dialogOpen = false;
+        ClearAddFlag();
+        await Reload();
+    }
+
+    private async Task Remove(Guid id)
+    {
+        deleteId = null;
+        var rec = records.FirstOrDefault(x => x.Id == id);
+        if (rec is null || !CanEdit(rec)) return;
+        await Harvest.RemoveRecordAsync(id);
         await Reload();
     }
 

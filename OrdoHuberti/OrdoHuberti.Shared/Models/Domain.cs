@@ -111,6 +111,8 @@ public class HarvestRecord : TenantEntity
     public Guid? MemberId { get; set; }
     public decimal? WeightKg { get; set; }
     public string? Place { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public string? Note { get; set; }
 }
 

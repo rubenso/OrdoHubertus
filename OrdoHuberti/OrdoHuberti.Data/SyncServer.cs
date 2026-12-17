@@ -303,6 +303,7 @@ public sealed class SyncServer
                 {
                     cur.Date = inc.Date; cur.Species = inc.Species; cur.Sex = inc.Sex; cur.MemberId = inc.MemberId;
                     cur.WeightKg = inc.WeightKg; cur.Place = inc.Place; cur.Note = inc.Note;
+                    cur.Latitude = inc.Latitude; cur.Longitude = inc.Longitude;
                     cur.IsDeleted = inc.IsDeleted;
                     cur.UpdatedAt = _now;
                 }

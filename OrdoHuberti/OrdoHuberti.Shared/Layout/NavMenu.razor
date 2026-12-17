@@ -6,50 +6,64 @@
 
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
+@* Mobilní menu se zavře jen po kliknutí na odkaz; rozbalení skupiny ho nezavírá. *@
+<div class="nav-scrollable" onclick="if (event.target.closest('a')) document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column" aria-label="Hlavní menu">
         <AuthorizeView>
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Přehled
+                    <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
                 </NavLink>
             </div>
 
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="akce">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Akce
-                </NavLink>
-            </div>
+            <NavGroup Title="Akce" Icon="📅" Paths="@(["akce"])">
+                <NavLink class="nav-link" href="akce" Match="NavLinkMatch.All">Přehled akcí</NavLink>
+                <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                    <NavLink class="nav-link" href="akce?pridat=1" Match="NavLinkMatch.All">Nová akce</NavLink>
+                </AuthorizeView>
+            </NavGroup>
         </AuthorizeView>
 
         <AuthorizeView Policy="@Policies.FullMember">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="ulovky">
-                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Odlov
-                </NavLink>
-            </div>
+            <NavGroup Title="Úlovky a plán" Icon="🦌" Paths="@(["ulovky"])">
+                <NavLink class="nav-link" href="ulovky" Match="NavLinkMatch.All">Lovecký deník</NavLink>
+                <NavLink class="nav-link" href="ulovky?pridat=1" Match="NavLinkMatch.All">Zapsat úlovek</NavLink>
+            </NavGroup>
 
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="honitba">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Honitba
-                </NavLink>
-            </div>
+            <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba"])">
+                <NavLink class="nav-link" href="honitba" Match="NavLinkMatch.All">Body zájmu</NavLink>
+                <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                    <NavLink class="nav-link" href="honitba?pridat=1" Match="NavLinkMatch.All">Přidat bod</NavLink>
+                </AuthorizeView>
+                @if (!Auth.SupportsInlineLogin)
+                {
+                    <NavLink class="nav-link" href="honitba/mapa">Mapa honitby</NavLink>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <NavLink class="nav-link" href="honitba/nastaveni">Nastavení honitby</NavLink>
+                    </AuthorizeView>
+                }
+            </NavGroup>
         </AuthorizeView>
 
         <AuthorizeView Policy="@Policies.Staff">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="clenove">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Členové
-                </NavLink>
-            </div>
+            <NavGroup Title="Členové" Icon="👥" Paths="@(["clenove"])">
+                <NavLink class="nav-link" href="clenove" Match="NavLinkMatch.All">Seznam členů</NavLink>
+                <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                    <NavLink class="nav-link" href="clenove?pridat=1" Match="NavLinkMatch.All">Přidat člena</NavLink>
+                </AuthorizeView>
+            </NavGroup>
         </AuthorizeView>
 
         <AuthorizeView>
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="zaloha">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Záloha
+                    <span class="nav-ico" aria-hidden="true">💾</span> Záloha
                 </NavLink>
             </div>
         </AuthorizeView>
     </nav>
 </div>
+
+@code {
+    [Inject] private IAuthService Auth { get; set; } = default!;
+}

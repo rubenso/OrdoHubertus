@@ -104,6 +104,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 
 app.MapOrdoApi();
+app.MapCsvExport();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

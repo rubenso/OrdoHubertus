@@ -199,6 +199,7 @@ public sealed class LocalSyncStore
             await ApplySimpleAsync(c.Records, _db.Records, (d, s) =>
             {
                 d.Date = s.Date; d.Species = s.Species; d.Sex = s.Sex; d.WeightKg = s.WeightKg; d.Place = s.Place; d.Note = s.Note;
+                d.Latitude = s.Latitude; d.Longitude = s.Longitude;
                 d.MemberId = s.MemberId is { } m && _memberIds.Contains(m) ? m : null;
             }, prepare: r => { if (r.MemberId is { } m && !_memberIds.Contains(m)) r.MemberId = null; });
 

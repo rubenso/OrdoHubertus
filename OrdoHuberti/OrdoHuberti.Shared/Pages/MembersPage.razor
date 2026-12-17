@@ -2,10 +2,22 @@
 @attribute [Authorize(Policy = Policies.Staff)]
 @inject IMemberService Members
 @inject IServiceProvider Services
+@inject IAuthService Auth
+@inject NavigationManager Nav
 
 <PageTitle>Členové</PageTitle>
 
-<h1>Členové</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="me-auto mb-0">Členové</h1>
+    @if (canManage)
+    {
+        <button class="btn btn-primary" @onclick="OpenNew">Přidat člena</button>
+    }
+    @if (!Auth.SupportsInlineLogin)
+    {
+        <a class="btn btn-outline-secondary" href="export/clenove.csv" download>Export CSV</a>
+    }
+</div>
 
 @if (error is not null)
 {
@@ -61,7 +73,16 @@
                     }
                     @if (canManage && CanEdit(m) && m.Id != myId)
                     {
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(m.Id)">Smazat</button>
+                        @if (deleteId == m.Id)
+                        {
+                            <span class="mx-1">Smazat?</span>
+                            <button class="btn btn-sm btn-danger" @onclick="() => Remove(m.Id)">Ano</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => deleteId = null">Ne</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => deleteId = m.Id">Smazat</button>
+                        }
                     }
                 </td>
             </tr>
@@ -71,75 +92,71 @@
 
 @if (editing is not null)
 {
-    <div class="card mb-4">
-        <div class="card-body">
-            <h5>Upravit: @editing.FullName</h5>
-            <EditForm Model="editing" OnValidSubmit="SaveEdit" FormName="edit-member">
-                <div class="row g-2">
-                    <div class="col-md-4"><label class="form-label">Jméno a příjmení</label><InputText class="form-control" @bind-Value="editing.FullName" maxlength="200" required /></div>
-                    <div class="col-md-4"><label class="form-label">E-mail</label><InputText class="form-control" type="email" @bind-Value="editing.Email" maxlength="200" /></div>
-                    <div class="col-md-4"><label class="form-label">Telefon</label><InputText class="form-control" @bind-Value="editing.Phone" maxlength="50" /></div>
-                    <div class="col-md-3"><label class="form-label">Zbrojní průkaz platí do</label><InputDate class="form-control" @bind-Value="editing.FirearmLicenseValidTo" /></div>
-                    <div class="col-md-3"><label class="form-label">Lovecký lístek platí do</label><InputDate class="form-control" @bind-Value="editing.HuntingTicketValidTo" /></div>
-                    <div class="col-md-3"><label class="form-label">Hodiny brigád</label><InputNumber class="form-control" @bind-Value="editing.BrigadeHours" min="0" step="0.5" /></div>
-                    <div class="col-md-3 d-flex align-items-end"><div class="form-check"><InputCheckbox class="form-check-input" id="fee-paid" @bind-Value="editing.FeePaid" /><label class="form-check-label" for="fee-paid">Příspěvek zaplacen</label></div></div>
-                </div>
-                <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-primary" type="submit">Uložit</button>
-                    <button class="btn btn-outline-secondary" type="button" @onclick="() => editing = null">Zrušit</button>
-                </div>
-            </EditForm>
-        </div>
-    </div>
+    <Modal Title="@(editingIsNew ? "Nový člen" : $"Upravit: {editingName}")" Large="true" OnClose="CloseEdit">
+        <EditForm Model="editing" OnValidSubmit="SaveEdit" FormName="edit-member">
+            <div class="row g-3">
+                <div class="col-md-4"><label class="form-label">Jméno a příjmení</label><InputText class="form-control" @bind-Value="editing.FullName" maxlength="200" required /></div>
+                <div class="col-md-4"><label class="form-label">E-mail</label><InputText class="form-control" type="email" @bind-Value="editing.Email" maxlength="200" /></div>
+                <div class="col-md-4"><label class="form-label">Telefon</label><InputText class="form-control" @bind-Value="editing.Phone" maxlength="50" /></div>
+                @if (editingIsNew)
+                {
+                    <div class="col-md-4">
+                        <label class="form-label">Role</label>
+                        <InputSelect class="form-select" @bind-Value="editing.Role">
+                            @foreach (var r in AssignableRoles)
+                            {
+                                <option value="@r">@r.Cz()</option>
+                            }
+                        </InputSelect>
+                    </div>
+                }
+                <div class="col-md-4"><label class="form-label">Zbrojní průkaz platí do</label><InputDate class="form-control" @bind-Value="editing.FirearmLicenseValidTo" /></div>
+                <div class="col-md-4"><label class="form-label">Lovecký lístek platí do</label><InputDate class="form-control" @bind-Value="editing.HuntingTicketValidTo" /></div>
+                <div class="col-md-4"><label class="form-label">Hodiny brigád</label><InputNumber class="form-control" @bind-Value="editing.BrigadeHours" min="0" step="0.5" /></div>
+                <div class="col-md-4 d-flex align-items-end"><div class="form-check"><InputCheckbox class="form-check-input" id="fee-paid" @bind-Value="editing.FeePaid" /><label class="form-check-label" for="fee-paid">Příspěvek zaplacen</label></div></div>
+            </div>
+            @if (error is not null)
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+            }
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <button class="btn btn-outline-secondary" type="button" @onclick="CloseEdit">Zrušit</button>
+                <button class="btn btn-primary" type="submit">Uložit</button>
+            </div>
+        </EditForm>
+    </Modal>
 }
 
 @if (accountFor is not null)
 {
-    <div class="card mb-4">
-        <div class="card-body">
-            <h5>Účet pro @accountFor.FullName</h5>
-            <div class="row g-2">
-                <div class="col-md-5"><input class="form-control" type="email" placeholder="E-mail (přihlašovací jméno)" @bind="accountEmail" autocomplete="off" /></div>
-                <div class="col-md-4"><input class="form-control" type="password" placeholder="Heslo (min. 8 znaků)" @bind="accountPassword" autocomplete="new-password" /></div>
-                <div class="col-md-3 d-flex gap-2">
-                    <button class="btn btn-primary" @onclick="SaveAccount">Uložit</button>
-                    <button class="btn btn-outline-secondary" @onclick="() => accountFor = null">Zrušit</button>
-                </div>
-            </div>
+    <Modal Title="@($"Účet pro {accountFor.FullName}")" OnClose="CloseAccount">
+        <div class="row g-3">
+            <div class="col-12"><label class="form-label">E-mail (přihlašovací jméno)</label><input class="form-control" type="email" @bind="accountEmail" autocomplete="off" /></div>
+            <div class="col-12"><label class="form-label">Heslo (min. 8 znaků)</label><input class="form-control" type="password" @bind="accountPassword" autocomplete="new-password" /></div>
         </div>
-    </div>
-}
-
-@if (canManage)
-{
-    <h4>Nový člen</h4>
-    <EditForm Model="draft" OnValidSubmit="Add" FormName="new-member">
-        <div class="row g-2">
-            <div class="col-md-4"><InputText class="form-control" @bind-Value="draft.FullName" placeholder="Jméno a příjmení" required /></div>
-            <div class="col-md-3"><InputText class="form-control" @bind-Value="draft.Phone" placeholder="Telefon" /></div>
-            <div class="col-md-3"><InputText class="form-control" type="email" @bind-Value="draft.Email" placeholder="E-mail" /></div>
-            <div class="col-md-3">
-                <InputSelect class="form-select" @bind-Value="draft.Role">
-                    @foreach (var r in AssignableRoles)
-                    {
-                        <option value="@r">@r.Cz()</option>
-                    }
-                </InputSelect>
-            </div>
-            <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Přidat</button></div>
+        @if (error is not null)
+        {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+        }
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <button class="btn btn-outline-secondary" @onclick="CloseAccount">Zrušit</button>
+            <button class="btn btn-primary" @onclick="SaveAccount">Uložit</button>
         </div>
-    </EditForm>
+    </Modal>
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "pridat")] private string? AddFlag { get; set; }
 
     private IReadOnlyList<Member> members = Array.Empty<Member>();
     private Dictionary<Guid, string> accounts = new();
     private IAccountAdmin? accountAdmin;
-    private Member draft = new();
     private Member? accountFor;
     private Member? editing;
+    private bool editingIsNew;
+    private string editingName = "";
+    private Guid? deleteId;
     private string accountEmail = "";
     private string accountPassword = "";
     private string? error;
@@ -164,6 +181,11 @@
         await Reload();
     }
 
+    protected override void OnParametersSet()
+    {
+        if (canManage && AddFlag == "1" && editing is null) OpenNew();
+    }
+
     private async Task Reload()
     {
         members = await Members.GetAllAsync();
@@ -177,18 +199,19 @@
         }
     }
 
-    private async Task Add()
+    private void OpenNew()
     {
-        if (string.IsNullOrWhiteSpace(draft.FullName) || !canManage) return;
-        if (draft.Role == MemberRole.Admin && !isAdmin) return;
-        await Members.AddAsync(draft);
-        draft = new();
-        await Reload();
+        error = null;
+        editingIsNew = true;
+        editingName = "";
+        editing = new Member();
     }
 
     private async Task Remove(Guid id)
     {
-        if (!canManage) return;
+        deleteId = null;
+        var target = members.FirstOrDefault(m => m.Id == id);
+        if (!canManage || target is null || !CanEdit(target) || id == myId) return;
         await Members.RemoveAsync(id);
         await Reload();
     }
@@ -204,6 +227,8 @@
     private void OpenEdit(Member m)
     {
         error = null;
+        editingIsNew = false;
+        editingName = m.FullName;
         editing = new Member
         {
             Id = m.Id, FullName = m.FullName, Email = m.Email, Phone = m.Phone,
@@ -214,15 +239,49 @@
 
     private async Task SaveEdit()
     {
-        if (editing is null || !canManage || !CanEdit(editing)) return;
-        try
+        if (editing is null || !canManage) return;
+        if (editingIsNew)
         {
-            await Members.UpdateAsync(editing);
-            editing = null;
-            error = null;
-            await Reload();
+            if (string.IsNullOrWhiteSpace(editing.FullName)) { error = "Zadejte jméno člena."; return; }
+            if (editing.Role == MemberRole.Admin && !isAdmin) return;
+            try
+            {
+                await Members.AddAsync(editing);
+            }
+            catch (ArgumentException e) { error = e.Message; return; }
         }
-        catch (ArgumentException e) { error = e.Message; }
+        else
+        {
+            if (!CanEdit(editing)) return;
+            try
+            {
+                await Members.UpdateAsync(editing);
+            }
+            catch (ArgumentException e) { error = e.Message; return; }
+        }
+
+        editing = null;
+        error = null;
+        ClearAddFlag();
+        await Reload();
+    }
+
+    private void CloseEdit()
+    {
+        editing = null;
+        error = null;
+        ClearAddFlag();
+    }
+
+    private void ClearAddFlag()
+    {
+        if (AddFlag == "1") Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
+    }
+
+    private void CloseAccount()
+    {
+        accountFor = null;
+        error = null;
     }
 
     private void OpenAccount(Member m)

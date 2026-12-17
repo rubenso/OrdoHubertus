@@ -2,16 +2,44 @@
 @attribute [Authorize]
 @inject IEventService Events
 @inject IMemberService Members
+@inject NavigationManager Nav
 
 <PageTitle>Akce</PageTitle>
 
-<h1>Akce a pozvánky</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="me-auto mb-0">Akce a pozvánky</h1>
+    @if (canManage)
+    {
+        <button class="btn btn-primary" @onclick="OpenNew">Nová akce</button>
+    }
+</div>
+
+@if (events.Count == 0)
+{
+    <p class="text-muted">Zatím nejsou naplánované žádné akce.</p>
+}
 
 @foreach (var e in events)
 {
     <div class="card mb-3">
         <div class="card-body">
-            <h5 class="card-title">@e.Title <small class="text-muted">(@e.Type.Cz())</small></h5>
+            <div class="d-flex flex-wrap align-items-start gap-2">
+                <h5 class="card-title me-auto">@e.Title <small class="text-muted">(@e.Type.Cz())</small></h5>
+                @if (canManage)
+                {
+                    @if (cancelId == e.Id)
+                    {
+                        <span>Zrušit akci?</span>
+                        <button class="btn btn-sm btn-danger" @onclick="() => Cancel(e.Id)">Ano, zrušit</button>
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => cancelId = null">Ne</button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(e)">Upravit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => cancelId = e.Id">Zrušit akci</button>
+                    }
+                }
+            </div>
             <p class="mb-1">@e.Start.ToString("dddd d. M. yyyy HH:mm") @(e.Location is null ? "" : "· " + e.Location)</p>
             <p class="mb-2 text-muted">
                 Přijde: @e.Attendances.Count(a => a.Status == AttendanceStatus.Yes)@(e.Capacity is { } c ? $" / {c}" : "")
@@ -37,33 +65,20 @@
     </div>
 }
 
-@if (canManage)
+@if (dialogOpen && canManage)
 {
-    <h4>Nová akce</h4>
-    <EditForm Model="draft" OnValidSubmit="Add" FormName="new-event">
-        <div class="row g-2">
-            <div class="col-md-4"><InputText class="form-control" @bind-Value="draft.Title" placeholder="Název" required /></div>
-            <div class="col-md-2">
-                <InputSelect class="form-select" @bind-Value="draft.Type">
-                    @foreach (var t in Enum.GetValues<EventType>())
-                    {
-                        <option value="@t">@t.Cz()</option>
-                    }
-                </InputSelect>
-            </div>
-            <div class="col-md-3"><InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="draft.Start" /></div>
-            <div class="col-md-2"><InputText class="form-control" @bind-Value="draft.Location" placeholder="Místo" /></div>
-            <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">+</button></div>
-        </div>
-    </EditForm>
+    <EventDialog Item="editing" OnSaved="Saved" OnClose="CloseDialog" />
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "pridat")] private string? AddFlag { get; set; }
 
     private IReadOnlyList<HuntEvent> events = Array.Empty<HuntEvent>();
     private IReadOnlyList<Member> members = Array.Empty<Member>();
-    private HuntEvent draft = new();
+    private HuntEvent? editing;
+    private bool dialogOpen;
+    private Guid? cancelId;
     private bool canManage;
     private Guid? myId;
 
@@ -78,17 +93,52 @@
         await Reload();
     }
 
+    protected override void OnParametersSet()
+    {
+        if (canManage && AddFlag == "1" && !dialogOpen) OpenNew();
+    }
+
     private async Task Reload()
     {
         events = (await Events.GetAllAsync()).OrderBy(e => e.Start).ToList();
         members = await Members.GetAllAsync();
     }
 
-    private async Task Add()
+    private void OpenNew()
     {
-        if (!canManage || string.IsNullOrWhiteSpace(draft.Title)) return;
-        await Events.AddAsync(draft);
-        draft = new();
+        editing = null;
+        dialogOpen = true;
+    }
+
+    private void OpenEdit(HuntEvent e)
+    {
+        editing = e;
+        dialogOpen = true;
+    }
+
+    private void CloseDialog()
+    {
+        dialogOpen = false;
+        ClearAddFlag();
+    }
+
+    private void ClearAddFlag()
+    {
+        if (AddFlag == "1") Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
+    }
+
+    private async Task Saved()
+    {
+        dialogOpen = false;
+        ClearAddFlag();
+        await Reload();
+    }
+
+    private async Task Cancel(Guid id)
+    {
+        cancelId = null;
+        if (!canManage) return;
+        await Events.RemoveAsync(id);
         await Reload();
     }
 

@@ -1,0 +1,146 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="location-picker">
+    <label class="form-label" for="@inputId">@Label</label>
+    <div class="input-group">
+        <input id="@inputId" class="form-control @(error is null ? "" : "is-invalid")" value="@text" @onchange="OnTextChanged"
+               placeholder="49.2363, 14.8054" autocomplete="off" spellcheck="false" />
+        <button type="button" class="btn btn-outline-secondary" @onclick="UseMyLocation" disabled="@busy">
+            @(busy ? "Zjišťuji…" : "Moje poloha")
+        </button>
+        @if (Latitude is not null)
+        {
+            <button type="button" class="btn btn-outline-secondary" @onclick="Clear" aria-label="Smazat souřadnice">×</button>
+        }
+    </div>
+    @if (error is not null)
+    {
+        <div class="text-danger small mt-1" role="alert">@error</div>
+    }
+    else if (accuracy is { } acc)
+    {
+        <div class="text-muted small mt-1">Přesnost polohy asi @Math.Round(acc) m.</div>
+    }
+    else
+    {
+        <div class="form-text">Desetinně nebo ve stupních, např. 49.2363, 14.8054 · 49°14'10.7"N 14°48'19.4"E</div>
+    }
+</div>
+
+@code {
+    private sealed class GeoResult
+    {
+        public double? Lat { get; set; }
+        public double? Lon { get; set; }
+        public double? Accuracy { get; set; }
+        public string? Error { get; set; }
+    }
+
+    private readonly string inputId = "loc-" + Guid.NewGuid().ToString("N")[..8];
+    private IJSObjectReference? module;
+    private string text = "";
+    private string? error;
+    private double? accuracy;
+    private bool busy;
+    private double? shownLat, shownLon;
+
+    [Parameter] public string Label { get; set; } = "Souřadnice (GPS)";
+    [Parameter] public double? Latitude { get; set; }
+    [Parameter] public EventCallback<double?> LatitudeChanged { get; set; }
+    [Parameter] public double? Longitude { get; set; }
+    [Parameter] public EventCallback<double?> LongitudeChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // Hodnotu zvenčí (např. klik do mapy) promítneme do textu; vlastní zadávání nepřepisujeme.
+        if (Latitude != shownLat || Longitude != shownLon)
+        {
+            shownLat = Latitude;
+            shownLon = Longitude;
+            text = Latitude is { } la && Longitude is { } lo ? $"{GeoCoordinate.Format(la)}, {GeoCoordinate.Format(lo)}" : "";
+            error = null;
+        }
+    }
+
+    private async Task OnTextChanged(ChangeEventArgs e)
+    {
+        text = e.Value?.ToString() ?? "";
+        accuracy = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            error = null;
+            await Set(null, null);
+        }
+        else if (GeoCoordinate.TryParse(text, out var lat, out var lon))
+        {
+            error = null;
+            text = $"{GeoCoordinate.Format(lat)}, {GeoCoordinate.Format(lon)}";
+            await Set(lat, lon);
+        }
+        else
+        {
+            error = "Souřadnice jsem nepoznal. Zadejte např. 49.2363, 14.8054.";
+            await Set(null, null);
+        }
+    }
+
+    private async Task UseMyLocation()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/OrdoHuberti.Shared/geo.js");
+            var r = await module.InvokeAsync<GeoResult>("getPosition");
+            if (r.Lat is { } lat && r.Lon is { } lon)
+            {
+                accuracy = r.Accuracy;
+                text = $"{GeoCoordinate.Format(lat)}, {GeoCoordinate.Format(lon)}";
+                await Set(lat, lon);
+            }
+            else
+            {
+                error = r.Error switch
+                {
+                    "denied" => "Přístup k poloze je zakázaný. Povolte ho v nastavení prohlížeče nebo zadejte souřadnice ručně.",
+                    "unsupported" => "Toto zařízení polohu nepodporuje. Zadejte souřadnice ručně.",
+                    _ => "Polohu se nepodařilo zjistit. Zkuste to venku nebo zadejte souřadnice ručně.",
+                };
+            }
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or TaskCanceledException)
+        {
+            error = "Polohu nelze v tomto prostředí zjistit. Zadejte souřadnice ručně.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task Clear()
+    {
+        text = "";
+        error = null;
+        accuracy = null;
+        await Set(null, null);
+    }
+
+    private async Task Set(double? lat, double? lon)
+    {
+        shownLat = lat;
+        shownLon = lon;
+        Latitude = lat;
+        Longitude = lon;
+        await LatitudeChanged.InvokeAsync(lat);
+        await LongitudeChanged.InvokeAsync(lon);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try { await module.DisposeAsync(); }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException) { }
+    }
+}

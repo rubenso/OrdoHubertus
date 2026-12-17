@@ -1,0 +1,70 @@
+.nav-group {
+    padding: 0 1rem 0.25rem;
+}
+
+.nav-group-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 3rem;
+    padding: 0 0.75rem;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: #d7d7d7;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+    .nav-group-toggle:hover {
+        background-color: rgba(255,255,255,0.1);
+        color: white;
+    }
+
+    .nav-group-toggle:focus-visible {
+        outline: 2px solid white;
+        outline-offset: -2px;
+    }
+
+.nav-ico {
+    display: inline-block;
+    width: 1.5rem;
+    margin-right: 0.5rem;
+    text-align: center;
+}
+
+.nav-group-title {
+    flex: 1;
+}
+
+.nav-chevron {
+    transition: transform 0.15s ease;
+}
+
+    .nav-chevron.open {
+        transform: rotate(180deg);
+    }
+
+.nav-group-items {
+    padding: 0.1rem 0 0.4rem 1.6rem;
+}
+
+    .nav-group-items ::deep .nav-link {
+        display: flex;
+        align-items: center;
+        height: 2.5rem;
+        padding-left: 1rem;
+        border-radius: 4px;
+        color: #d7d7d7;
+        font-size: 0.85rem;
+    }
+
+    .nav-group-items ::deep .nav-link:hover {
+        background-color: rgba(255,255,255,0.1);
+        color: white;
+    }
+
+    .nav-group-items ::deep a.active {
+        background-color: rgba(255,255,255,0.37);
+        color: white;
+    }

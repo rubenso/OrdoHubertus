@@ -22,6 +22,9 @@ public interface IEventService
 {
     Task<IReadOnlyList<HuntEvent>> GetAllAsync();
     Task AddAsync(HuntEvent item);
+    Task UpdateAsync(HuntEvent item);
+    /// <summary>Zruší (smaže) akci; ze zařízení se smazání přenese synchronizací.</summary>
+    Task RemoveAsync(Guid id);
     Task SetAttendanceAsync(Guid eventId, Guid memberId, AttendanceStatus status);
 }
 
@@ -30,6 +33,8 @@ public interface IHarvestService
     Task<IReadOnlyList<HarvestRecord>> GetRecordsAsync(int year);
     Task<IReadOnlyList<PlanProgress>> GetPlanProgressAsync(int year);
     Task AddRecordAsync(HarvestRecord record);
+    Task UpdateRecordAsync(HarvestRecord record);
+    Task RemoveRecordAsync(Guid id);
     Task SetPlanAsync(int year, Species species, Sex sex, int plannedCount);
 }
 
@@ -38,5 +43,6 @@ public interface IGroundService
     Task<HuntingGround?> GetGroundAsync();
     Task<IReadOnlyList<PointOfInterest>> GetPointsAsync();
     Task AddPointAsync(PointOfInterest point);
+    Task UpdatePointAsync(PointOfInterest point);
     Task RemovePointAsync(Guid id);
 }

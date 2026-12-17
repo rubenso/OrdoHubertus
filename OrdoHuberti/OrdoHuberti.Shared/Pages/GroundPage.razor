@@ -2,10 +2,17 @@
 @attribute [Authorize(Policy = Policies.FullMember)]
 @inject IGroundService Ground
 @inject IAuthService Auth
+@inject NavigationManager Nav
 
 <PageTitle>Honitba</PageTitle>
 
-<h1>Honitba</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="me-auto mb-0">Honitba</h1>
+    @if (canManage)
+    {
+        <button class="btn btn-primary" @onclick="OpenNew">Přidat bod</button>
+    }
+</div>
 
 @if (ground is not null)
 {
@@ -34,11 +41,21 @@
                 <td>
                     @if (p.Latitude is { } nla && p.Longitude is { } nlo)
                     {
-                        <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="@NavigationUrl(nla, nlo)">Navigovat</a>
+                        <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="@GeoCoordinate.NavigationUrl(nla, nlo)">Navigovat</a>
                     }
                     @if (canManage)
                     {
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(p.Id)">Smazat</button>
+                        @if (deleteId == p.Id)
+                        {
+                            <span class="mx-1">Smazat?</span>
+                            <button class="btn btn-sm btn-danger" @onclick="() => Remove(p.Id)">Ano</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => deleteId = null">Ne</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(p)">Upravit</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => deleteId = p.Id">Smazat</button>
+                        }
                     }
                 </td>
             </tr>
@@ -46,33 +63,20 @@
     </tbody>
 </table>
 
-@if (canManage)
+@if (dialogOpen && canManage)
 {
-    <h4>Nový bod</h4>
-    <EditForm Model="draft" OnValidSubmit="Add" FormName="new-point">
-        <div class="row g-2">
-            <div class="col-md-4"><InputText class="form-control" @bind-Value="draft.Name" placeholder="Název" required /></div>
-            <div class="col-md-3">
-                <InputSelect class="form-select" @bind-Value="draft.Type">
-                    @foreach (var t in Enum.GetValues<PointType>())
-                    {
-                        <option value="@t">@t.Cz()</option>
-                    }
-                </InputSelect>
-            </div>
-            <div class="col-md-2"><InputNumber class="form-control" @bind-Value="draft.Latitude" placeholder="Šířka" /></div>
-            <div class="col-md-2"><InputNumber class="form-control" @bind-Value="draft.Longitude" placeholder="Délka" /></div>
-            <div class="col-md-1"><button class="btn btn-primary w-100" type="submit">+</button></div>
-        </div>
-    </EditForm>
+    <PointDialog Point="editing" OnSaved="Saved" OnClose="CloseDialog" />
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "pridat")] private string? AddFlag { get; set; }
 
     private HuntingGround? ground;
     private IReadOnlyList<PointOfInterest> points = Array.Empty<PointOfInterest>();
-    private PointOfInterest draft = new();
+    private PointOfInterest? editing;
+    private bool dialogOpen;
+    private Guid? deleteId;
     private bool canManage;
 
     protected override async Task OnInitializedAsync()
@@ -83,19 +87,44 @@
         points = await Ground.GetPointsAsync();
     }
 
-    private static string NavigationUrl(double latitude, double longitude) =>
-        FormattableString.Invariant($"https://www.google.com/maps/dir/?api=1&destination={latitude},{longitude}");
-
-    private async Task Add()
+    protected override void OnParametersSet()
     {
-        if (!canManage || string.IsNullOrWhiteSpace(draft.Name)) return;
-        await Ground.AddPointAsync(draft);
-        draft = new();
+        if (canManage && AddFlag == "1" && !dialogOpen) OpenNew();
+    }
+
+    private void OpenNew()
+    {
+        editing = null;
+        dialogOpen = true;
+    }
+
+    private void OpenEdit(PointOfInterest p)
+    {
+        editing = p;
+        dialogOpen = true;
+    }
+
+    private void CloseDialog()
+    {
+        dialogOpen = false;
+        ClearAddFlag();
+    }
+
+    private void ClearAddFlag()
+    {
+        if (AddFlag == "1") Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
+    }
+
+    private async Task Saved()
+    {
+        dialogOpen = false;
+        ClearAddFlag();
         points = await Ground.GetPointsAsync();
     }
 
     private async Task Remove(Guid id)
     {
+        deleteId = null;
         if (!canManage) return;
         await Ground.RemovePointAsync(id);
         points = await Ground.GetPointsAsync();

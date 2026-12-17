@@ -110,6 +110,31 @@ internal sealed class EfEventService : EfServiceBase, IEventService
         await db.SaveChangesAsync();
     }
 
+    public async Task UpdateAsync(HuntEvent item)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var ev = await db.Events.FirstOrDefaultAsync(e => e.Id == item.Id && e.TenantId == tid);
+        if (ev is null) return;
+        ev.Title = item.Title.Trim();
+        ev.Type = item.Type;
+        ev.Start = item.Start;
+        ev.Location = item.Location;
+        ev.Capacity = item.Capacity;
+        ev.Note = item.Note;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task RemoveAsync(Guid id)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var ev = await db.Events.FirstOrDefaultAsync(e => e.Id == id && e.TenantId == tid);
+        if (ev is null) return;
+        ev.IsDeleted = true;
+        await db.SaveChangesAsync();
+    }
+
     public async Task SetAttendanceAsync(Guid eventId, Guid memberId, AttendanceStatus status)
     {
         var tid = TenantId;
@@ -177,6 +202,37 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         await db.SaveChangesAsync();
     }
 
+    public async Task UpdateRecordAsync(HarvestRecord record)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var r = await db.Records.FirstOrDefaultAsync(x => x.Id == record.Id && x.TenantId == tid);
+        if (r is null) return;
+        r.Date = record.Date;
+        r.Species = record.Species;
+        r.Sex = record.Sex;
+        r.WeightKg = record.WeightKg;
+        r.Place = record.Place;
+        r.Latitude = record.Latitude;
+        r.Longitude = record.Longitude;
+        r.Note = record.Note;
+        if (record.MemberId is { } mid && await db.Members.AnyAsync(m => m.Id == mid && m.TenantId == tid))
+            r.MemberId = mid;
+        else if (record.MemberId is null)
+            r.MemberId = null;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task RemoveRecordAsync(Guid id)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var r = await db.Records.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (r is null) return;
+        r.IsDeleted = true;
+        await db.SaveChangesAsync();
+    }
+
     public async Task SetPlanAsync(int year, Species species, Sex sex, int plannedCount)
     {
         var tid = TenantId;
@@ -231,6 +287,20 @@ internal sealed class EfGroundService : EfServiceBase, IGroundService
         point.IsDeleted = false;
         await using var db = await Factory.CreateDbContextAsync();
         db.Points.Add(point);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task UpdatePointAsync(PointOfInterest point)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var p = await db.Points.FirstOrDefaultAsync(x => x.Id == point.Id && x.TenantId == tid);
+        if (p is null) return;
+        p.Name = point.Name.Trim();
+        p.Type = point.Type;
+        p.Latitude = point.Latitude;
+        p.Longitude = point.Longitude;
+        p.Note = point.Note;
         await db.SaveChangesAsync();
     }
 

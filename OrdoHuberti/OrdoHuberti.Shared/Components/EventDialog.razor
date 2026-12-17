@@ -1,0 +1,90 @@
+@inject IEventService Events
+
+<Modal Title="@(isNew ? "Nová akce" : "Upravit akci")" OnClose="OnClose">
+    <EditForm Model="model" OnValidSubmit="Save">
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label">Název</label>
+                <InputText class="form-control" @bind-Value="model.Title" placeholder="např. Podzimní naháňka" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Typ</label>
+                <InputSelect class="form-select" @bind-Value="model.Type">
+                    @foreach (var t in Enum.GetValues<EventType>())
+                    {
+                        <option value="@t">@t.Cz()</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Začátek</label>
+                <InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="model.Start" />
+            </div>
+            <div class="col-md-8">
+                <label class="form-label">Místo</label>
+                <InputText class="form-control" @bind-Value="model.Location" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Kapacita</label>
+                <InputNumber class="form-control" @bind-Value="model.Capacity" min="1" />
+            </div>
+            <div class="col-12">
+                <label class="form-label">Poznámka</label>
+                <InputTextArea class="form-control" rows="2" @bind-Value="model.Note" />
+            </div>
+        </div>
+        @if (error is not null)
+        {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+        }
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" @onclick="OnClose">Zrušit</button>
+            <button type="submit" class="btn btn-primary" disabled="@saving">Uložit</button>
+        </div>
+    </EditForm>
+</Modal>
+
+@code {
+    private HuntEvent model = new();
+    private bool isNew;
+    private bool saving;
+    private string? error;
+
+    /// <summary>Upravovaná akce; null = nová. Dialog pracuje s kopií (účast se při úpravě nemění).</summary>
+    [Parameter] public HuntEvent? Item { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized()
+    {
+        isNew = Item is null;
+        if (Item is { } e)
+        {
+            model = new HuntEvent
+            {
+                Id = e.Id, TenantId = e.TenantId, Title = e.Title, Type = e.Type, Start = e.Start,
+                Location = e.Location, Capacity = e.Capacity, Note = e.Note,
+            };
+        }
+    }
+
+    private async Task Save()
+    {
+        error = null;
+        if (string.IsNullOrWhiteSpace(model.Title)) { error = "Zadejte název akce."; return; }
+        if (model.Capacity is <= 0) { error = "Kapacita musí být kladná."; return; }
+
+        saving = true;
+        try
+        {
+            model.Title = model.Title.Trim();
+            if (isNew) await Events.AddAsync(model);
+            else await Events.UpdateAsync(model);
+            await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

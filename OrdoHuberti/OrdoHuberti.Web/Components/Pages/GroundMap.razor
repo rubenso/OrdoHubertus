@@ -6,8 +6,11 @@
 @implements IAsyncDisposable
 @using OrdoHuberti.Shared.Models
 @using OrdoHuberti.Shared.Services
+@using OrdoHuberti.Shared.Components
 @inject GroundMapService Maps
 @inject IGroundService Ground
+@inject IHarvestService Harvest
+@inject IMemberService MemberList
 @inject IJSRuntime JS
 
 <PageTitle>Mapa honitby</PageTitle>
@@ -24,27 +27,35 @@
     <button class="btn btn-outline-primary mb-3" disabled="@(!mapReady || tilesEnabled)" @onclick="EnableTiles">Zobrazit podklad OpenStreetMap</button>
     <div class="d-flex flex-wrap gap-2 mb-3">
         <button class="btn btn-outline-success" disabled="@(!mapReady || locating)" @onclick="Locate">@(locating ? "Zjišťuji polohu…" : "Moje poloha")</button>
+        <button class="btn btn-primary" disabled="@(!mapReady)" @onclick="() => StartPick(PickKind.Harvest)">Zapsat úlovek na mapě</button>
+        <button class="btn btn-outline-primary" disabled="@(!mapReady || locating)" @onclick="() => OpenHere(PickKind.Harvest)">Úlovek na mé poloze</button>
+        @if (settings.CanManage)
+        {
+            <button class="btn btn-success" disabled="@(!mapReady)" @onclick="() => StartPick(PickKind.Point)">Přidat bod na mapě</button>
+            <button class="btn btn-outline-success" disabled="@(!mapReady || locating)" @onclick="() => OpenHere(PickKind.Point)">Bod na mé poloze</button>
+        }
+        @if (picking is not null)
+        {
+            <button class="btn btn-outline-secondary" @onclick="CancelPick">Zrušit výběr</button>
+        }
     </div>
+    @if (picking is not null)
+    {
+        <div class="alert alert-info" role="status">Kliknutím do mapy vyberte místo @(picking == PickKind.Harvest ? "úlovku" : "nového bodu").</div>
+    }
     @if (here is not null)
     {
         <p role="status">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</p>
     }
     <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-    @if (settings.CanManage)
+    <p class="small text-muted mt-1">Modřé značky jsou body zájmu, oranžová kolka jsou úlovky letos.</p>
+    @if (harvestDialog)
     {
-        <h3 class="h5 mt-3">Přidat bod na vaší poloze</h3>
-        <div class="row g-2 mb-3">
-            <div class="col-md-5"><input class="form-control" maxlength="200" placeholder="Název (např. Posed U potoka)" aria-label="Název bodu" @bind="newPointName" @bind:event="oninput" /></div>
-            <div class="col-md-4">
-                <select class="form-select" aria-label="Typ bodu" @bind="newPointType">
-                    @foreach (var t in Enum.GetValues<PointType>())
-                    {
-                        <option value="@t">@t.Cz()</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-3"><button class="btn btn-success w-100" disabled="@(!mapReady || locating || addingPoint || string.IsNullOrWhiteSpace(newPointName))" @onclick="AddPointHere">Přidat bod zde</button></div>
-        </div>
+        <HarvestDialog Members="memberList" CanManage="settings.CanManage" MyId="myId" Position="dialogPosition" OnSaved="HarvestSaved" OnClose="CloseDialogs" />
+    }
+    @if (pointDialog && settings.CanManage)
+    {
+        <PointDialog Position="dialogPosition" OnSaved="PointSaved" OnClose="CloseDialogs" />
     }
     @if (settings.CanManage)
     {
@@ -76,17 +87,24 @@
     private bool tilesEnabled;
     private bool saving;
     private bool locating;
-    private bool addingPoint;
     private Position? here;
-    private string newPointName = "";
-    private PointType newPointType = PointType.HighSeat;
+    private enum PickKind { Harvest, Point }
+    private PickKind? picking;
+    private bool harvestDialog;
+    private bool pointDialog;
+    private (double Lat, double Lon)? dialogPosition;
+    private IReadOnlyList<Member> memberList = Array.Empty<Member>();
+    private Guid? myId;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            settings = await Maps.GetAsync((await AuthState).User);
+            var user = (await AuthState).User;
+            myId = user.GetMemberId();
+            settings = await Maps.GetAsync(user);
             if (settings is null) { isError = true; message = "Honitba nebyla nalezena."; }
+            else memberList = await MemberList.GetAllAsync();
         }
         catch (UnauthorizedAccessException)
         {
@@ -105,6 +123,7 @@
             mapId = await module.InvokeAsync<string>("create", "ground-map", settings.Latitude ?? 49.8, settings.Longitude ?? 15.5, settings.Zoom ?? 7, settings.BoundaryGeoJson, callback);
             mapReady = true;
             await RefreshPointsAsync();
+            await RefreshHarvestsAsync();
         }
         catch (JSException)
         {
@@ -118,6 +137,15 @@
     public Task BoundaryChanged(string? boundary)
     {
         if (settings is not null && settings.CanManage) settings.BoundaryGeoJson = boundary;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task MapPicked(double latitude, double longitude)
+    {
+        var kind = picking;
+        picking = null;
+        if (kind is not null) ShowDialog(kind.Value, latitude, longitude);
         return InvokeAsync(StateHasChanged);
     }
 
@@ -154,6 +182,73 @@
         await module.InvokeVoidAsync("showPoints", mapId, points);
     }
 
+    private async Task RefreshHarvestsAsync()
+    {
+        if (module is null || mapId is null) return;
+        var names = memberList.ToDictionary(m => m.Id, m => m.FullName);
+        var records = (await Harvest.GetRecordsAsync(DateTime.Today.Year))
+            .Where(r => r.Latitude is not null && r.Longitude is not null)
+            .Select(r => new
+            {
+                r.Latitude,
+                r.Longitude,
+                Title = $"{r.Species.Cz()} ({r.Sex.Cz()})",
+                Detail = $"{r.Date:d. M. yyyy}{(r.MemberId is { } id && names.TryGetValue(id, out var n) ? ", " + n : "")}{(r.WeightKg is { } w ? $", {w} kg" : "")}",
+            })
+            .ToList();
+        await module.InvokeVoidAsync("showHarvests", mapId, records);
+    }
+
+    private async Task StartPick(PickKind kind)
+    {
+        if (module is null || mapId is null) return;
+        picking = kind;
+        message = null;
+        await module.InvokeVoidAsync("setPickMode", mapId, true);
+    }
+
+    private async Task CancelPick()
+    {
+        picking = null;
+        if (module is not null && mapId is not null) await module.InvokeVoidAsync("setPickMode", mapId, false);
+    }
+
+    private async Task OpenHere(PickKind kind)
+    {
+        await Locate();
+        if (here is not null) ShowDialog(kind, here.Latitude, here.Longitude);
+    }
+
+    private void ShowDialog(PickKind kind, double latitude, double longitude)
+    {
+        dialogPosition = (latitude, longitude);
+        harvestDialog = kind == PickKind.Harvest;
+        pointDialog = kind == PickKind.Point;
+    }
+
+    private async Task CloseDialogs()
+    {
+        harvestDialog = false;
+        pointDialog = false;
+        if (module is not null && mapId is not null) await module.InvokeVoidAsync("clearPick", mapId);
+    }
+
+    private async Task HarvestSaved()
+    {
+        await CloseDialogs();
+        await RefreshHarvestsAsync();
+        isError = false;
+        message = "Úlovek byl zapsán.";
+    }
+
+    private async Task PointSaved()
+    {
+        await CloseDialogs();
+        await RefreshPointsAsync();
+        isError = false;
+        message = "Bod byl přidán.";
+    }
+
     private async Task Locate()
     {
         if (module is null || mapId is null || locating) return;
@@ -171,30 +266,6 @@
             message = "Polohu se nepodařilo zjistit. Povolte v prohlížeči přístup k poloze (vyžaduje HTTPS) a zkuste to znovu.";
         }
         finally { locating = false; }
-    }
-
-    private async Task AddPointHere()
-    {
-        if (settings is null || !settings.CanManage || addingPoint || string.IsNullOrWhiteSpace(newPointName)) return;
-        addingPoint = true;
-        try
-        {
-            await Locate();
-            if (here is null) return;
-            await Ground.AddPointAsync(new PointOfInterest
-            {
-                Name = newPointName.Trim(),
-                Type = newPointType,
-                Latitude = here.Latitude,
-                Longitude = here.Longitude,
-            });
-            await RefreshPointsAsync();
-            isError = false;
-            message = $"Bod „{newPointName.Trim()}“ byl přidán.";
-            newPointName = "";
-        }
-        catch (JSException) { isError = true; message = "Bod se nepodařilo zobrazit na mapě."; }
-        finally { addingPoint = false; }
     }
 
     private static string FormatCoordinates(Position p) =>

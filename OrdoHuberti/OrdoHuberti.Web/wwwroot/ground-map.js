@@ -9,6 +9,15 @@ export function create(elementId, latitude, longitude, zoom, boundary, callback)
     const id = String(++nextId);
     maps.set(id, state);
     map.on('click', async event => {
+        if (state.picking) {
+            const pickLon = L.Util.wrapNum(event.latlng.lng, [-180, 180], true);
+            const pickLat = Math.max(-90, Math.min(90, event.latlng.lat));
+            setPicking(state, false);
+            if (state.pick) state.pick.remove();
+            state.pick = L.circleMarker([pickLat, pickLon], { radius: 8, color: '#d9534f', weight: 3, fillOpacity: 0.3 }).addTo(map);
+            await callback.invokeMethodAsync('MapPicked', pickLat, pickLon);
+            return;
+        }
         if (!state.drawing) return;
         const lon = L.Util.wrapNum(event.latlng.lng, [-180, 180], true);
         const lat = Math.max(-85.05112878, Math.min(85.05112878, event.latlng.lat));
@@ -41,8 +50,48 @@ export function enableTiles(id) {
     }
 }
 
+function setPicking(state, enabled) {
+    state.picking = enabled;
+    state.map.getContainer().style.cursor = enabled ? 'crosshair' : '';
+}
+
+// Další klik do mapy se nevyužije pro kreslení, ale vrátí souřadnice aplikaci.
+export function setPickMode(id, enabled) {
+    const state = maps.get(id);
+    if (enabled) state.drawing = false;
+    setPicking(state, enabled);
+    if (!enabled && state.pick) {
+        state.pick.remove();
+        state.pick = null;
+    }
+}
+
+export function clearPick(id) {
+    const state = maps.get(id);
+    if (state.pick) state.pick.remove();
+    state.pick = null;
+}
+
+export function showHarvests(id, records) {
+    const state = maps.get(id);
+    if (!state.harvestLayer) state.harvestLayer = L.layerGroup().addTo(state.map);
+    state.harvestLayer.clearLayers();
+    for (const r of records) {
+        if (typeof r.latitude !== 'number' || typeof r.longitude !== 'number') continue;
+        const popup = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = r.title;
+        const detail = document.createElement('div');
+        detail.textContent = r.detail;
+        popup.append(title, detail);
+        L.circleMarker([r.latitude, r.longitude], { radius: 7, color: '#8a3b12', fillColor: '#e07b39', fillOpacity: 0.85, weight: 2 })
+            .bindPopup(popup).addTo(state.harvestLayer);
+    }
+}
+
 export function startDrawing(id) {
     const state = maps.get(id);
+    setPicking(state, false);
     state.drawing = true;
     state.points = [];
     state.outline.clearLayers();

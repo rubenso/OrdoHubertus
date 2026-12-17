@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject NavigationManager Nav
+
+<div class="nav-group">
+    <button type="button" class="nav-group-toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@panelId" @onclick="Toggle">
+        <span class="nav-ico" aria-hidden="true">@Icon</span>
+        <span class="nav-group-title">@Title</span>
+        <span class="nav-chevron @(open ? "open" : "")" aria-hidden="true">▾</span>
+    </button>
+    @if (open)
+    {
+        <div id="@panelId" class="nav-group-items">
+            @ChildContent
+        </div>
+    }
+</div>
+
+@code {
+    private readonly string panelId = "ng-" + Guid.NewGuid().ToString("N")[..8];
+    private bool open;
+
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Icon { get; set; } = "";
+    /// <summary>Začátky cest, které do skupiny patří; skupina se při návštěvě takové stránky rozbalí.</summary>
+    [Parameter] public string[] Paths { get; set; } = Array.Empty<string>();
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized()
+    {
+        open = IsActive();
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private bool IsActive()
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri);
+        var end = path.IndexOfAny(['?', '#']);
+        if (end >= 0) path = path[..end];
+        return Paths.Any(p => path == p || path.StartsWith(p + "/", StringComparison.Ordinal));
+    }
+
+    private void Toggle() => open = !open;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (open || !IsActive()) return;
+        open = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

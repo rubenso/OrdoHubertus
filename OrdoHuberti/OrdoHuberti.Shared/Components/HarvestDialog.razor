@@ -1,0 +1,130 @@
+@inject IHarvestService Harvest
+
+<Modal Title="@(isNew ? "Zapsat úlovek" : "Upravit úlovek")" OnClose="OnClose">
+    <EditForm Model="model" OnValidSubmit="Save">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Datum</label>
+                <InputDate class="form-control" @bind-Value="model.Date" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Váha (kg)</label>
+                <InputNumber class="form-control" @bind-Value="model.WeightKg" min="0" step="0.1" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Druh zvěře</label>
+                <InputSelect class="form-select" @bind-Value="model.Species">
+                    @foreach (var s in Enum.GetValues<Species>())
+                    {
+                        <option value="@s">@s.Cz()</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Pohlaví</label>
+                <InputSelect class="form-select" @bind-Value="model.Sex">
+                    @foreach (var s in Enum.GetValues<Sex>())
+                    {
+                        <option value="@s">@s.Cz()</option>
+                    }
+                </InputSelect>
+            </div>
+            @if (CanManage)
+            {
+                <div class="col-12">
+                    <label class="form-label">Lovec</label>
+                    <InputSelect class="form-select" @bind-Value="model.MemberId">
+                        <option value="">– neuvedeno –</option>
+                        @foreach (var m in Members)
+                        {
+                            <option value="@m.Id">@m.FullName</option>
+                        }
+                    </InputSelect>
+                </div>
+            }
+            <div class="col-12">
+                <label class="form-label">Místo</label>
+                <InputText class="form-control" @bind-Value="model.Place" placeholder="např. Černý les, posed č. 4" />
+            </div>
+            <div class="col-12">
+                <LocationPicker @bind-Latitude="model.Latitude" @bind-Longitude="model.Longitude" />
+            </div>
+            <div class="col-12">
+                <label class="form-label">Poznámka</label>
+                <InputTextArea class="form-control" rows="2" @bind-Value="model.Note" />
+            </div>
+        </div>
+        @if (error is not null)
+        {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+        }
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" @onclick="OnClose">Zrušit</button>
+            <button type="submit" class="btn btn-primary" disabled="@saving">Uložit</button>
+        </div>
+    </EditForm>
+</Modal>
+
+@code {
+    private HarvestRecord model = new();
+    private bool isNew;
+    private bool saving;
+    private string? error;
+
+    /// <summary>Upravovaný úlovek; null = nový. Dialog pracuje s kopií.</summary>
+    [Parameter] public HarvestRecord? Record { get; set; }
+    /// <summary>Předvyplněné souřadnice u nového úlovku (klik do mapy).</summary>
+    [Parameter] public (double Lat, double Lon)? Position { get; set; }
+    [Parameter] public IReadOnlyList<Member> Members { get; set; } = Array.Empty<Member>();
+    [Parameter] public bool CanManage { get; set; }
+    [Parameter] public Guid? MyId { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized()
+    {
+        isNew = Record is null;
+        if (Record is { } r)
+        {
+            model = new HarvestRecord
+            {
+                Id = r.Id, TenantId = r.TenantId, Date = r.Date, Species = r.Species, Sex = r.Sex, MemberId = r.MemberId,
+                WeightKg = r.WeightKg, Place = r.Place, Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note,
+            };
+        }
+        else
+        {
+            model = new HarvestRecord { MemberId = CanManage ? null : MyId };
+            if (Position is { } p)
+            {
+                model.Latitude = p.Lat;
+                model.Longitude = p.Lon;
+            }
+        }
+    }
+
+    private async Task Save()
+    {
+        error = null;
+        // Běžný člen zapisuje a upravuje jen své úlovky.
+        if (!CanManage)
+        {
+            if (!isNew && model.MemberId != MyId) { error = "Cizí úlovek nemůžete upravit."; return; }
+            model.MemberId = MyId;
+        }
+
+        if (model.WeightKg is < 0) { error = "Váha nemůže být záporná."; return; }
+
+        saving = true;
+        try
+        {
+            if (isNew) await Harvest.AddRecordAsync(model);
+            else await Harvest.UpdateRecordAsync(model);
+            await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

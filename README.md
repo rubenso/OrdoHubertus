@@ -11,6 +11,14 @@ Aplikace pro hospodáře myslivecké organizace: členové, honitba a mapa, plá
 | `OrdoHuberti.Web` | ASP.NET web, API a přihlášení (Identity) |
 | `OrdoHuberti` | MAUI Blazor Hybrid (Android, iOS, Windows) |
 
+## Funkce webu pro hospodáře
+
+- **Členové, akce, úlovky, body zájmu**: přidání i úprava v dialogových oknech, mazání/rušení s potvrzením. Člen bez práv správy upravuje jen své úlovky.
+- **GPS**: souřadnice lze zadat desetinně (`49.2363, 14.8054`) i ve stupních (`49°14'10.7"N 14°48'19.4"E`), tlačítkem „Moje poloha“ nebo kliknutím do mapy.
+- **Mapa honitby** (`/honitba/mapa`): hranice, body zájmu a úlovky; „Zapsat úlovek na mapě“ a „Přidat bod na mapě“ otevřou dialog s předvyplněnou polohou.
+- **Export CSV** (středník, UTF-8 s BOM, pro Excel): `/export/clenove.csv` (výbor) a `/export/ulovky.csv?rok=2026`.
+- **Menu a přehled**: skupiny menu se rozbalují, přehled má karty rychlých akcí. Odkazy `?pridat=1` (např. `/ulovky?pridat=1`) rovnou otevřou dialog pro přidání.
+
 ## Spuštění webu lokálně
 
 ```
