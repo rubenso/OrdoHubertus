@@ -44,8 +44,22 @@ public static class DatabaseSeeder
         using var db = factory.CreateDbContext();
         db.Database.Migrate();
 
-        if (db.Tenants.Any() || !options.CreateDefaultTenant) return;
+        if (!options.CreateDefaultTenant) return;
 
+        if (!db.Tenants.Any())
+        {
+            CreateDefaultTenant(db, options);
+            db.SaveChanges();
+        }
+
+        // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
+        foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
+            SeedGameSeasons(db, tenantId);
+        db.SaveChanges();
+    }
+
+    private static void CreateDefaultTenant(AppDbContext db, OrdoDataOptions options)
+    {
         var tenant = new Tenant { Name = options.SeedDemoData ? "Myslivecký spolek Ukázka" : "Myslivecký spolek" };
         db.Tenants.Add(tenant);
         db.Grounds.Add(new HuntingGround
@@ -57,7 +71,13 @@ public static class DatabaseSeeder
         });
 
         if (options.SeedDemoData) SeedDemo(db, tenant.Id);
-        db.SaveChanges();
+    }
+
+    private static void SeedGameSeasons(AppDbContext db, Guid tenantId)
+    {
+        // Smazané doby lovu se nepočítají jako chybějící, aby se seed neobnovoval.
+        if (db.GameSeasons.IgnoreQueryFilters().Any(s => s.TenantId == tenantId)) return;
+        db.GameSeasons.AddRange(GameSeasonCatalog.Create(tenantId));
     }
 
     private static void SeedDemo(AppDbContext db, Guid t)

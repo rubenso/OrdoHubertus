@@ -18,7 +18,7 @@
             <div class="d-flex flex-wrap">
                 @foreach (var season in seasons)
                 {
-                    <MudCheckBox T="bool" Label="@season.SpeciesName" Dense="true" Color="Color.Primary"
+                    <MudCheckBox T="bool" Label="@season.LawName" Dense="true" Color="Color.Primary"
                                  Value="@IsSelected(g, season.Id)" ValueChanged="(bool on) => SetSelected(g, season.Id, on)" />
                 }
             </div>
@@ -40,8 +40,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        seasons = (await Seasons.GetAllAsync()).OrderBy(s => s.Category).ThenBy(s => s.SpeciesName).ToList();
-        names = seasons.ToDictionary(s => s.Id, s => s.SpeciesName);
+        seasons = (await Seasons.GetAllAsync()).OrderBy(s => s.Category).ThenBy(s => s.LawName).ToList();
+        names = seasons.ToDictionary(s => s.Id, s => s.LawName);
     }
 
     private IEnumerable<ManagedGame> Sort(IEnumerable<ManagedGame> all) =>

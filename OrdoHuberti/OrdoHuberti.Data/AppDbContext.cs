@@ -142,6 +142,9 @@ public class AppDbContext : DbContext
 
         b.Entity<GameSeason>().Property(x => x.Category).HasMaxLength(200);
         b.Entity<GameSeason>().Property(x => x.SpeciesName).HasMaxLength(200);
+        b.Entity<GameSeason>().Property(x => x.AgeSexCategory).HasMaxLength(200);
+        b.Entity<GameSeason>().Property(x => x.ShortName).HasMaxLength(200);
+        b.Entity<GameSeason>().Ignore(x => x.LawName);
         b.Entity<GameSeason>().HasIndex(x => new { x.TenantId, x.Category });
         b.Entity<ManagedGame>().Property(x => x.Title).HasMaxLength(200);
         b.Entity<ManagedGame>().HasIndex(x => new { x.TenantId, x.Kind });

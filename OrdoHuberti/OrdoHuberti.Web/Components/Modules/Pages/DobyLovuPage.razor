@@ -6,19 +6,31 @@
 <CrudPage T="GameSeason" Title="Doby lovu" Description="Doby lovu podle Zákona o myslivosti. Zvěř bez zadaného období nemá vyplněnou dobu lovu."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><MudTh>Kategorie</MudTh><MudTh>Zvěř</MudTh><MudTh>Doba lovu</MudTh><MudTh>Poznámka</MudTh></Header>
+    <Header><MudTh>Skupina</MudTh><MudTh>Zvěř</MudTh><MudTh>Název dle zákona</MudTh><MudTh>Název 2</MudTh><MudTh>Kategorie</MudTh><MudTh>Doba lovu</MudTh><MudTh>Poznámka</MudTh></Header>
     <Row Context="s">
-        <MudTd DataLabel="Kategorie">@s.Category</MudTd>
+        <MudTd DataLabel="Skupina">@s.Category</MudTd>
         <MudTd DataLabel="Zvěř">@s.SpeciesName</MudTd>
+        <MudTd DataLabel="Název dle zákona">@s.LawName</MudTd>
+        <MudTd DataLabel="Název 2">@s.ShortName</MudTd>
+        <MudTd DataLabel="Kategorie">@s.AgeSexCategory</MudTd>
         <MudTd DataLabel="Doba lovu">@FormatSeason(s)</MudTd>
         <MudTd DataLabel="Poznámka">@s.Note</MudTd>
     </Row>
     <Form Context="s">
         <MudItem xs="12" md="6">
-            <MudTextField T="string" Label="Kategorie" @bind-Value="s.Category" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField T="string" Label="Skupina (dle zákona)" @bind-Value="s.Category" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudTextField T="string" Label="Zvěř" @bind-Value="s.SpeciesName" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField T="string" Label="Zvěř (druh)" @bind-Value="s.SpeciesName" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Kategorie (pohlaví nebo věk)" @bind-Value="s.AgeSexCategory" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Např. srnec, laň, zvěř do 2 let věku. Prázdné nebo „všechny“ = bez kategorie." />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Název 2" @bind-Value="s.ShortName" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Krátký název, např. mládě." />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Název dle zákona (vypočítá se)" Value="s.LawName" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="6" md="3">
             <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Od (den)" @bind-Value="s.FromDay" Min="1" Max="31" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
@@ -40,7 +52,7 @@
 
 @code {
     private static IEnumerable<GameSeason> Sort(IEnumerable<GameSeason> all) =>
-        all.OrderBy(s => s.Category).ThenBy(s => s.SpeciesName);
+        all.OrderBy(s => s.Category).ThenBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
 
     private static string FormatSeason(GameSeason s) =>
         s.FromDay is null || s.FromMonth is null || s.ToDay is null || s.ToMonth is null

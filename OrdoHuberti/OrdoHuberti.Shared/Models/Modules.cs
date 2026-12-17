@@ -131,8 +131,19 @@ public class GuestPermit : TenantEntity
 /// <summary>Doba lovu druhu zvěře podle zákona o myslivosti. Seznam zadává hospodář. Všechny údaje o dni prázdné = bez doby lovu.</summary>
 public class GameSeason : TenantEntity
 {
+    /// <summary>Skupina dle zákona (např. Sparkatá zvěř).</summary>
     public string Category { get; set; } = "";
     public string SpeciesName { get; set; } = "";
+    /// <summary>Kategorie pohlaví nebo věku (např. srnec, laň, zvěř do 2 let věku).</summary>
+    public string? AgeSexCategory { get; set; }
+    /// <summary>Název 2 - krátký název, editovatelný hospodářem (např. mládě).</summary>
+    public string? ShortName { get; set; }
+    /// <summary>Název dle zákona, odvozený z druhu a kategorie.</summary>
+    public string LawName => string.IsNullOrWhiteSpace(AgeSexCategory) || AgeSexCategory.Trim().Equals("všechny", StringComparison.OrdinalIgnoreCase)
+        ? SpeciesName
+        : AgeSexCategory.StartsWith("zvěř ", StringComparison.OrdinalIgnoreCase) || AgeSexCategory.StartsWith("zver ", StringComparison.OrdinalIgnoreCase)
+            ? $"{SpeciesName} {AgeSexCategory[(AgeSexCategory.IndexOf(' ') + 1)..]}"
+            : $"{SpeciesName} – {AgeSexCategory}";
     public int? FromDay { get; set; }
     public int? FromMonth { get; set; }
     public int? ToDay { get; set; }
