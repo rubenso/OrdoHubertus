@@ -1,0 +1,50 @@
+id,skupina,druh,kategorie,od_mesic,od_den,do_mesic,do_den,celorocne,poznamka
+1,Sparkata zver,Prase divoke,vsechny vekove a pohlavni kategorie,1,1,12,31,True,Celorocne dle par. 1
+2,Sparkata zver,Jelen evropsky,jelen,7,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+3,Sparkata zver,Jelen evropsky,lan,8,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+4,Sparkata zver,Jelen evropsky,zver do 2 let veku,1,1,12,31,True,Odchylna doba lovu dle par. 2a (do 31. 3. 2030)
+5,Sparkata zver,Danek skvrnity,danek,7,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+6,Sparkata zver,Danek skvrnity,danela,8,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+7,Sparkata zver,Danek skvrnity,zver do 2 let veku,1,1,12,31,True,Odchylna doba lovu dle par. 2a (do 31. 3. 2030)
+8,Sparkata zver,Sika japonsky,jelen,7,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+9,Sparkata zver,Sika japonsky,lan,8,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+10,Sparkata zver,Sika japonsky,zver do 2 let veku,1,1,12,31,True,Odchylna doba lovu dle par. 2a (do 31. 3. 2030)
+11,Sparkata zver,Sika Dybowskeho,jelen,7,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+12,Sparkata zver,Sika Dybowskeho,lan,8,1,1,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+13,Sparkata zver,Sika Dybowskeho,zver do 2 let veku,1,1,12,31,True,Odchylna doba lovu dle par. 2a (do 31. 3. 2030)
+14,Sparkata zver,Muflon,muflon,7,1,3,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+15,Sparkata zver,Muflon,muflonka,7,1,12,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+16,Sparkata zver,Muflon,zver do 2 let veku,1,1,12,31,True,Odchylna doba lovu dle par. 2a (do 31. 3. 2030)
+17,Sparkata zver,Srnec obecny,srnec,5,1,9,30,False,Dle par. 1 i par. 2a; v obore celorocne
+18,Sparkata zver,Srnec obecny,srna,8,1,12,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+19,Sparkata zver,Srnec obecny,zver do 2 let veku,1,1,12,31,True,Odchylna doba lovu dle par. 2a (do 31. 3. 2030)
+20,Sparkata zver,Kamzik horsky,"kamzik, kamzice, kamzice",10,1,12,31,False,Odchylna doba lovu dle par. 2a (do 31. 3. 2030); v obore celorocne
+21,Sparkata zver,Jelenec beloocasy,"jelen, lan, kolouch",9,1,12,31,False,Dle par. 1; v obore celorocne
+22,Sparkata zver,Koza bezoarova,"kozel, koza, kuzle",9,1,12,31,False,Dle par. 1; v obore celorocne
+23,Drobna zver srstnata,Zajic polni,vsechny,11,1,12,31,False,"S dravcem 1.9.-31.12., odchytem 1.1.-31.1., v oplocenych vinicich celorocne"
+24,Drobna zver srstnata,Kralik divoky,vsechny,9,1,12,31,False,V oplocenych vinicich celorocne (vyhlaska c. 64/2025 Sb.)
+25,Drobna zver srstnata,Ondatra pizmova,vsechny,11,1,2,28,False,Do konce unora (v prestupnem roce 29. 2.)
+26,Selmy,Liska obecna,vsechny,7,1,2,28,False,"Do konce unora; v oblastech chovu tetreva, tetrivka, jerabka a koroptve celorocne"
+27,Selmy,Kuna lesni,vsechny,11,1,2,28,False,"Do konce unora; v oblastech chovu tetreva, tetrivka, jerabka a koroptve celorocne"
+28,Selmy,Kuna skalni,vsechny,11,1,2,28,False,"Do konce unora; v oblastech chovu tetreva, tetrivka, jerabka a koroptve celorocne"
+29,Selmy,Jezevec lesni,vsechny,9,1,11,30,False,"V oblastech chovu tetreva, tetrivka, jerabka a koroptve celorocne"
+30,Pernata zver,Bazant obecny,kohout,10,16,1,31,False,"V bazantnici celorocne; s dravcem 1.9.-31.1., odchytem 1.1.-31.3."
+31,Pernata zver,Bazant obecny,slepice,1,1,12,31,True,Pouze v bazantnici a samostatne bazantnici (mimo ni hajena)
+32,Pernata zver,Bazant kralovsky,kohout,10,16,3,15,False,V bazantnici kohout i slepice celorocne
+33,Pernata zver,Bazant kralovsky,slepice,1,1,12,31,True,Pouze v bazantnici a samostatne bazantnici (mimo ni hajena)
+34,Pernata zver,Orebice ruda,vsechny,9,1,2,28,False,Do konce unora; v bazantnici (i s dravcem) celorocne
+35,Pernata zver,Krocan divoky,krocan a kruta,10,1,12,31,False,Krocan navic 15.3.-15.4.; v bazantnici celorocne
+36,Pernata zver,Perlicka obecna,vsechny,10,16,12,31,False,V bazantnici celorocne
+37,Pernata zver,Kachna divoka,vsechny,9,1,11,30,False,Dle par. 1
+38,Pernata zver,Husa polni,vsechny,8,16,1,15,False,Pouze na spolecnych lovech (dle par. 3)
+39,Pernata zver,Husa velka,vsechny,8,16,1,15,False,Pouze na spolecnych lovech (dle par. 3)
+40,Pernata zver,Husa belocela,vsechny,8,16,1,15,False,Pouze na spolecnych lovech (dle par. 3)
+41,Pernata zver,Holub hrivnac,vsechny,8,1,10,31,False,Dle par. 1
+42,Pernata zver,Hrdlicka zahradni,vsechny,10,16,2,15,False,Dle par. 1
+43,Pernata zver,Straka obecna,vsechny,7,1,2,28,False,Do konce unora
+44,Pernata zver,Vrana obecna,vsechny,7,1,2,28,False,Do konce unora
+45,Nepuvodni a invazni druhy,Myval severni,vsechny,1,1,12,31,True,Celorocni regulace dle vyhlasky c. 454/2021 Sb.
+46,Nepuvodni a invazni druhy,Psik myvalovity,vsechny,1,1,12,31,True,Celorocni regulace dle vyhlasky c. 454/2021 Sb.
+47,Nepuvodni a invazni druhy,Norek americky,vsechny,1,1,12,31,True,Celorocni regulace dle vyhlasky c. 454/2021 Sb.
+48,Nepuvodni a invazni druhy,Nutrie ricni,vsechny,1,1,12,31,True,Celorocni regulace dle vyhlasky c. 454/2021 Sb.
+49,Nepuvodni a invazni druhy,Husice nilska,vsechny,1,1,12,31,True,Celorocni regulace dle vyhlasky c. 454/2021 Sb.
