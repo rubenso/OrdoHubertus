@@ -19,7 +19,7 @@
             <NavGroup Title="Akce" Icon="📅" Paths="@(["akce"])">
                 <NavLink class="nav-link" href="akce" Match="NavLinkMatch.All">Přehled akcí</NavLink>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <NavLink class="nav-link" href="akce?pridat=1" Match="NavLinkMatch.All">Nová akce</NavLink>
+                    <a class="nav-link" href="akce?pridat=1">Nová akce</a>
                 </AuthorizeView>
             </NavGroup>
 
@@ -42,13 +42,13 @@
         <AuthorizeView Policy="@Policies.FullMember">
             <NavGroup Title="Úlovky a plán" Icon="🦌" Paths="@(["ulovky"])">
                 <NavLink class="nav-link" href="ulovky" Match="NavLinkMatch.All">Lovecký deník</NavLink>
-                <NavLink class="nav-link" href="ulovky?pridat=1" Match="NavLinkMatch.All">Zapsat úlovek</NavLink>
+                <a class="nav-link" href="ulovky?pridat=1">Zapsat úlovek</a>
             </NavGroup>
 
             <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba", "krmeni", "skody", "stavy-zvere", "uhyn"])">
                 <NavLink class="nav-link" href="honitba" Match="NavLinkMatch.All">Body zájmu</NavLink>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <NavLink class="nav-link" href="honitba?pridat=1" Match="NavLinkMatch.All">Přidat bod</NavLink>
+                    <a class="nav-link" href="honitba?pridat=1">Přidat bod</a>
                 </AuthorizeView>
                 @if (!Auth.SupportsInlineLogin)
                 {
@@ -68,7 +68,7 @@
             <NavGroup Title="Členové" Icon="👥" Paths="@(["clenove"])">
                 <NavLink class="nav-link" href="clenove" Match="NavLinkMatch.All">Seznam členů</NavLink>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <NavLink class="nav-link" href="clenove?pridat=1" Match="NavLinkMatch.All">Přidat člena</NavLink>
+                    <a class="nav-link" href="clenove?pridat=1">Přidat člena</a>
                 </AuthorizeView>
             </NavGroup>
         </AuthorizeView>
