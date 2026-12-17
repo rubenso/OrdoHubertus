@@ -30,7 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IHarvestService, EfHarvestService>();
         services.AddScoped<IGroundService, EfGroundService>();
         services.AddScoped(typeof(ICrudService<>), typeof(EfCrudService<>));
-        services.AddScoped<ICrudService<ManagedGame>, EfManagedGameService>();
+        services.AddScoped<ICrudService<LookupLabel>, EfLookupLabelService>();
         return services;
     }
 }

@@ -59,7 +59,7 @@ public class Member : TenantEntity
     public decimal BrigadeHours { get; set; }
 }
 
-public enum EventType { Hunt, Drive, Brigade, Meeting, Exam, Census }
+public enum EventType { Hunt, Drive, Brigade, Meeting, Exam, Census, MyslivecSkyPles, PosledniLec }
 
 public enum AttendanceStatus { Pending, Yes, No, Maybe }
 

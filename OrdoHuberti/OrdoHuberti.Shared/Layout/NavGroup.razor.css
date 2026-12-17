@@ -68,3 +68,24 @@
         background-color: rgba(255,255,255,0.37);
         color: white;
     }
+
+/* Vnořené skupiny (Administrace > Zákon o myslivosti, Zvěř) mají menší odsazení a písmo, aby se názvy nezalamovaly. */
+.nav-group-items .nav-group {
+    padding: 0 0 0.2rem 0.4rem;
+}
+
+    .nav-group-items .nav-group .nav-group-toggle {
+        height: 2.5rem;
+        padding: 0 0.5rem;
+        font-size: 0.8rem;
+    }
+
+.nav-group-items .nav-group-items {
+    padding: 0 0 0.2rem 0.25rem;
+}
+
+    .nav-group-items .nav-group-items ::deep .nav-link {
+        height: 2.2rem;
+        padding-left: 0.75rem;
+        font-size: 0.8rem;
+    }

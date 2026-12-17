@@ -57,7 +57,7 @@ public class AppDbContext : DbContext
     public DbSet<FoundGameRecord> FoundGame => Set<FoundGameRecord>();
     public DbSet<GuestPermit> GuestPermits => Set<GuestPermit>();
     public DbSet<GameSeason> GameSeasons => Set<GameSeason>();
-    public DbSet<ManagedGame> ManagedGames => Set<ManagedGame>();
+    public DbSet<LookupLabel> LookupLabels => Set<LookupLabel>();
     public DbSet<MemberLocation> MemberLocations => Set<MemberLocation>();
     public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
 
@@ -116,7 +116,7 @@ public class AppDbContext : DbContext
         ConfigureTenantEntity<FoundGameRecord>(b);
         ConfigureTenantEntity<GuestPermit>(b);
         ConfigureTenantEntity<GameSeason>(b);
-        ConfigureTenantEntity<ManagedGame>(b);
+        ConfigureTenantEntity<LookupLabel>(b);
 
         b.Entity<Announcement>().Property(x => x.Title).HasMaxLength(200);
         b.Entity<DocumentLink>().Property(x => x.Title).HasMaxLength(200);
@@ -146,15 +146,9 @@ public class AppDbContext : DbContext
         b.Entity<GameSeason>().Property(x => x.ShortName).HasMaxLength(200);
         b.Entity<GameSeason>().Ignore(x => x.LawName);
         b.Entity<GameSeason>().HasIndex(x => new { x.TenantId, x.Category });
-        b.Entity<ManagedGame>().Property(x => x.Title).HasMaxLength(200);
-        b.Entity<ManagedGame>().HasIndex(x => new { x.TenantId, x.Kind });
-        b.Entity<ManagedGame>().OwnsMany(g => g.Species, s =>
-        {
-            s.ToTable("ManagedGameSpecies");
-            s.WithOwner().HasForeignKey("ManagedGameId");
-            s.HasKey("ManagedGameId", nameof(ManagedGameSpecies.GameSeasonId));
-            s.HasOne<GameSeason>().WithMany().HasForeignKey(x => x.GameSeasonId).OnDelete(DeleteBehavior.Cascade);
-        });
+        b.Entity<LookupLabel>().Property(x => x.Kind).HasMaxLength(100);
+        b.Entity<LookupLabel>().Property(x => x.Label).HasMaxLength(200);
+        b.Entity<LookupLabel>().HasIndex(x => new { x.TenantId, x.Kind, x.Code }).IsUnique();
 
         // Poslední poloha člena na mapě honitby; nesynchronizuje se a nemá časové razítko verze.
         b.Entity<MemberLocation>(e =>

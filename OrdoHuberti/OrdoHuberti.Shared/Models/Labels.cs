@@ -1,8 +1,38 @@
 namespace OrdoHuberti.Shared.Models;
 
-/// <summary>České názvy pro zobrazení v UI.</summary>
+/// <summary>České názvy pro zobrazení v UI. Přepsané názvy z číselníků v Administraci platí přednostně před výchozími.</summary>
 public static class Labels
 {
+    private static volatile IReadOnlyDictionary<(string Kind, int Code), string> overrides = new Dictionary<(string Kind, int Code), string>();
+
+    /// <summary>Nahradí přepsané názvy položek číselníků (volá se po načtení nebo uložení).</summary>
+    public static void SetOverrides(IEnumerable<(string Kind, int Code, string Label)> items)
+    {
+        var map = new Dictionary<(string Kind, int Code), string>();
+        foreach (var item in items) map[(item.Kind, item.Code)] = item.Label;
+        overrides = map;
+    }
+
+    /// <summary>Výchozí názvy všech položek číselníků, které lze v Administraci přejmenovat.</summary>
+    public static IEnumerable<(string Kind, int Code, string Label)> Defaults() =>
+        Items<EventType>(DefaultEventType)
+            .Concat(Items<AttendanceStatus>(DefaultAttendanceStatus))
+            .Concat(Items<Sex>(DefaultSex))
+            .Concat(Items<DocumentCategory>(DefaultDocumentCategory))
+            .Concat(Items<LedgerKind>(DefaultLedgerKind))
+            .Concat(Items<LedgerCategory>(DefaultLedgerCategory))
+            .Concat(Items<FeedType>(DefaultFeedType))
+            .Concat(Items<DamageStatus>(DefaultDamageStatus))
+            .Concat(Items<CountType>(DefaultCountType))
+            .Concat(Items<FoundCause>(DefaultFoundCause))
+            .Concat(Items<PointType>(DefaultPointType));
+
+    private static IEnumerable<(string Kind, int Code, string Label)> Items<T>(Func<T, string> label) where T : struct, Enum =>
+        Enum.GetValues<T>().Select(v => (typeof(T).Name, Convert.ToInt32(v), label(v)));
+
+    private static string Get<T>(T v, string fallback) where T : struct, Enum =>
+        overrides.TryGetValue((typeof(T).Name, Convert.ToInt32(v)), out var label) ? label : fallback;
+
     public static string Cz(this MemberRole v) => v switch
     {
         MemberRole.Member => "Člen",
@@ -14,7 +44,9 @@ public static class Labels
         _ => v.ToString()
     };
 
-    public static string Cz(this EventType v) => v switch
+    public static string Cz(this EventType v) => Get(v, DefaultEventType(v));
+
+    private static string DefaultEventType(EventType v) => v switch
     {
         EventType.Hunt => "Lov",
         EventType.Drive => "Naháňka",
@@ -22,10 +54,14 @@ public static class Labels
         EventType.Meeting => "Schůze",
         EventType.Exam => "Zkoušky",
         EventType.Census => "Sčítání zvěře",
+        EventType.MyslivecSkyPles => "Myslivecký ples",
+        EventType.PosledniLec => "Poslední leč",
         _ => v.ToString()
     };
 
-    public static string Cz(this AttendanceStatus v) => v switch
+    public static string Cz(this AttendanceStatus v) => Get(v, DefaultAttendanceStatus(v));
+
+    private static string DefaultAttendanceStatus(AttendanceStatus v) => v switch
     {
         AttendanceStatus.Pending => "Bez odpovědi",
         AttendanceStatus.Yes => "Přijde",
@@ -47,14 +83,18 @@ public static class Labels
         _ => v.ToString()
     };
 
-    public static string Cz(this Sex v) => v switch
+    public static string Cz(this Sex v) => Get(v, DefaultSex(v));
+
+    private static string DefaultSex(Sex v) => v switch
     {
         Sex.Male => "samec",
         Sex.Female => "samice",
         _ => "neurčeno"
     };
 
-    public static string Cz(this DocumentCategory v) => v switch
+    public static string Cz(this DocumentCategory v) => Get(v, DefaultDocumentCategory(v));
+
+    private static string DefaultDocumentCategory(DocumentCategory v) => v switch
     {
         DocumentCategory.Statutes => "Stanovy a řády",
         DocumentCategory.Minutes => "Zápisy ze schůzí",
@@ -64,9 +104,13 @@ public static class Labels
         _ => "Ostatní"
     };
 
-    public static string Cz(this LedgerKind v) => v == LedgerKind.Income ? "Příjem" : "Výdaj";
+    public static string Cz(this LedgerKind v) => Get(v, DefaultLedgerKind(v));
 
-    public static string Cz(this LedgerCategory v) => v switch
+    private static string DefaultLedgerKind(LedgerKind v) => v == LedgerKind.Income ? "Příjem" : "Výdaj";
+
+    public static string Cz(this LedgerCategory v) => Get(v, DefaultLedgerCategory(v));
+
+    private static string DefaultLedgerCategory(LedgerCategory v) => v switch
     {
         LedgerCategory.Fee => "Členské příspěvky",
         LedgerCategory.Lease => "Nájem a pachtovné",
@@ -78,7 +122,9 @@ public static class Labels
         _ => "Ostatní"
     };
 
-    public static string Cz(this FeedType v) => v switch
+    public static string Cz(this FeedType v) => Get(v, DefaultFeedType(v));
+
+    private static string DefaultFeedType(FeedType v) => v switch
     {
         FeedType.Corn => "Kukuřice",
         FeedType.Hay => "Seno",
@@ -88,7 +134,9 @@ public static class Labels
         _ => "Jiné"
     };
 
-    public static string Cz(this DamageStatus v) => v switch
+    public static string Cz(this DamageStatus v) => Get(v, DefaultDamageStatus(v));
+
+    private static string DefaultDamageStatus(DamageStatus v) => v switch
     {
         DamageStatus.New => "Nová",
         DamageStatus.Inspected => "Ohledána",
@@ -96,14 +144,18 @@ public static class Labels
         _ => "Zamítnuta"
     };
 
-    public static string Cz(this CountType v) => v switch
+    public static string Cz(this CountType v) => Get(v, DefaultCountType(v));
+
+    private static string DefaultCountType(CountType v) => v switch
     {
         CountType.Spring => "Jarní kmenový stav",
         CountType.Autumn => "Podzimní stav",
         _ => "Sčítání"
     };
 
-    public static string Cz(this FoundCause v) => v switch
+    public static string Cz(this FoundCause v) => Get(v, DefaultFoundCause(v));
+
+    private static string DefaultFoundCause(FoundCause v) => v switch
     {
         FoundCause.Traffic => "Doprava",
         FoundCause.Disease => "Nemoc",
@@ -113,7 +165,9 @@ public static class Labels
         _ => "Jiná"
     };
 
-    public static string Cz(this PointType v) => v switch
+    public static string Cz(this PointType v) => Get(v, DefaultPointType(v));
+
+    private static string DefaultPointType(PointType v) => v switch
     {
         PointType.HighSeat => "Posed",
         PointType.Feeder => "Krmelec",
@@ -121,8 +175,6 @@ public static class Labels
         PointType.GameField => "Políčko",
         _ => "Jiné"
     };
-
-    public static string Cz(this ManagedGameKind v) => v == ManagedGameKind.Normovana ? "Normovaná" : "Nenormovaná";
 
     /// <summary>Český popisek libovolného výčtu v seznamu (hodnoty bez popisku vrátí jako text).</summary>
     public static string CzLabel(Enum v) => v switch
@@ -140,7 +192,6 @@ public static class Labels
         CountType x => x.Cz(),
         FoundCause x => x.Cz(),
         PointType x => x.Cz(),
-        ManagedGameKind x => x.Cz(),
         _ => v.ToString()
     };
 }

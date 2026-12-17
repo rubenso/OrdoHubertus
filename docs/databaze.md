@@ -29,8 +29,8 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 | `GameCounts` | Honitba → Stavy zvěře | Year, Type (jarní/podzimní/sčítání), Species, Sex, Count, Method | |
 | `FoundGame` | Honitba → Uhynulá zvěř | Date, Species, Sex, Cause, Latitude, Longitude, ReportedToVet | MemberId → Members |
 | `Damages` | Honitba → Škody zvěří | Date, OwnerName, CadastralArea, ParcelNumber, Crop, Species, AreaHa, Amount, Status, Latitude, Longitude | |
-| `GameSeasons` | Administrace → Zákon o myslivosti → Doby lovu | Category (skupina dle zákona), SpeciesName (zvěř), AgeSexCategory (kategorie pohlaví/věku), ShortName (Název 2, editovatelný), FromDay, FromMonth, ToDay, ToMonth (vše null = bez doby lovu), Note; LawName (Název dle zákona) se počítá z druhu a kategorie, neukládá se | Výchozí data (49 řádků) doplní server každému spolku bez dob lovu |
-| `ManagedGames` | Administrace → Zvěř obhospodařovaná lovem → Normovaná / Nenormovaná | Title, Kind (Normovaná/Nenormovaná), Note | owned kolekce `ManagedGameSpecies` (GameSeasonId → GameSeasons, kaskádově) |
+| `GameSeasons` | Administrace → Zákon o myslivosti → Doby lovu; Zvěř obhospodařovaná lovem | Category (skupina dle zákona), SpeciesName (zvěř), AgeSexCategory (kategorie pohlaví/věku), ShortName (Název 2, editovatelný), FromDay, FromMonth, ToDay, ToMonth (vše null = bez doby lovu), Note, IsNormovana, IsNenormovana (zařazení zaškrtnutím u řádku); LawName (Název dle zákona) se počítá z druhu a kategorie, neukládá se | Výchozí data (49 řádků) doplní server každému spolku bez dob lovu |
+| `LookupLabels` | Administrace → Číselníky | Kind (název výčtu, např. `EventType`), Code (hodnota výčtu, pevná), Label (zobrazený název, editovatelný) | unikátní (TenantId, Kind, Code); výchozí názvy doplní server, chybějící řádky se dopíší při startu |
 | `MemberLocations` | Sdílení polohy (přihlášený člen na mapě honitby) | MemberId (PK), Latitude, Longitude, Accuracy, UpdatedAt | MemberId → Members, jeden řádek na člena, drží se jen poslední poloha |
 
 Všechny cizí klíče na členy a body mají při smazání nastaveno `SET NULL`. Částky jsou v Kč (`decimal`), souřadnice ve WGS 84.
@@ -46,8 +46,6 @@ erDiagram
 	Members ||--o{ GuestPermits : "vystavil"
 	Members ||--o{ Announcements : "autor"
 	Members ||--|| MemberLocations : "sdílí polohu"
-	ManagedGames ||--o{ ManagedGameSpecies : "druhy"
-	GameSeasons ||--o{ ManagedGameSpecies : "doba lovu"
 	Events ||--o{ Brigades : "brigáda na akci"
 	Points ||--o{ Feedings : "krmeno na"
 	Announcements { guid Id string Title date PublishedOn bool Pinned }
@@ -59,15 +57,14 @@ erDiagram
 	GameCounts { guid Id int Year int Type int Species int Count }
 	FoundGame { guid Id date Date int Cause double Latitude double Longitude }
 	Damages { guid Id string OwnerName string CadastralArea string ParcelNumber decimal Amount }
-	GameSeasons { guid Id string Category string SpeciesName string AgeSexCategory string ShortName int FromDay int ToDay }
-	ManagedGames { guid Id string Title int Kind }
-	ManagedGameSpecies { guid ManagedGameId guid GameSeasonId }
+	GameSeasons { guid Id string Category string SpeciesName string AgeSexCategory string ShortName int FromDay int ToDay bool IsNormovana bool IsNenormovana }
+	LookupLabels { guid Id string Kind int Code string Label }
 	MemberLocations { guid MemberId double Latitude double Longitude datetime UpdatedAt }
 ```
 
 ## Zapojení do architektury
 
-- **Entity**: `OrdoHuberti.Shared\Models\Modules.cs`, české popisky v `Labels.cs`.
+- **Entity**: `OrdoHuberti.Shared\Models\Modules.cs`, české popisky v `Labels.cs`. Názvy položek číselníků se čtou z `LookupLabels` a `Labels.SetOverrides` je přepíše při startu webu; `Labels.Cz()` vrací výchozí název, pokud přepis chybí. Členové (`MemberRole`) a zvěř (`Species`) nejsou v číselnících. Migrace `ReplaceManagedGamesWithLookups` zahodila tabulky `ManagedGames` a `ManagedGameSpecies`; výběr zvěře přenesla do příznaků `IsNormovana` a `IsNenormovana`, názvy a poznámky těchto skupin se ztratily.
 - **Databáze**: `DbSet` a konfigurace (`ConfigureModules`) v `AppDbContext`, migrace `AddHospodarModules`.
 - **Služba**: jedno obecné `ICrudService<T>` (`EfCrudService<T>`) pro všechny moduly, registrované jako otevřený generický typ v `AddOrdoHuberti`. Pracuje jen se záznamy aktivního spolku a maže příznakem.
 - **Stránky**: `OrdoHuberti.Web\Components\Modules\Pages\*.razor` nad společnou komponentou `CrudPage<T>` (seznam, dialog přidání a úpravy, potvrzení smazání, kontrola oprávnění). Nový modul tedy stačí entita, `DbSet`, migrace a ~50 řádků stránky.

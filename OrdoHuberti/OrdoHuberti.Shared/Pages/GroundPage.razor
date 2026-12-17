@@ -9,6 +9,7 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Honitba</MudText>
+    <SortToggle @bind-Descending="descending" />
     @if (canManage)
     {
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">Přidat bod</MudButton>
@@ -30,7 +31,7 @@
     }
 }
 
-<MudTable Items="points" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+<MudTable Items="Sorted" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
     <HeaderContent>
         <MudTh>Název</MudTh><MudTh>Typ</MudTh><MudTh>GPS</MudTh><MudTh></MudTh>
     </HeaderContent>
@@ -69,6 +70,9 @@
     private PointOfInterest? editing;
     private bool dialogOpen;
     private bool canManage;
+    private bool descending;
+
+    private IEnumerable<PointOfInterest> Sorted => descending ? points.Reverse() : points;
 
     protected override async Task OnInitializedAsync()
     {

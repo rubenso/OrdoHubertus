@@ -1,0 +1,50 @@
+@page "/administrace/ciselniky"
+@attribute [Authorize(Policy = Policies.Manage)]
+
+<PageTitle>Číselníky</PageTitle>
+
+<CrudPage T="LookupLabel" Title="Číselníky" Description="Názvy položek rozbalovacích seznamů v aplikaci. Lze měnit pouze názvy; kódy a počet položek jsou pevné."
+          AddText="Přidat" EditText="Upravit název" EmptyText="Zatím nejsou žádné položky."
+          Create="() => new LookupLabel()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage"
+          AllowAdd="false" AllowDelete="false">
+    <Header><MudTh>Číselník</MudTh><MudTh>Kód</MudTh><MudTh>Název</MudTh></Header>
+    <Row Context="l">
+        <MudTd DataLabel="Číselník">@KindName(l.Kind)</MudTd>
+        <MudTd DataLabel="Kód">@l.Code</MudTd>
+        <MudTd DataLabel="Název">@l.Label</MudTd>
+    </Row>
+    <Form Context="l">
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Číselník" Value="@KindName(l.Kind)" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Název" @bind-Value="l.Label" Required="true" MaxLength="200"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+    </Form>
+</CrudPage>
+
+@code {
+    private static readonly Dictionary<string, string> KindNames = new()
+    {
+        [nameof(EventType)] = "Akce",
+        [nameof(AttendanceStatus)] = "Účast",
+        [nameof(Sex)] = "Pohlaví",
+        [nameof(DocumentCategory)] = "Kategorie dokumentů",
+        [nameof(LedgerKind)] = "Pokladna – druh",
+        [nameof(LedgerCategory)] = "Pokladna – kategorie",
+        [nameof(FeedType)] = "Druh krmiva",
+        [nameof(DamageStatus)] = "Stav škody",
+        [nameof(CountType)] = "Typ sčítání",
+        [nameof(FoundCause)] = "Příčina uhynutí",
+        [nameof(PointType)] = "Typ bodu v honitbě",
+    };
+
+    private static string KindName(string kind) => KindNames.TryGetValue(kind, out var name) ? name : kind;
+
+    private static IEnumerable<LookupLabel> Sort(IEnumerable<LookupLabel> all) =>
+        all.OrderBy(l => KindName(l.Kind)).ThenBy(l => l.Code);
+
+    private static string? Validate(LookupLabel l) =>
+        string.IsNullOrWhiteSpace(l.Label) ? "Zadejte název." : null;
+}

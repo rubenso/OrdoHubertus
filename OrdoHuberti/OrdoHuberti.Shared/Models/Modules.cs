@@ -144,26 +144,25 @@ public class GameSeason : TenantEntity
         : AgeSexCategory.StartsWith("zvěř ", StringComparison.OrdinalIgnoreCase) || AgeSexCategory.StartsWith("zver ", StringComparison.OrdinalIgnoreCase)
             ? $"{SpeciesName} {AgeSexCategory[(AgeSexCategory.IndexOf(' ') + 1)..]}"
             : $"{SpeciesName} – {AgeSexCategory}";
+    /// <summary>Doba lovu čitelně (např. 1. 5. – 31. 12.), bez údaje když není zadána.</summary>
+    public string SeasonText => FromDay is null || FromMonth is null || ToDay is null || ToMonth is null
+        ? "bez údaje"
+        : $"{FromDay}. {FromMonth}. – {ToDay}. {ToMonth}.";
     public int? FromDay { get; set; }
     public int? FromMonth { get; set; }
     public int? ToDay { get; set; }
     public int? ToMonth { get; set; }
     public string? Note { get; set; }
+    /// <summary>Zvěř obhospodařovaná lovem: zařazení do seznamu Normovaná (zaškrtává se u řádku v Doby lovu).</summary>
+    public bool IsNormovana { get; set; }
+    /// <summary>Zvěř obhospodařovaná lovem: zařazení do seznamu Nenormovaná.</summary>
+    public bool IsNenormovana { get; set; }
 }
 
-public enum ManagedGameKind { Normovana, Nenormovana }
-
-/// <summary>Zvěř obhospodařovaná lovem: název a druhy vybrané z dob lovu.</summary>
-public class ManagedGame : TenantEntity
+/// <summary>Přepsaný název položky číselníku. Kind = název výčtu, Code = hodnota výčtu; bez záznamu platí výchozí název.</summary>
+public class LookupLabel : TenantEntity
 {
-    public string Title { get; set; } = "";
-    public ManagedGameKind Kind { get; set; }
-    public List<ManagedGameSpecies> Species { get; set; } = new();
-    public string? Note { get; set; }
-}
-
-/// <summary>Druh vybraný u zvěře obhospodařované lovem (vlastněná tabulka).</summary>
-public class ManagedGameSpecies
-{
-    public Guid GameSeasonId { get; set; }
+    public string Kind { get; set; } = "";
+    public int Code { get; set; }
+    public string Label { get; set; } = "";
 }

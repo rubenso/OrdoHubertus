@@ -54,8 +54,13 @@ public static class DatabaseSeeder
 
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
         foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
+        {
             SeedGameSeasons(db, tenantId);
+            SeedLookupLabels(db, tenantId);
+        }
         db.SaveChanges();
+
+        LoadLabelOverrides(db, db.Tenants.OrderBy(t => t.Name).Select(t => t.Id).First());
     }
 
     private static void CreateDefaultTenant(AppDbContext db, OrdoDataOptions options)
@@ -79,6 +84,30 @@ public static class DatabaseSeeder
         if (db.GameSeasons.IgnoreQueryFilters().Any(s => s.TenantId == tenantId)) return;
         db.GameSeasons.AddRange(GameSeasonCatalog.Create(tenantId));
     }
+
+    /// <summary>Doplní výchozí názvy číselníků, které spolek ještě nemá (existující přepsané názvy se nemění).</summary>
+    private static void SeedLookupLabels(AppDbContext db, Guid tenantId)
+    {
+        var existing = db.LookupLabels.IgnoreQueryFilters()
+            .Where(x => x.TenantId == tenantId)
+            .AsEnumerable()
+            .Select(x => (x.Kind, x.Code))
+            .ToHashSet();
+
+        foreach (var (kind, code, label) in Labels.Defaults())
+        {
+            if (existing.Contains((kind, code))) continue;
+            db.LookupLabels.Add(new LookupLabel { TenantId = tenantId, Kind = kind, Code = code, Label = label });
+        }
+    }
+
+    /// <summary>Načte přepsané názvy číselníků spolku do Labels (používá se v Administraci i při startu).</summary>
+    internal static void LoadLabelOverrides(AppDbContext db, Guid tenantId) =>
+        Labels.SetOverrides(db.LookupLabels.AsNoTracking()
+            .Where(x => x.TenantId == tenantId)
+            .AsEnumerable()
+            .Select(x => (x.Kind, x.Code, x.Label))
+            .ToList());
 
     private static void SeedDemo(AppDbContext db, Guid t)
     {

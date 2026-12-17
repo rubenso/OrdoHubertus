@@ -1,20 +1,23 @@
 @page "/administrace/doby-lovu"
 @attribute [Authorize(Policy = Policies.Manage)]
+@inject ICrudService<GameSeason> Seasons
 
 <PageTitle>Doby lovu</PageTitle>
 
-<CrudPage T="GameSeason" Title="Doby lovu" Description="Doby lovu podle Zákona o myslivosti. Zvěř bez zadaného období nemá vyplněnou dobu lovu."
+<CrudPage T="GameSeason" Title="Doby lovu" Description="Doby lovu podle Zákona o myslivosti. Zvěř bez zadaného období nemá vyplněnou dobu lovu. Zaškrtnutím u řádku se zvěř zařadí do seznamu Normovaná nebo Nenormovaná."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><MudTh>Skupina</MudTh><MudTh>Zvěř</MudTh><MudTh>Název dle zákona</MudTh><MudTh>Název 2</MudTh><MudTh>Kategorie</MudTh><MudTh>Doba lovu</MudTh><MudTh>Poznámka</MudTh></Header>
+    <Header><MudTh>Skupina</MudTh><MudTh>Zvěř</MudTh><MudTh>Název dle zákona</MudTh><MudTh>Název 2</MudTh><MudTh>Kategorie</MudTh><MudTh>Doba lovu</MudTh><MudTh>Poznámka</MudTh><MudTh>Normovaná</MudTh><MudTh>Nenormovaná</MudTh></Header>
     <Row Context="s">
         <MudTd DataLabel="Skupina">@s.Category</MudTd>
         <MudTd DataLabel="Zvěř">@s.SpeciesName</MudTd>
         <MudTd DataLabel="Název dle zákona">@s.LawName</MudTd>
         <MudTd DataLabel="Název 2">@s.ShortName</MudTd>
         <MudTd DataLabel="Kategorie">@s.AgeSexCategory</MudTd>
-        <MudTd DataLabel="Doba lovu">@FormatSeason(s)</MudTd>
+        <MudTd DataLabel="Doba lovu">@s.SeasonText</MudTd>
         <MudTd DataLabel="Poznámka">@s.Note</MudTd>
+        <MudTd DataLabel="Normovaná"><MudCheckBox T="bool" Value="s.IsNormovana" ValueChanged="v => SetNormovana(s, v)" Dense="true" Color="Color.Primary" aria-label="Normovaná" /></MudTd>
+        <MudTd DataLabel="Nenormovaná"><MudCheckBox T="bool" Value="s.IsNenormovana" ValueChanged="v => SetNenormovana(s, v)" Dense="true" Color="Color.Primary" aria-label="Nenormovaná" /></MudTd>
     </Row>
     <Form Context="s">
         <MudItem xs="12" md="6">
@@ -54,10 +57,17 @@
     private static IEnumerable<GameSeason> Sort(IEnumerable<GameSeason> all) =>
         all.OrderBy(s => s.Category).ThenBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
 
-    private static string FormatSeason(GameSeason s) =>
-        s.FromDay is null || s.FromMonth is null || s.ToDay is null || s.ToMonth is null
-            ? "bez údaje"
-            : $"{s.FromDay}. {s.FromMonth}. – {s.ToDay}. {s.ToMonth}.";
+    private Task SetNormovana(GameSeason s, bool value)
+    {
+        s.IsNormovana = value;
+        return Seasons.UpdateAsync(s);
+    }
+
+    private Task SetNenormovana(GameSeason s, bool value)
+    {
+        s.IsNenormovana = value;
+        return Seasons.UpdateAsync(s);
+    }
 
     private static string? Validate(GameSeason s)
     {

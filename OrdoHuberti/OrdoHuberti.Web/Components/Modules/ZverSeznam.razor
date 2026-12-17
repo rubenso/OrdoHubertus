@@ -1,0 +1,54 @@
+@inject ICrudService<GameSeason> Seasons
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <MudText Typo="Typo.h4" Class="me-auto" HtmlTag="h1">@Title</MudText>
+    <SortToggle @bind-Descending="descending" />
+</div>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Statický seznam, každoročně aktualizovaný. Zařazení se nastavuje zaškrtnutím u dob lovu.
+</MudText>
+
+@if (items is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudTable Items="Displayed" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+        <HeaderContent>
+            <MudTh>Zvěř</MudTh><MudTh>Název dle zákona</MudTh><MudTh>Název 2</MudTh><MudTh>Kategorie</MudTh><MudTh>Doba lovu</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Zvěř">@context.SpeciesName</MudTd>
+            <MudTd DataLabel="Název dle zákona">@context.LawName</MudTd>
+            <MudTd DataLabel="Název 2">@context.ShortName</MudTd>
+            <MudTd DataLabel="Kategorie">@context.AgeSexCategory</MudTd>
+            <MudTd DataLabel="Doba lovu">@context.SeasonText</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Color="Color.Secondary">Zatím tu nic není.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>true = normovaná zvěř, false = nenormovaná.</summary>
+    [Parameter, EditorRequired] public bool Normovana { get; set; }
+
+    private List<GameSeason>? items;
+    private bool descending;
+
+    private IEnumerable<GameSeason> Displayed => descending ? items!.AsEnumerable().Reverse() : items!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = (await Seasons.GetAllAsync())
+            .Where(s => Normovana ? s.IsNormovana : s.IsNenormovana)
+            .OrderBy(s => s.Category)
+            .ThenBy(s => s.SpeciesName)
+            .ThenBy(s => s.AgeSexCategory)
+            .ToList();
+    }
+}
