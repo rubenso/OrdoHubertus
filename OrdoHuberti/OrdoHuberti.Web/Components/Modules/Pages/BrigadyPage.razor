@@ -30,7 +30,7 @@
         <MudItem xs="12" md="4"><DateField Label="Datum" @bind-Value="b.Date" /></MudItem>
         <MudItem xs="12" md="5"><MemberSelect Label="Člen" Members="members" @bind-Value="b.MemberId" /></MudItem>
         <MudItem xs="12" md="3">
-            <MudNumericField T="decimal" Label="Hodiny" @bind-Value="b.Hours" Min="0" Max="24" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="decimal" Label="Hodiny" @bind-Value="b.Hours" Min="0" Max="24" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12">
             <MudTextField T="string" Label="Popis práce" @bind-Value="b.Description" Variant="Variant.Outlined" Margin="Margin.Dense" />

@@ -1,4 +1,4 @@
-@page "/povolenky"
+﻿@page "/povolenky"
 @attribute [Authorize(Policy = Policies.Staff)]
 @inject IMemberService Members
 
@@ -33,7 +33,7 @@
             <MudTextField T="string" Label="Rozsah (zvěř, počet kusů, místo)" @bind-Value="g.Scope" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudNumericField T="decimal" Label="Poplatek (Kč)" @bind-Value="g.Fee" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="decimal" Label="Poplatek (Kč)" @bind-Value="g.Fee" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
         <MudItem xs="12" md="4" Class="d-flex align-center">
             <MudCheckBox T="bool" Label="Zaplaceno" @bind-Value="g.Paid" Color="Color.Primary" />

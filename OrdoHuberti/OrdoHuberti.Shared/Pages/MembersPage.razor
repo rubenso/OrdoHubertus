@@ -1,127 +1,117 @@
-@page "/clenove"
+﻿@page "/clenove"
 @attribute [Authorize(Policy = Policies.Staff)]
 @inject IMemberService Members
 @inject IServiceProvider Services
 @inject IAuthService Auth
 @inject NavigationManager Nav
+@inject IDialogService Dialogs
 
 <PageTitle>Členové</PageTitle>
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h1 class="me-auto mb-0">Členové</h1>
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Členové</MudText>
     @if (canManage)
     {
-        <button class="btn btn-primary" @onclick="OpenNew">Přidat člena</button>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" OnClick="OpenNew">Přidat člena</MudButton>
     }
     @if (!Auth.SupportsInlineLogin)
     {
-        <a class="btn btn-outline-secondary" href="export/clenove.csv" download>Export CSV</a>
+        <MudButton Variant="Variant.Outlined" Href="export/clenove.csv" download="clenove.csv" StartIcon="@Icons.Material.Filled.Download">Export CSV</MudButton>
     }
 </div>
 
-@if (error is not null)
+@if (error is not null && editing is null && accountFor is null)
 {
-    <div class="alert alert-danger">@error</div>
+    <MudAlert Severity="Severity.Error" Class="mb-3">@error</MudAlert>
 }
 
-<table class="table align-middle">
-    <thead>
-        <tr>
-            <th>Jméno</th><th>Role</th><th>Zbrojní průkaz</th><th>Lovecký lístek</th><th>Příspěvek</th><th>Brigády (h)</th>
-            @if (canManage && accountAdmin is not null) { <th>Účet</th> }
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var m in members)
+<MudTable Items="members" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Md">
+    <HeaderContent>
+        <MudTh>Jméno</MudTh><MudTh>Role</MudTh><MudTh>Zbrojní průkaz</MudTh><MudTh>Lovecký lístek</MudTh><MudTh>Příspěvek</MudTh><MudTh>Brigády (h)</MudTh>
+        @if (canManage && accountAdmin is not null) { <MudTh>Účet</MudTh> }
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Jméno">
+            @context.FullName
+            <MudText Typo="Typo.caption" Color="Color.Secondary">@context.Phone @context.Email</MudText>
+        </MudTd>
+        <MudTd DataLabel="Role">
+            @if (canManage && CanEdit(context))
+            {
+                <MudSelect T="MemberRole" Value="context.Role" ValueChanged="r => ChangeRole(context, r)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:9rem">
+                    @foreach (var r in AssignableRoles)
+                    {
+                        <MudSelectItem T="MemberRole" Value="r">@r.Cz()</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            else
+            {
+                @context.Role.Cz()
+            }
+        </MudTd>
+        <MudTd DataLabel="Zbrojní průkaz"><span class="@ExpiryClass(context.FirearmLicenseValidTo)">@Format(context.FirearmLicenseValidTo)</span></MudTd>
+        <MudTd DataLabel="Lovecký lístek"><span class="@ExpiryClass(context.HuntingTicketValidTo)">@Format(context.HuntingTicketValidTo)</span></MudTd>
+        <MudTd DataLabel="Příspěvek">
+            <MudChip T="string" Size="Size.Small" Color="@(context.FeePaid ? Color.Success : Color.Error)">@(context.FeePaid ? "zaplaceno" : "dluh")</MudChip>
+        </MudTd>
+        <MudTd DataLabel="Brigády (h)">@context.BrigadeHours</MudTd>
+        @if (canManage && accountAdmin is not null)
         {
-            <tr>
-                <td>@m.FullName<br /><small class="text-muted">@m.Phone @m.Email</small></td>
-                <td>
-                    @if (canManage && CanEdit(m))
-                    {
-                        <select class="form-select form-select-sm w-auto" @onchange="e => ChangeRole(m, e.Value)">
-                            @foreach (var r in AssignableRoles)
-                            {
-                                <option value="@r" selected="@(r == m.Role)">@r.Cz()</option>
-                            }
-                        </select>
-                    }
-                    else
-                    {
-                        @m.Role.Cz()
-                    }
-                </td>
-                <td class="@ExpiryClass(m.FirearmLicenseValidTo)">@Format(m.FirearmLicenseValidTo)</td>
-                <td class="@ExpiryClass(m.HuntingTicketValidTo)">@Format(m.HuntingTicketValidTo)</td>
-                <td>@(m.FeePaid ? "zaplaceno" : "dluh")</td>
-                <td>@m.BrigadeHours</td>
-                @if (canManage && accountAdmin is not null)
+            <MudTd DataLabel="Účet">
+                @(accounts.TryGetValue(context.Id, out var mail) ? mail : "–")
+                @if (CanEdit(context))
                 {
-                    <td>
-                        @(accounts.TryGetValue(m.Id, out var mail) ? mail : "–")
-                        @if (CanEdit(m))
-                        {
-                            <button class="btn btn-sm btn-outline-secondary ms-1" @onclick="() => OpenAccount(m)">@(accounts.ContainsKey(m.Id) ? "Nové heslo" : "Vytvořit účet")</button>
-                        }
-                    </td>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => OpenAccount(context)">@(accounts.ContainsKey(context.Id) ? "Nové heslo" : "Vytvořit účet")</MudButton>
                 }
-                <td>
-                    @if (canManage && CanEdit(m))
-                    {
-                        <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => OpenEdit(m)">Upravit</button>
-                    }
-                    @if (canManage && CanEdit(m) && m.Id != myId)
-                    {
-                        @if (deleteId == m.Id)
-                        {
-                            <span class="mx-1">Smazat?</span>
-                            <button class="btn btn-sm btn-danger" @onclick="() => Remove(m.Id)">Ano</button>
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => deleteId = null">Ne</button>
-                        }
-                        else
-                        {
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => deleteId = m.Id">Smazat</button>
-                        }
-                    }
-                </td>
-            </tr>
+            </MudTd>
         }
-    </tbody>
-</table>
+        <MudTd Class="text-nowrap" Style="text-align:right">
+            @if (canManage && CanEdit(context))
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" title="Upravit" aria-label="Upravit" OnClick="() => OpenEdit(context)" />
+            }
+            @if (canManage && CanEdit(context) && context.Id != myId)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Smazat" aria-label="Smazat" OnClick="() => Remove(context)" />
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Color="Color.Secondary">Zatím nejsou žádní členové.</MudText></NoRecordsContent>
+</MudTable>
 
-@if (editing is not null)
+@if (editing is { } model)
 {
     <Modal Title="@(editingIsNew ? "Nový člen" : $"Upravit: {editingName}")" Large="true" OnClose="CloseEdit">
-        <EditForm Model="editing" OnValidSubmit="SaveEdit" FormName="edit-member">
-            <div class="row g-3">
-                <div class="col-md-4"><label class="form-label">Jméno a příjmení</label><InputText class="form-control" @bind-Value="editing.FullName" maxlength="200" required /></div>
-                <div class="col-md-4"><label class="form-label">E-mail</label><InputText class="form-control" type="email" @bind-Value="editing.Email" maxlength="200" /></div>
-                <div class="col-md-4"><label class="form-label">Telefon</label><InputText class="form-control" @bind-Value="editing.Phone" maxlength="50" /></div>
+        <EditForm Model="model" OnValidSubmit="SaveEdit" FormName="edit-member">
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.FullName" Label="Jméno a příjmení" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.Email" Label="E-mail" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.Phone" Label="Telefon" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="50" /></MudItem>
                 @if (editingIsNew)
                 {
-                    <div class="col-md-4">
-                        <label class="form-label">Role</label>
-                        <InputSelect class="form-select" @bind-Value="editing.Role">
+                    <MudItem xs="12" md="4">
+                        <MudSelect T="MemberRole" @bind-Value="model.Role" Label="Role" Variant="Variant.Outlined" Margin="Margin.Dense">
                             @foreach (var r in AssignableRoles)
                             {
-                                <option value="@r">@r.Cz()</option>
+                                <MudSelectItem T="MemberRole" Value="r">@r.Cz()</MudSelectItem>
                             }
-                        </InputSelect>
-                    </div>
+                        </MudSelect>
+                    </MudItem>
                 }
-                <div class="col-md-4"><label class="form-label">Zbrojní průkaz platí do</label><InputDate class="form-control" @bind-Value="editing.FirearmLicenseValidTo" /></div>
-                <div class="col-md-4"><label class="form-label">Lovecký lístek platí do</label><InputDate class="form-control" @bind-Value="editing.HuntingTicketValidTo" /></div>
-                <div class="col-md-4"><label class="form-label">Hodiny brigád</label><InputNumber class="form-control" @bind-Value="editing.BrigadeHours" min="0" step="0.5" /></div>
-                <div class="col-md-4 d-flex align-items-end"><div class="form-check"><InputCheckbox class="form-check-input" id="fee-paid" @bind-Value="editing.FeePaid" /><label class="form-check-label" for="fee-paid">Příspěvek zaplacen</label></div></div>
-            </div>
+                <MudItem xs="12" md="4"><DateFieldN Label="Zbrojní průkaz platí do" @bind-Value="model.FirearmLicenseValidTo" /></MudItem>
+                <MudItem xs="12" md="4"><DateFieldN Label="Lovecký lístek platí do" @bind-Value="model.HuntingTicketValidTo" /></MudItem>
+                <MudItem xs="12" md="4"><MudNumericField Culture="OrdoTheme.Czech" T="decimal" @bind-Value="model.BrigadeHours" Label="Hodiny brigád" Min="0" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.FeePaid" Label="Příspěvek zaplacen" /></MudItem>
+            </MudGrid>
             @if (error is not null)
             {
-                <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+                <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
             }
             <div class="d-flex justify-content-end gap-2 mt-3">
-                <button class="btn btn-outline-secondary" type="button" @onclick="CloseEdit">Zrušit</button>
-                <button class="btn btn-primary" type="submit">Uložit</button>
+                <MudButton Variant="Variant.Outlined" OnClick="@(() => CloseEdit())">Zrušit</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit">Uložit</MudButton>
             </div>
         </EditForm>
     </Modal>
@@ -130,17 +120,17 @@
 @if (accountFor is not null)
 {
     <Modal Title="@($"Účet pro {accountFor.FullName}")" OnClose="CloseAccount">
-        <div class="row g-3">
-            <div class="col-12"><label class="form-label">E-mail (přihlašovací jméno)</label><input class="form-control" type="email" @bind="accountEmail" autocomplete="off" /></div>
-            <div class="col-12"><label class="form-label">Heslo (min. 8 znaků)</label><input class="form-control" type="password" @bind="accountPassword" autocomplete="new-password" /></div>
-        </div>
+        <MudGrid Spacing="2">
+            <MudItem xs="12"><MudTextField @bind-Value="accountEmail" Label="E-mail (přihlašovací jméno)" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="off" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="accountPassword" Label="Heslo (min. 8 znaků)" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="new-password" /></MudItem>
+        </MudGrid>
         @if (error is not null)
         {
-            <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+            <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
         }
         <div class="d-flex justify-content-end gap-2 mt-3">
-            <button class="btn btn-outline-secondary" @onclick="CloseAccount">Zrušit</button>
-            <button class="btn btn-primary" @onclick="SaveAccount">Uložit</button>
+            <MudButton Variant="Variant.Outlined" OnClick="@(() => CloseAccount())">Zrušit</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAccount">Uložit</MudButton>
         </div>
     </Modal>
 }
@@ -156,7 +146,6 @@
     private Member? editing;
     private bool editingIsNew;
     private string editingName = "";
-    private Guid? deleteId;
     private string accountEmail = "";
     private string accountPassword = "";
     private string? error;
@@ -207,18 +196,18 @@
         editing = new Member();
     }
 
-    private async Task Remove(Guid id)
+    private async Task Remove(Member target)
     {
-        deleteId = null;
-        var target = members.FirstOrDefault(m => m.Id == id);
-        if (!canManage || target is null || !CanEdit(target) || id == myId) return;
-        await Members.RemoveAsync(id);
+        if (!canManage || !CanEdit(target) || target.Id == myId) return;
+        var ok = await Dialogs.ShowMessageBoxAsync("Smazat člena?", $"Člen „{target.FullName}“ bude odstraněn.", yesText: "Smazat", cancelText: "Zrušit");
+        if (ok != true) return;
+        await Members.RemoveAsync(target.Id);
         await Reload();
     }
 
-    private async Task ChangeRole(Member m, object? value)
+    private async Task ChangeRole(Member m, MemberRole role)
     {
-        if (!canManage || !CanEdit(m) || !Enum.TryParse<MemberRole>(value?.ToString(), out var role)) return;
+        if (!canManage || !CanEdit(m)) return;
         if (role == MemberRole.Admin && !isAdmin) return;
         await Members.SetRoleAsync(m.Id, role);
         await Reload();

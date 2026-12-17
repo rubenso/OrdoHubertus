@@ -1,4 +1,4 @@
-@page "/stavy-zvere"
+﻿@page "/stavy-zvere"
 @attribute [Authorize(Policy = Policies.FullMember)]
 
 <PageTitle>Stavy zvěře</PageTitle>
@@ -18,13 +18,13 @@
     </Row>
     <Form Context="c">
         <MudItem xs="12" md="4">
-            <MudNumericField T="int" Label="Rok" @bind-Value="c.Year" Min="2000" Max="2100" Format="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="int" Label="Rok" @bind-Value="c.Year" Min="2000" Max="2100" Format="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
         <MudItem xs="12" md="8"><EnumSelect T="CountType" Label="Druh zjištění" @bind-Value="c.Type" /></MudItem>
         <MudItem xs="12" md="4"><EnumSelect T="Species" Label="Zvěř" @bind-Value="c.Species" /></MudItem>
         <MudItem xs="12" md="4"><EnumSelect T="Sex" Label="Pohlaví" @bind-Value="c.Sex" /></MudItem>
         <MudItem xs="12" md="4">
-            <MudNumericField T="int" Label="Počet" @bind-Value="c.Count" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="int" Label="Počet" @bind-Value="c.Count" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12">
             <MudTextField T="string" Label="Metoda (např. noční svícení, pozorování)" @bind-Value="c.Method" Variant="Variant.Outlined" Margin="Margin.Dense" />

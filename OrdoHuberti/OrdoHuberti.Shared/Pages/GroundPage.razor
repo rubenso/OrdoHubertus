@@ -3,65 +3,57 @@
 @inject IGroundService Ground
 @inject IAuthService Auth
 @inject NavigationManager Nav
+@inject IDialogService Dialogs
 
 <PageTitle>Honitba</PageTitle>
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h1 class="me-auto mb-0">Honitba</h1>
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Honitba</MudText>
     @if (canManage)
     {
-        <button class="btn btn-primary" @onclick="OpenNew">Přidat bod</button>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">Přidat bod</MudButton>
     }
 </div>
 
 @if (ground is not null)
 {
-    <p>@ground.Name (@ground.Code) · @ground.AreaHa.ToString("N0") ha</p>
+    <MudText Class="mb-2">@ground.Name (@ground.Code) · @ground.AreaHa.ToString("N0") ha</MudText>
     @if (!Auth.SupportsInlineLogin)
     {
-        <p>
-            <a class="btn btn-outline-primary" href="honitba/mapa">Mapa honitby</a>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="honitba/mapa" StartIcon="@Icons.Material.Filled.Map">Mapa honitby</MudButton>
             @if (canManage)
             {
-                <a class="btn btn-outline-primary" href="honitba/nastaveni">Nastavení honitby</a>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="honitba/nastaveni" StartIcon="@Icons.Material.Filled.Settings">Nastavení honitby</MudButton>
             }
-        </p>
+        </div>
     }
 }
 
-<table class="table align-middle">
-    <thead><tr><th>Název</th><th>Typ</th><th>GPS</th><th></th></tr></thead>
-    <tbody>
-        @foreach (var p in points)
-        {
-            <tr>
-                <td>@p.Name</td>
-                <td>@p.Type.Cz()</td>
-                <td>@(p.Latitude is { } la && p.Longitude is { } lo ? FormattableString.Invariant($"{la:0.0000}, {lo:0.0000}") : "–")</td>
-                <td>
-                    @if (p.Latitude is { } nla && p.Longitude is { } nlo)
-                    {
-                        <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="@GeoCoordinate.NavigationUrl(nla, nlo)">Navigovat</a>
-                    }
-                    @if (canManage)
-                    {
-                        @if (deleteId == p.Id)
-                        {
-                            <span class="mx-1">Smazat?</span>
-                            <button class="btn btn-sm btn-danger" @onclick="() => Remove(p.Id)">Ano</button>
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => deleteId = null">Ne</button>
-                        }
-                        else
-                        {
-                            <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(p)">Upravit</button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => deleteId = p.Id">Smazat</button>
-                        }
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+<MudTable Items="points" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+    <HeaderContent>
+        <MudTh>Název</MudTh><MudTh>Typ</MudTh><MudTh>GPS</MudTh><MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Název">@context.Name</MudTd>
+        <MudTd DataLabel="Typ">@context.Type.Cz()</MudTd>
+        <MudTd DataLabel="GPS">@(context.Latitude is { } la && context.Longitude is { } lo ? FormattableString.Invariant($"{la:0.0000}, {lo:0.0000}") : "–")</MudTd>
+        <MudTd Class="text-nowrap" Style="text-align:right">
+            @if (context.Latitude is { } nla && context.Longitude is { } nlo)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Href="@GeoCoordinate.NavigationUrl(nla, nlo)" Target="_blank">Navigovat</MudButton>
+            }
+            @if (canManage)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" title="Upravit" aria-label="Upravit" OnClick="() => OpenEdit(context)" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Smazat" aria-label="Smazat" OnClick="() => Remove(context)" />
+            }
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText Color="Color.Secondary">Zatím nejsou zadané žádné body.</MudText>
+    </NoRecordsContent>
+</MudTable>
 
 @if (dialogOpen && canManage)
 {
@@ -76,7 +68,6 @@
     private IReadOnlyList<PointOfInterest> points = Array.Empty<PointOfInterest>();
     private PointOfInterest? editing;
     private bool dialogOpen;
-    private Guid? deleteId;
     private bool canManage;
 
     protected override async Task OnInitializedAsync()
@@ -122,11 +113,12 @@
         points = await Ground.GetPointsAsync();
     }
 
-    private async Task Remove(Guid id)
+    private async Task Remove(PointOfInterest p)
     {
-        deleteId = null;
         if (!canManage) return;
-        await Ground.RemovePointAsync(id);
+        var ok = await Dialogs.ShowMessageBoxAsync("Smazat bod?", $"Bod „{p.Name}“ bude odstraněn.", yesText: "Smazat", cancelText: "Zrušit");
+        if (ok != true) return;
+        await Ground.RemovePointAsync(p.Id);
         points = await Ground.GetPointsAsync();
     }
 }

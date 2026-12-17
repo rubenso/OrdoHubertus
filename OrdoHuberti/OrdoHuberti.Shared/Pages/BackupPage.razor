@@ -4,52 +4,52 @@
 
 <PageTitle>Záloha</PageTitle>
 
-<h1>Záloha dat</h1>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-3">Záloha dat</MudText>
 
 @if (message is not null)
 {
-    <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+    <MudAlert Severity="@(isError ? Severity.Error : Severity.Success)" Class="mb-3">@message</MudAlert>
 }
 
 @if (serverBackup is not null)
 {
-    <AuthorizeView Policy="@Policies.Admin">
+    <AuthorizeView Policy="@Policies.Admin" Context="auth">
         <Authorized>
-            <p>Server zálohuje databázi automaticky. Zde lze vytvořit zálohu ihned a stáhnout aktuální stav.</p>
-            <div class="d-flex gap-2 mb-3">
-                <button class="btn btn-primary" disabled="@busy" @onclick="CreateServer">Vytvořit zálohu</button>
-                <a class="btn btn-outline-primary" href="api/admin/backup/download" data-enhance-nav="false">Stáhnout aktuální zálohu (ZIP)</a>
+            <MudText Class="mb-2">Server zálohuje databázi automaticky. Zde lze vytvořit zálohu ihned a stáhnout aktuální stav.</MudText>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="busy" OnClick="CreateServer" StartIcon="@Icons.Material.Filled.Backup">Vytvořit zálohu</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="api/admin/backup/download" data-enhance-nav="false" StartIcon="@Icons.Material.Filled.Download">Stáhnout aktuální zálohu (ZIP)</MudButton>
             </div>
-            <table class="table">
-                <thead><tr><th>Záloha</th><th>Vytvořena</th><th>Velikost</th></tr></thead>
-                <tbody>
-                    @foreach (var b in backups)
-                    {
-                        <tr><td>@b.Name</td><td>@b.CreatedUtc.ToLocalTime().ToString("d. M. yyyy HH:mm")</td><td>@(b.SizeBytes / 1024) kB</td></tr>
-                    }
-                </tbody>
-            </table>
-            <p class="text-muted">Obnova ze zálohy se provádí na serveru: zastavte aplikaci a soubory <code>.db</code> ze zálohy zkopírujte do složky <code>App_Data</code>.</p>
+            <MudTable Items="backups" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-3">
+                <HeaderContent><MudTh>Záloha</MudTh><MudTh>Vytvořena</MudTh><MudTh>Velikost</MudTh></HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Záloha">@context.Name</MudTd>
+                    <MudTd DataLabel="Vytvořena">@context.CreatedUtc.ToLocalTime().ToString("d. M. yyyy HH:mm")</MudTd>
+                    <MudTd DataLabel="Velikost">@(context.SizeBytes / 1024) kB</MudTd>
+                </RowTemplate>
+                <NoRecordsContent><MudText Color="Color.Secondary">Zatím nejsou žádné zálohy.</MudText></NoRecordsContent>
+            </MudTable>
+            <MudText Color="Color.Secondary">Obnova ze zálohy se provádí na serveru: zastavte aplikaci a soubory <code>.db</code> ze zálohy zkopírujte do složky <code>App_Data</code>.</MudText>
         </Authorized>
         <NotAuthorized>
-            <div class="alert alert-warning">Zálohy serveru může spravovat jen administrátor.</div>
+            <MudAlert Severity="Severity.Warning">Zálohy serveru může spravovat jen administrátor.</MudAlert>
         </NotAuthorized>
     </AuthorizeView>
 }
 
 @if (deviceBackup is not null)
 {
-    <p>Data jsou uložena v zařízení a synchronizují se se serverem. Záloha do souboru slouží navíc, třeba před větší změnou.</p>
-    <div class="d-flex gap-2 mb-3">
-        <button class="btn btn-primary" disabled="@busy" @onclick="Export">Zálohovat do souboru</button>
-        <button class="btn btn-outline-danger" disabled="@busy" @onclick="Restore">Obnovit ze souboru</button>
+    <MudText Class="mb-2">Data jsou uložena v zařízení a synchronizují se se serverem. Záloha do souboru slouží navíc, třeba před větší změnou.</MudText>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="busy" OnClick="Export">Zálohovat do souboru</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="busy" OnClick="Restore">Obnovit ze souboru</MudButton>
     </div>
-    <p class="text-muted">Obnova nahradí všechna data v zařízení a aplikaci je potřeba poté restartovat.</p>
+    <MudText Color="Color.Secondary">Obnova nahradí všechna data v zařízení a aplikaci je potřeba poté restartovat.</MudText>
 }
 
 @if (serverBackup is null && deviceBackup is null)
 {
-    <p class="text-muted">Zálohování není k dispozici.</p>
+    <MudText Color="Color.Secondary">Zálohování není k dispozici.</MudText>
 }
 
 @code {

@@ -1,0 +1,24 @@
+@* Datum a čas (DateTime) ze dvou polí MudBlazoru. *@
+<MudGrid Spacing="1">
+    <MudItem xs="7">
+        <MudDatePicker Label="@Label" Date="@Value.Date" DateChanged="DateChanged"
+                       DateFormat="d. M. yyyy" Editable="true" FirstDayOfWeek="DayOfWeek.Monday"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" PickerVariant="PickerVariant.Dialog" />
+    </MudItem>
+    <MudItem xs="5">
+        <MudTimePicker Label="Čas" Time="@Value.TimeOfDay" TimeChanged="TimeChanged" AmPm="false" Editable="true"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" PickerVariant="PickerVariant.Dialog" />
+    </MudItem>
+</MudGrid>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public DateTime Value { get; set; }
+    [Parameter] public EventCallback<DateTime> ValueChanged { get; set; }
+
+    private Task DateChanged(DateTime? d) =>
+        d is { } v ? ValueChanged.InvokeAsync(v.Date + Value.TimeOfDay) : Task.CompletedTask;
+
+    private Task TimeChanged(TimeSpan? t) =>
+        t is { } v ? ValueChanged.InvokeAsync(Value.Date + v) : Task.CompletedTask;
+}

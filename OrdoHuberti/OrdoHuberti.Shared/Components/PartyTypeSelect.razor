@@ -1,0 +1,10 @@
+﻿<MudSelect T="GroundPartyType?" Label="@Label" Value="Value" ValueChanged="ValueChanged" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+    <MudSelectItem T="GroundPartyType?" Value="@((GroundPartyType?)GroundPartyType.Individual)">Fyzická osoba</MudSelectItem>
+    <MudSelectItem T="GroundPartyType?" Value="@((GroundPartyType?)GroundPartyType.Organization)">Právnická osoba</MudSelectItem>
+</MudSelect>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public GroundPartyType? Value { get; set; }
+    [Parameter] public EventCallback<GroundPartyType?> ValueChanged { get; set; }
+}

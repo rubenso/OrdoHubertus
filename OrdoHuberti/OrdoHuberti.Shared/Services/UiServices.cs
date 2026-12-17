@@ -18,6 +18,9 @@ public static class UiServiceCollectionExtensions
 /// <summary>Barevné téma společné pro web i mobil.</summary>
 public static class OrdoTheme
 {
+    /// <summary>České formátování čísel; MudNumericField jinak používá tečku místo čárky.</summary>
+    public static readonly System.Globalization.CultureInfo Czech = System.Globalization.CultureInfo.GetCultureInfo("cs-CZ");
+
     public static readonly MudTheme Theme = new()
     {
         PaletteLight = new PaletteLight

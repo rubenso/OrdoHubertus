@@ -42,7 +42,7 @@
         </MudItem>
         <MudItem xs="12" md="4"><EnumSelect T="FeedType" Label="Krmivo" @bind-Value="f.Feed" /></MudItem>
         <MudItem xs="12" md="4">
-            <MudNumericField T="decimal" Label="Množství (kg)" @bind-Value="f.QuantityKg" Min="0" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="decimal" Label="Množství (kg)" @bind-Value="f.QuantityKg" Min="0" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="4"><MemberSelect Label="Zapsal" Members="members" @bind-Value="f.MemberId" /></MudItem>
         <MudItem xs="12">

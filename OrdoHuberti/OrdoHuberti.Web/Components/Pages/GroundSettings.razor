@@ -1,62 +1,63 @@
-@page "/honitba/nastaveni"
+﻿@page "/honitba/nastaveni"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OrdoHuberti.Shared.Models.Policies.Manage)]
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Authorization
 @using OrdoHuberti.Web.Services
+@using OrdoHuberti.Shared.Components
+@using OrdoHuberti.Shared.Services
 @inject GroundProfileService Profiles
 
 <PageTitle>Nastavení honitby</PageTitle>
 
-<h1>Nastavení honitby</h1>
-<p><a href="honitba">← Zpět na honitbu</a></p>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Nastavení honitby</MudText>
+<MudLink Href="honitba" Class="mb-3 d-inline-block">← Zpět na honitbu</MudLink>
 
 @if (message is not null)
 {
-    <div class="alert @(isError ? "alert-danger" : "alert-success")" role="status">@message</div>
+    <MudAlert Severity="@(isError ? Severity.Error : Severity.Success)" Class="mb-3">@message</MudAlert>
 }
 
 @if (profile is not null)
 {
     @if (MissingFields.Count > 0)
     {
-        <div class="alert alert-info">Profil je rozpracovaný. Zbývá doplnit: @string.Join(", ", MissingFields).</div>
+        <MudAlert Severity="Severity.Info" Class="mb-3">Profil je rozpracovaný. Zbývá doplnit: @string.Join(", ", MissingFields).</MudAlert>
     }
     <EditForm Model="profile" OnValidSubmit="Save" FormName="ground-settings">
         <DataAnnotationsValidator />
         <ValidationSummary />
-        <fieldset class="mb-4">
-            <legend>Základní údaje</legend>
-            <div class="row g-3">
-                <div class="col-md-6"><label class="form-label" for="ground-name">Název *</label><InputText id="ground-name" class="form-control" @bind-Value="profile.Name" /></div>
-                <div class="col-md-6"><label class="form-label" for="ground-code">Evidenční číslo</label><InputText id="ground-code" class="form-control" @bind-Value="profile.Code" /></div>
-                <div class="col-md-6"><label class="form-label" for="ground-municipality">Příslušná ORP</label><InputText id="ground-municipality" class="form-control" @bind-Value="profile.Municipality" /></div>
-                <div class="col-md-6"><label class="form-label" for="ground-area">Výměra v ha</label><InputNumber id="ground-area" class="form-control" @bind-Value="profile.AreaHa" /></div>
-            </div>
-        </fieldset>
-        <fieldset class="mb-4">
-            <legend>Držitel honitby</legend>
-            <div class="row g-3">
-                <div class="col-md-6"><label class="form-label" for="holder-type">Typ subjektu</label><InputSelect id="holder-type" class="form-select" @bind-Value="profile.HolderType"><option value="">Nevybráno</option><option value="Individual">Fyzická osoba</option><option value="Organization">Právnická osoba</option></InputSelect></div>
-                <div class="col-md-6"><label class="form-label" for="holder-name">Název nebo jméno</label><InputText id="holder-name" class="form-control" @bind-Value="profile.HolderName" /></div>
-                <div class="col-md-6"><label class="form-label" for="holder-address">Adresa</label><InputText id="holder-address" class="form-control" @bind-Value="profile.HolderAddress" /></div>
-                <div class="col-md-6"><label class="form-label" for="holder-ico">IČO, pokud je přiděleno</label><InputText id="holder-ico" class="form-control" @bind-Value="profile.HolderIco" /></div>
-                <div class="col-md-6"><label class="form-label" for="holder-contact">Kontakt</label><InputText id="holder-contact" class="form-control" @bind-Value="profile.HolderContact" /></div>
-            </div>
-        </fieldset>
-        <fieldset class="mb-4">
-            <legend>Uživatel honitby</legend>
-            <div class="row g-3">
-                <div class="col-md-6"><label class="form-label" for="user-type">Typ subjektu</label><InputSelect id="user-type" class="form-select" @bind-Value="profile.UserType"><option value="">Nevybráno</option><option value="Individual">Fyzická osoba</option><option value="Organization">Právnická osoba</option></InputSelect></div>
-                <div class="col-md-6"><label class="form-label" for="user-name">Název nebo jméno</label><InputText id="user-name" class="form-control" @bind-Value="profile.UserName" /></div>
-                <div class="col-md-6"><label class="form-label" for="user-address">Adresa</label><InputText id="user-address" class="form-control" @bind-Value="profile.UserAddress" /></div>
-                <div class="col-md-6"><label class="form-label" for="user-ico">IČO, pokud je přiděleno</label><InputText id="user-ico" class="form-control" @bind-Value="profile.UserIco" /></div>
-                <div class="col-md-6"><label class="form-label" for="user-contact">Kontakt</label><InputText id="user-contact" class="form-control" @bind-Value="profile.UserContact" /></div>
-            </div>
-        </fieldset>
-        <button type="submit" class="btn btn-primary" disabled="@saving">@(saving ? "Ukládám…" : "Uložit")</button>
+        <MudPaper Elevation="1" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" Class="mb-2">Základní údaje</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Name" Label="Název *" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Code" Label="Evidenční číslo" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Municipality" Label="Příslušná ORP" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudNumericField Culture="OrdoTheme.Czech" T="decimal" @bind-Value="profile.AreaHa" Label="Výměra v ha" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" /></MudItem>
+            </MudGrid>
+        </MudPaper>
+        <MudPaper Elevation="1" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" Class="mb-2">Držitel honitby</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="6"><PartyTypeSelect Label="Typ subjektu" @bind-Value="profile.HolderType" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.HolderName" Label="Název nebo jméno" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.HolderAddress" Label="Adresa" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.HolderIco" Label="IČO, pokud je přiděleno" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.HolderContact" Label="Kontakt" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            </MudGrid>
+        </MudPaper>
+        <MudPaper Elevation="1" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" Class="mb-2">Uživatel honitby</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="6"><PartyTypeSelect Label="Typ subjektu" @bind-Value="profile.UserType" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.UserName" Label="Název nebo jméno" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.UserAddress" Label="Adresa" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.UserIco" Label="IČO, pokud je přiděleno" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.UserContact" Label="Kontakt" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            </MudGrid>
+        </MudPaper>
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="saving">@(saving ? "Ukládám…" : "Uložit")</MudButton>
     </EditForm>
 }
-
 @code {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private GroundProfile? profile;

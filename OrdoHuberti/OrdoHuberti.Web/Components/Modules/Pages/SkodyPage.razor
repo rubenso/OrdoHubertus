@@ -46,11 +46,11 @@
             <MudTextField T="string" Label="Plodina" @bind-Value="d.Crop" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudNumericField T="decimal?" Label="Poškozená plocha (ha)" @bind-Value="d.AreaHa" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Poškozená plocha (ha)" @bind-Value="d.AreaHa" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
         <MudItem xs="12" md="4"><EnumSelectN T="Species" Label="Původce" @bind-Value="d.Species" /></MudItem>
         <MudItem xs="12" md="6">
-            <MudNumericField T="decimal?" Label="Výše škody (Kč)" @bind-Value="d.Amount" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Výše škody (Kč)" @bind-Value="d.Amount" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
         <MudItem xs="12" md="6"><EnumSelect T="DamageStatus" Label="Stav" @bind-Value="d.Status" /></MudItem>
         <MudItem xs="12"><LocationPicker @bind-Latitude="d.Latitude" @bind-Longitude="d.Longitude" /></MudItem>

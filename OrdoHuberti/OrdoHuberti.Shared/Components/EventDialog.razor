@@ -1,45 +1,30 @@
-@inject IEventService Events
+﻿@inject IEventService Events
 
 <Modal Title="@(isNew ? "Nová akce" : "Upravit akci")" OnClose="OnClose">
     <EditForm Model="model" OnValidSubmit="Save">
-        <div class="row g-3">
-            <div class="col-12">
-                <label class="form-label">Název</label>
-                <InputText class="form-control" @bind-Value="model.Title" placeholder="např. Podzimní naháňka" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Typ</label>
-                <InputSelect class="form-select" @bind-Value="model.Type">
-                    @foreach (var t in Enum.GetValues<EventType>())
-                    {
-                        <option value="@t">@t.Cz()</option>
-                    }
-                </InputSelect>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Začátek</label>
-                <InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="model.Start" />
-            </div>
-            <div class="col-md-8">
-                <label class="form-label">Místo</label>
-                <InputText class="form-control" @bind-Value="model.Location" />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Kapacita</label>
-                <InputNumber class="form-control" @bind-Value="model.Capacity" min="1" />
-            </div>
-            <div class="col-12">
-                <label class="form-label">Poznámka</label>
-                <InputTextArea class="form-control" rows="2" @bind-Value="model.Note" />
-            </div>
-        </div>
+        <MudGrid Spacing="2" Class="mt-1">
+            <MudItem xs="12">
+                <MudTextField T="string" Label="Název" Placeholder="např. Podzimní naháňka" @bind-Value="model.Title" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12"><EnumSelect T="EventType" Label="Typ" @bind-Value="model.Type" /></MudItem>
+            <MudItem xs="12"><DateTimeField Label="Začátek" @bind-Value="model.Start" /></MudItem>
+            <MudItem xs="12" md="8">
+                <MudTextField T="string" Label="Místo" @bind-Value="model.Location" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Kapacita" @bind-Value="model.Capacity" Min="1" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="model.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
         @if (error is not null)
         {
-            <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+            <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
         }
         <div class="d-flex justify-content-end gap-2 mt-3">
-            <button type="button" class="btn btn-outline-secondary" @onclick="OnClose">Zrušit</button>
-            <button type="submit" class="btn btn-primary" disabled="@saving">Uložit</button>
+            <MudButton OnClick="@(() => OnClose.InvokeAsync())">Zrušit</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="saving">Uložit</MudButton>
         </div>
     </EditForm>
 </Modal>

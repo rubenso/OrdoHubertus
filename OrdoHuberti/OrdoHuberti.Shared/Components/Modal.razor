@@ -1,25 +1,46 @@
-<div class="modal-backdrop show"></div>
-<div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="@titleId">
-    <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered @SizeClass">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="@titleId">@Title</h5>
-                <button type="button" class="btn-close" aria-label="Zavřít" @onclick="OnClose"></button>
-            </div>
-            <div class="modal-body">
-                @ChildContent
-            </div>
-        </div>
-    </div>
-</div>
+﻿@* Dialog na MudBlazoru. Komponenta se vkládá do stránky jen když má být dialog vidět; zavření volá OnClose. *@
+@implements IDisposable
+<MudDialog @ref="dialog" Visible="true" VisibleChanged="Changed" Options="options">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        @ChildContent
+    </DialogContent>
+</MudDialog>
 
 @code {
-    private readonly string titleId = "dlg-" + Guid.NewGuid().ToString("N")[..8];
-
     [Parameter] public string Title { get; set; } = "";
     [Parameter] public bool Large { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private string SizeClass => Large ? "modal-lg" : "";
+    private MudDialog? dialog;
+    private bool disposed;
+    private DialogOptions options = new();
+
+    protected override void OnParametersSet() =>
+        options = new DialogOptions
+        {
+            MaxWidth = Large ? MaxWidth.Medium : MaxWidth.Small,
+            FullWidth = true,
+            CloseOnEscapeKey = true,
+        };
+
+    private async Task Changed(bool visible)
+    {
+        if (!visible && !disposed) await OnClose.InvokeAsync();
+    }
+
+    // Odebrání komponenty ze stránky samo inline dialog nezavře, proto ho zavřeme zde.
+    public void Dispose()
+    {
+        disposed = true;
+        if (dialog is not null) _ = CloseQuietly(dialog);
+    }
+
+    private static async Task CloseQuietly(MudDialog d)
+    {
+        try { await d.CloseAsync(); } catch { }
+    }
 }

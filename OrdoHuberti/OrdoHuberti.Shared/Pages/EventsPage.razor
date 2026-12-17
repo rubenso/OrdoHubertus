@@ -3,66 +3,55 @@
 @inject IEventService Events
 @inject IMemberService Members
 @inject NavigationManager Nav
+@inject IDialogService Dialogs
 
 <PageTitle>Akce</PageTitle>
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h1 class="me-auto mb-0">Akce a pozvánky</h1>
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Akce a pozvánky</MudText>
     @if (canManage)
     {
-        <button class="btn btn-primary" @onclick="OpenNew">Nová akce</button>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">Nová akce</MudButton>
     }
 </div>
 
 @if (events.Count == 0)
 {
-    <p class="text-muted">Zatím nejsou naplánované žádné akce.</p>
+    <MudText Color="Color.Secondary">Zatím nejsou naplánované žádné akce.</MudText>
 }
 
 @foreach (var e in events)
 {
-    <div class="card mb-3">
-        <div class="card-body">
+    <MudCard Elevation="1" Class="mb-3">
+        <MudCardContent>
             <div class="d-flex flex-wrap align-items-start gap-2">
-                <h5 class="card-title me-auto">@e.Title <small class="text-muted">(@e.Type.Cz())</small></h5>
+                <MudText Typo="Typo.h6" HtmlTag="h2" Class="me-auto">@e.Title <MudText HtmlTag="span" Typo="Typo.caption" Color="Color.Secondary">(@e.Type.Cz())</MudText></MudText>
                 @if (canManage)
                 {
-                    @if (cancelId == e.Id)
-                    {
-                        <span>Zrušit akci?</span>
-                        <button class="btn btn-sm btn-danger" @onclick="() => Cancel(e.Id)">Ano, zrušit</button>
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => cancelId = null">Ne</button>
-                    }
-                    else
-                    {
-                        <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenEdit(e)">Upravit</button>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => cancelId = e.Id">Zrušit akci</button>
-                    }
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => OpenEdit(e)">Upravit</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" OnClick="() => Cancel(e)">Zrušit akci</MudButton>
                 }
             </div>
-            <p class="mb-1">@e.Start.ToString("dddd d. M. yyyy HH:mm") @(e.Location is null ? "" : "· " + e.Location)</p>
-            <p class="mb-2 text-muted">
+            <MudText>@e.Start.ToString("dddd d. M. yyyy HH:mm") @(e.Location is null ? "" : "· " + e.Location)</MudText>
+            <MudText Color="Color.Secondary" Class="mb-2">
                 Přijde: @e.Attendances.Count(a => a.Status == AttendanceStatus.Yes)@(e.Capacity is { } c ? $" / {c}" : "")
                 · Možná: @e.Attendances.Count(a => a.Status == AttendanceStatus.Maybe)
                 · Nepřijde: @e.Attendances.Count(a => a.Status == AttendanceStatus.No)
-            </p>
-            <ul class="list-unstyled mb-0">
-                @foreach (var m in VisibleMembers)
-                {
-                    var status = e.Attendances.FirstOrDefault(a => a.MemberId == m.Id)?.Status ?? AttendanceStatus.Pending;
-                    <li class="d-flex align-items-center gap-2 mb-1">
-                        <span class="flex-grow-1">@m.FullName</span>
-                        <select class="form-select form-select-sm w-auto" @onchange="ev => SetStatus(e.Id, m.Id, ev.Value)">
-                            @foreach (var s in Enum.GetValues<AttendanceStatus>())
-                            {
-                                <option value="@s" selected="@(s == status)">@s.Cz()</option>
-                            }
-                        </select>
-                    </li>
-                }
-            </ul>
-        </div>
-    </div>
+            </MudText>
+            @foreach (var m in VisibleMembers)
+            {
+                var status = e.Attendances.FirstOrDefault(a => a.MemberId == m.Id)?.Status ?? AttendanceStatus.Pending;
+                var eventId = e.Id;
+                var memberId = m.Id;
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="flex-grow-1">@m.FullName</span>
+                    <div style="min-width:10rem">
+                        <EnumSelect T="AttendanceStatus" Value="status" ValueChanged="s => SetStatus(eventId, memberId, s)" />
+                    </div>
+                </div>
+            }
+        </MudCardContent>
+    </MudCard>
 }
 
 @if (dialogOpen && canManage)
@@ -78,7 +67,6 @@
     private IReadOnlyList<Member> members = Array.Empty<Member>();
     private HuntEvent? editing;
     private bool dialogOpen;
-    private Guid? cancelId;
     private bool canManage;
     private Guid? myId;
 
@@ -134,21 +122,19 @@
         await Reload();
     }
 
-    private async Task Cancel(Guid id)
+    private async Task Cancel(HuntEvent e)
     {
-        cancelId = null;
         if (!canManage) return;
-        await Events.RemoveAsync(id);
+        var ok = await Dialogs.ShowMessageBoxAsync("Zrušit akci?", $"Akce „{e.Title}“ bude zrušena.", yesText: "Ano, zrušit", cancelText: "Ne");
+        if (ok != true) return;
+        await Events.RemoveAsync(e.Id);
         await Reload();
     }
 
-    private async Task SetStatus(Guid eventId, Guid memberId, object? value)
+    private async Task SetStatus(Guid eventId, Guid memberId, AttendanceStatus status)
     {
         if (!canManage && memberId != myId) return;
-        if (Enum.TryParse<AttendanceStatus>(value?.ToString(), out var status))
-        {
-            await Events.SetAttendanceAsync(eventId, memberId, status);
-            await Reload();
-        }
+        await Events.SetAttendanceAsync(eventId, memberId, status);
+        await Reload();
     }
 }

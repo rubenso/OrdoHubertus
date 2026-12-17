@@ -1,4 +1,4 @@
-@page "/pokladna"
+﻿@page "/pokladna"
 @attribute [Authorize(Policy = Policies.Staff)]
 @inject IMemberService Members
 
@@ -36,7 +36,7 @@
         <MudItem xs="12" md="4"><EnumSelect T="LedgerKind" Label="Druh" @bind-Value="e.Kind" /></MudItem>
         <MudItem xs="12" md="4"><EnumSelect T="LedgerCategory" Label="Kategorie" @bind-Value="e.Category" /></MudItem>
         <MudItem xs="12" md="4">
-            <MudNumericField T="decimal" Label="Částka (Kč)" @bind-Value="e.Amount" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            <MudNumericField Culture="OrdoTheme.Czech" T="decimal" Label="Částka (Kč)" @bind-Value="e.Amount" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
         <MudItem xs="12" md="4">
             <MudTextField T="string" Label="Číslo dokladu" @bind-Value="e.DocumentNumber" Variant="Variant.Outlined" Margin="Margin.Dense" />

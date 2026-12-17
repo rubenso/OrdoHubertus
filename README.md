@@ -21,6 +21,15 @@ Aplikace pro hospodáře myslivecké organizace: členové, honitba a mapa, plá
 - **Počasí v honitbě**: karta na přehledu s aktuálním počasím, pětidenní předpovědí, směrem větru, východem a západem slunce a fází měsíce pro střed honitby (GPS z mapy, jinak střed hranice). Zdroj Open-Meteo, bez API klíče, výsledek se drží 30 minut.
 - **Další moduly (jen web)**: Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky hostů, Krmení a solení, Stavy zvěře, Uhynulá zvěř, Škody zvěří. Schéma databáze a zapojení do architektury viz [docs/databaze.md](docs/databaze.md).
 
+## Uživatelské rozhraní (MudBlazor)
+
+Stránky, tabulky, dialogy a formuláře používají [MudBlazor](https://github.com/MudBlazor/MudBlazor); menu (`NavMenu`/`NavGroup`) zůstává vlastní. Konvence:
+
+- Služby a motiv se registrují přes `AddOrdoUi()`, poskytovatele (`MudThemeProvider`, `MudDialogProvider`, `MudSnackbarProvider`) obsahuje `MainLayout`.
+- Dialogy staví na komponentě `Modal` (vložený `MudDialog`, zavírá se i při odstranění ze stromu).
+- Číselná pole (`MudNumericField`) vždy s `Culture="OrdoTheme.Czech"` – desetinná čárka.
+- Opakující se pole: `DateField`, `DateTimeField`, `EnumSelect`, `MemberSelect`, `PartyTypeSelect`; karty `StatCard`, `QuickCard`.
+
 ## Spuštění webu lokálně
 
 ```

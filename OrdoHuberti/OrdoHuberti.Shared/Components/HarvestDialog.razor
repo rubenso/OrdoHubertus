@@ -1,66 +1,33 @@
-@inject IHarvestService Harvest
+﻿@inject IHarvestService Harvest
 
-<Modal Title="@(isNew ? "Zapsat úlovek" : "Upravit úlovek")" OnClose="OnClose">
+<Modal Title="@(isNew ? "Zapsat úlovek" : "Upravit úlovek")" OnClose="OnClose" Large="true">
     <EditForm Model="model" OnValidSubmit="Save">
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Datum</label>
-                <InputDate class="form-control" @bind-Value="model.Date" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Váha (kg)</label>
-                <InputNumber class="form-control" @bind-Value="model.WeightKg" min="0" step="0.1" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Druh zvěře</label>
-                <InputSelect class="form-select" @bind-Value="model.Species">
-                    @foreach (var s in Enum.GetValues<Species>())
-                    {
-                        <option value="@s">@s.Cz()</option>
-                    }
-                </InputSelect>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Pohlaví</label>
-                <InputSelect class="form-select" @bind-Value="model.Sex">
-                    @foreach (var s in Enum.GetValues<Sex>())
-                    {
-                        <option value="@s">@s.Cz()</option>
-                    }
-                </InputSelect>
-            </div>
+        <MudGrid Spacing="2" Class="mt-1">
+            <MudItem xs="12" md="6"><DateField Label="Datum" @bind-Value="model.Date" /></MudItem>
+            <MudItem xs="12" md="6">
+                <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Váha (kg)" @bind-Value="model.WeightKg" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="12" md="6"><EnumSelect T="Species" Label="Druh zvěře" @bind-Value="model.Species" /></MudItem>
+            <MudItem xs="12" md="6"><EnumSelect T="Sex" Label="Pohlaví" @bind-Value="model.Sex" /></MudItem>
             @if (CanManage)
             {
-                <div class="col-12">
-                    <label class="form-label">Lovec</label>
-                    <InputSelect class="form-select" @bind-Value="model.MemberId">
-                        <option value="">– neuvedeno –</option>
-                        @foreach (var m in Members)
-                        {
-                            <option value="@m.Id">@m.FullName</option>
-                        }
-                    </InputSelect>
-                </div>
+                <MudItem xs="12"><MemberSelect Label="Lovec" Members="Members" @bind-Value="model.MemberId" /></MudItem>
             }
-            <div class="col-12">
-                <label class="form-label">Místo</label>
-                <InputText class="form-control" @bind-Value="model.Place" placeholder="např. Černý les, posed č. 4" />
-            </div>
-            <div class="col-12">
-                <LocationPicker @bind-Latitude="model.Latitude" @bind-Longitude="model.Longitude" />
-            </div>
-            <div class="col-12">
-                <label class="form-label">Poznámka</label>
-                <InputTextArea class="form-control" rows="2" @bind-Value="model.Note" />
-            </div>
-        </div>
+            <MudItem xs="12">
+                <MudTextField T="string" Label="Místo" Placeholder="např. Černý les, posed č. 4" @bind-Value="model.Place" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12"><LocationPicker @bind-Latitude="model.Latitude" @bind-Longitude="model.Longitude" /></MudItem>
+            <MudItem xs="12">
+                <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="model.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
         @if (error is not null)
         {
-            <div class="alert alert-danger mt-3 mb-0" role="alert">@error</div>
+            <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
         }
         <div class="d-flex justify-content-end gap-2 mt-3">
-            <button type="button" class="btn btn-outline-secondary" @onclick="OnClose">Zrušit</button>
-            <button type="submit" class="btn btn-primary" disabled="@saving">Uložit</button>
+            <MudButton OnClick="@(() => OnClose.InvokeAsync())">Zrušit</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="saving">Uložit</MudButton>
         </div>
     </EditForm>
 </Modal>
