@@ -82,6 +82,7 @@ builder.Services.AddSingleton<TenantDirectory>();
 builder.Services.AddSingleton<IHonitbaDirectory>(sp => sp.GetRequiredService<TenantDirectory>());
 builder.Services.AddScoped<ITenantContext, PrincipalTenantContext>();
 builder.Services.AddScoped<IAccountAdmin, AccountAdmin>();
+builder.Services.AddSingleton<IWelcomeMailer, WelcomeMailer>();
 builder.Services.AddScoped<ListTransferNotifier>();
 builder.Services.AddScoped<GroundProfileService>();
 builder.Services.AddScoped<GroundMapService>();

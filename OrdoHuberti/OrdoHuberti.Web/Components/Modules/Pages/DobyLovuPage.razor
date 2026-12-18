@@ -8,11 +8,11 @@
 
 <CrudPage @ref="crud" T="GameSeason" Title="@($"Doby lovu - {selected}")" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); změny se projeví po stisku „Přenést do honitby“. Jen zařazená zvěř se nabízí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
-          Create="() => new GameSeason { Category = selected }" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
+          Create="() => new GameSeason { Category = selected }" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Hospodar" DeletePolicy="@Policies.Hospodar">
     <Summary>
         @if (!canTransfer)
         {
-            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Zvažování zvěře do seznamů Normovaná a Nenormovaná může provádět jen hospodář.</MudAlert>
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Hospodaření (Doby lovu, Normovaná, Nenormovaná, Číselníky) může upravovat jen hospodář, předseda je má jen ke čtení.</MudAlert>
         }
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap me-auto" aria-label="Kategorie zvěře">
@@ -109,7 +109,7 @@
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    // Předseda vidí vše jako hospodář, ale do seznamů Normovaná a Nenormovaná vkládat nesmí.
+    // Předseda vidí vše jako hospodář, ale Hospodaření je pro něj jen ke čtení.
     private bool canTransfer;
 
     protected override async Task OnInitializedAsync()

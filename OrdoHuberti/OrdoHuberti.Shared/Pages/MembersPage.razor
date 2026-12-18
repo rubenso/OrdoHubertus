@@ -5,6 +5,7 @@
 @inject IAuthService Auth
 @inject NavigationManager Nav
 @inject IDialogService Dialogs
+@inject ISnackbar Snackbar
 
 <PageTitle>Členové</PageTitle>
 
@@ -303,13 +304,37 @@
     private async Task SaveAccount()
     {
         if (accountFor is null || accountAdmin is null || !canManage) return;
-        error = await accountAdmin.SetAccountAsync(accountFor.Id, accountEmail.Trim(), accountPassword);
+        var member = accountFor;
+        var isNewAccount = !accounts.ContainsKey(member.Id);
+        var login = accountEmail.Trim();
+        var password = accountPassword;
+        error = await accountAdmin.SetAccountAsync(member.Id, login, password);
         if (error is null)
         {
             accountFor = null;
             accountPassword = "";
             await Reload();
+            if (isNewAccount) await OfferWelcomeMailAsync(member, login, password);
         }
+    }
+
+    // Po vytvoření účtu nabídne odeslání přístupových údajů členovi, má-li vyplněný e-mail.
+    private async Task OfferWelcomeMailAsync(Member member, string login, string password)
+    {
+        var mailer = Services.GetService<IWelcomeMailer>();
+        if (mailer is null || string.IsNullOrWhiteSpace(member.Email)) return;
+        if (!mailer.IsConfigured)
+        {
+            Snackbar.Add("Účet je vytvořený. E-maily nelze odeslat, server nemá nastavený SMTP.", Severity.Info);
+            return;
+        }
+        var ok = await Dialogs.ShowMessageBoxAsync("Odeslat přístup e-mailem?",
+            $"Účet byl vytvořen. Poslat členovi {member.FullName} na adresu {member.Email} odkaz na aplikaci, přihlašovací e-mail a heslo?",
+            yesText: "Ano, odeslat", cancelText: "Ne");
+        if (ok != true) return;
+        var err = await mailer.SendAsync(member.Email.Trim(), member.FullName, login, password, Nav.BaseUri);
+        if (err is null) Snackbar.Add($"E-mail byl odeslán na {member.Email}.", Severity.Success);
+        else Snackbar.Add(err, Severity.Error);
     }
 
     private static string Format(DateOnly? d) => d?.ToString("d. M. yyyy") ?? "–";

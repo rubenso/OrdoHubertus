@@ -5,7 +5,7 @@
 
 <CrudPage T="LookupLabel" Title="Číselníky" Description="Názvy položek rozbalovacích seznamů v aplikaci. Lze měnit pouze názvy; kódy a počet položek jsou pevné."
           AddText="Přidat" EditText="Upravit název" EmptyText="Zatím nejsou žádné položky."
-          Create="() => new LookupLabel()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage"
+          Create="() => new LookupLabel()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Hospodar"
           AllowAdd="false" AllowDelete="false">
     <Header>
         <SortTh T="LookupLabel" By="l => KindName(l.Kind)">Číselník</SortTh>

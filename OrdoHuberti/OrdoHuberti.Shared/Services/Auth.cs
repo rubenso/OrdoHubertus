@@ -46,6 +46,16 @@ public interface IAccountAdmin
     Task<string?> SetAccountAsync(Guid memberId, string email, string password);
 }
 
+/// <summary>Odeslání přístupových údajů novému uživateli e-mailem (jen webový server).</summary>
+public interface IWelcomeMailer
+{
+    /// <summary>false, pokud server nemá nastavený SMTP (sekce Email v konfiguraci).</summary>
+    bool IsConfigured { get; }
+
+    /// <summary>Pošle členovi odkaz na aplikaci, přihlašovací e-mail a heslo. Vrací chybu, nebo null.</summary>
+    Task<string?> SendAsync(string toEmail, string fullName, string loginEmail, string password, string appUrl);
+}
+
 public record BackupInfo(string Name, DateTime CreatedUtc, long SizeBytes);
 
 /// <summary>Zálohy databází na serveru.</summary>
