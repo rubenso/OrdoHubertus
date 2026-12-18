@@ -14,7 +14,7 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 
 ## Stávající tabulky
 
-`Tenants`, `Grounds` (honitba: název, kód SVS `Code`, kód ÚHÚL `UhulCode`, výměra, kraj, okres, ORP `Municipality`, poznámka, držitel, uživatel, výchozí poloha mapy `MapLatitude`/`MapLongitude`/`MapZoom`, hranice), `Members`, `Events` + `EventAttendances`, `PlanItems` (odlovový plán), `Records` (úlovky), `Points` (body zájmu).
+`Tenants`, `Grounds` (honitba: název, typ `Type` Volná/Obora, kód SVS `Code`, kód ÚHÚL `UhulCode`, výměra, kraj, okres, ORP `Municipality`, poznámka, držitel, uživatel, výchozí poloha mapy `MapLatitude`/`MapLongitude`/`MapZoom`, hranice), `Members`, `Events` + `EventAttendances`, `PlanItems` (odlovový plán), `Records` (úlovky), `Points` (body zájmu).
 
 ## Nové moduly (webová aplikace)
 
