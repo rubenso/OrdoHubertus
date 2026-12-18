@@ -103,8 +103,8 @@ internal static class GameSeasonCatalog
         return [.. rows];
     }
 
-    /// <summary>Řádky seznamu zvěře. U ukázkového spolku jsou některé druhy rovnou zařazeny do Normovaná / Nenormovaná.</summary>
-    public static IEnumerable<GameSeason> Create(Guid tenantId, bool demoSelection = false) =>
+    /// <summary>Řádky seznamu zvěře. Pro ilustraci je část druhů rovnou zařazena do Normovaná / Nenormovaná (hospodář to může změnit).</summary>
+    public static IEnumerable<GameSeason> Create(Guid tenantId) =>
         Rows.Select(r =>
         {
             var s = new GameSeason
@@ -119,15 +119,32 @@ internal static class GameSeasonCatalog
                     ToMonth = r.Season.ToMonth,
                     ToDay = r.Season.ToDay,
                     Note = r.Season.Note,
-                    IsNormovana = demoSelection && DemoNormovana.Contains(r.Species),
-                    IsNenormovana = demoSelection && DemoNenormovana.Contains(r.Species),
+                    IsNormovana = IsIllustrativeNormovana(r.Species),
+                    IsNenormovana = IsIllustrativeNenormovana(r.Category, r.Species),
                 };
                 if (s.IsNormovana || s.IsNenormovana) s.CopySeasonToHunt();
                 return s;
             });
 
-    private static readonly HashSet<string> DemoNormovana = ["Srnec obecný", "Jelen evropský", "Prase divoké"];
-    private static readonly HashSet<string> DemoNenormovana = ["Liška obecná", "Zajíc polní", "Bažant obecný"];
+    private static readonly HashSet<string> IllustrativeNormovana = ["Prase divoké", "Srnec obecný", "Daněk skvrnitý"];
+
+    private static bool IsIllustrativeNormovana(string species) => IllustrativeNormovana.Contains(species);
+
+    // Nenormovaná: liška a veškerá zvěř myslivosti škodící.
+    private static bool IsIllustrativeNenormovana(string category, string species) => category == Skodici || species == "Liška obecná";
+
+    /// <summary>Zařadí ilustrační zvěř do Normovaná / Nenormovaná spolku, který zatím nemá zařazenu žádnou. Další změny hospodáře se nepřepisují, dokud nějaká zvěř zařazena zůstane.</summary>
+    public static void ApplyIllustrativeSelection(IEnumerable<GameSeason> seasons)
+    {
+        var list = seasons.ToList();
+        if (list.Any(s => s.IsNormovana || s.IsNenormovana)) return;
+        foreach (var s in list)
+        {
+            s.IsNormovana = IsIllustrativeNormovana(s.SpeciesName);
+            s.IsNenormovana = IsIllustrativeNenormovana(s.Category, s.SpeciesName);
+            if (s.IsNormovana || s.IsNenormovana) s.CopySeasonToHunt();
+        }
+    }
 
     /// <summary>Id řádku výchozího seznamu; odvozené z druhu a kategorie, aby opakovaný zápis nevytvořil duplicity.</summary>
     public static Guid IdFor(Guid tenantId, string species, string ageSex)

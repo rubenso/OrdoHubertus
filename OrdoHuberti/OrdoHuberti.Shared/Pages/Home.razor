@@ -146,7 +146,8 @@
         ? "Co smíš dnes lovit v naší honitbě"
         : $"Co smíš lovit dne {huntDate:d. M. yyyy} v naší honitbě";
 
-    private IReadOnlyList<(string Species, string Categories)> inSeason => lookup.AllRows
+    // Pokud hospodář zvěř do Normovaná/Nenormovaná zatím nezzařadil, přehled ukáže všechnu zvěř z katalogu.
+    private IReadOnlyList<(string Species, string Categories)> inSeason => (lookup.Selectable.Count > 0 ? lookup.Selectable : lookup.AllRows)
         .Where(g => g.IsInSeason(DateOnly.FromDateTime(huntDate), groundType))
         .GroupBy(g => g.SpeciesName)
         .Select(g => (g.Key, string.Join(", ", g.Select(x => x.CategoryText)

@@ -16,8 +16,8 @@ from PIL import Image, ImageDraw
 HONITBY = [
     # kód ÚHÚL, název, bod uvnitř honitby (lat, lon)
     ("3110110052", "Třebějice, Závsí, Lžín, Dírná", 49.2445, 14.8198),
-    ("3110110062", "Komárov", 49.2501, 14.5940),
-    ("3110110049", "Zaluží - Vlastiboř", 49.2897, 14.6224),
+    ("3110110062", "Komárov", 49.2540, 14.5936),
+    ("3110110049", "Zaluží - Vlastiboř", 49.2636, 14.6339),
 ]
 NLI = "https://geoportal.nli.gov.cz/wms_mysl/service.svc/get"
 CUZK_KN = "https://services.cuzk.cz/wms/wms.asp"

@@ -62,16 +62,18 @@ public static class DatabaseSeeder
 
         FillGroundProfile(db, DefaultHonitbaName, new GroundSeed("Třebějice, Závsí, Lžín, Dírná", "3110110052", "CZ 31D06330", 1301m, 49.2445, 14.8198, 13));
         FillGroundProfile(db, SecondHonitbaName, new GroundSeed("Komárov", "3110110062", "CZ 31D06396", 604m, 49.2540, 14.5936, 14));
-        FillGroundProfile(db, ThirdHonitbaName, new GroundSeed("Zaluží - Vlastiboř", "3110110049", "CZ 31D06329", 1393m, 49.2897, 14.6224, 13));
+        FillGroundProfile(db, ThirdHonitbaName, new GroundSeed("Zaluží - Vlastiboř", "3110110049", "CZ 31D06329", 1393m, 49.2636, 14.6339, 13));
+
 
         CorrectKomarovView(db);
+        CorrectVlastiborView(db);
         CutTrebejiceEnclosure(db);
         db.SaveChanges();
 
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
         foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
         {
-            SeedGameSeasons(db, tenantId, options.SeedDemoData);
+            SeedGameSeasons(db, tenantId);
             SeedLookupLabels(db, tenantId);
         }
         db.SaveChanges();
@@ -131,6 +133,18 @@ public static class DatabaseSeeder
         ground.MapLatitude ??= seed.Lat;
         ground.MapLongitude ??= seed.Lon;
         ground.MapZoom ??= seed.Zoom;
+    }
+
+    // První střed Vlastiboře ležel v honitbě Hlavatce; přepíše se středem správné honitby, ručně změněné nastavení zůstává.
+    private static void CorrectVlastiborView(AppDbContext db)
+    {
+        var tenantId = db.Tenants.Where(t => t.Name == ThirdHonitbaName).Select(t => t.Id).FirstOrDefault();
+        if (tenantId == Guid.Empty) return;
+        var ground = db.Grounds.Where(g => g.TenantId == tenantId).OrderBy(g => g.Name).FirstOrDefault();
+        if (ground is null || ground.MapLatitude != 49.2897 || ground.MapLongitude != 14.6224) return;
+        ground.MapLatitude = 49.2636;
+        ground.MapLongitude = 14.6339;
+        ground.MapZoom = 13;
     }
 
     // Původní přibližný střed mapy Komárova (z řezání screenshotu) se přepíše středem a přiblížením celé honitby; ručně změněné nastavení zůstává.
@@ -201,11 +215,15 @@ public static class DatabaseSeeder
         if (options.SeedDemoData) SeedDemo(db, tenant.Id);
     }
 
-    private static void SeedGameSeasons(AppDbContext db, Guid tenantId, bool demoSelection)
+    private static void SeedGameSeasons(AppDbContext db, Guid tenantId)
     {
         // Smazané doby lovu se nepočítají jako chybějící, aby se seed neobnovoval.
-        if (db.GameSeasons.IgnoreQueryFilters().Any(s => s.TenantId == tenantId)) return;
-        db.GameSeasons.AddRange(GameSeasonCatalog.Create(tenantId, demoSelection));
+        if (db.GameSeasons.IgnoreQueryFilters().Any(s => s.TenantId == tenantId))
+        {
+            GameSeasonCatalog.ApplyIllustrativeSelection(db.GameSeasons.Where(s => s.TenantId == tenantId));
+            return;
+        }
+        db.GameSeasons.AddRange(GameSeasonCatalog.Create(tenantId));
     }
 
     /// <summary>Doplní výchozí názvy číselníků, které spolek ještě nemá (existující přepsané názvy se nemění).</summary>

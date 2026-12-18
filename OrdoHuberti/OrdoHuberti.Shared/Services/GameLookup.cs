@@ -22,7 +22,7 @@ public sealed class GameLookup
 
     public static GameLookup Empty { get; } = new(Array.Empty<GameSeason>());
 
-    /// <summary>Všechny platné řádky katalogu zvěře bez ohledu na zařazení do Normovaná/Nenormovaná (přehled lovu, vidí ho každý).</summary>
+    /// <summary>Všechny platné řádky katalogu zvěře bez ohledu na zařazení do Normovaná/Nenormovaná (náhrada pro honitbu, která zatím nic nezařadila).</summary>
     public IReadOnlyList<GameSeason> AllRows => _byId.Values.Where(g => !g.IsDeleted).OrderBy(g => g.SpeciesName, StringComparer.CurrentCultureIgnoreCase).ThenBy(g => g.AgeSexCategory, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>Řádky, ze kterých lze vybírat.</summary>
