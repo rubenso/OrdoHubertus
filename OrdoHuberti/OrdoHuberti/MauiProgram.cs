@@ -40,6 +40,7 @@ namespace OrdoHuberti
             builder.Services.AddSingleton<ISyncService>(sp => sp.GetRequiredService<SyncCoordinator>());
             builder.Services.AddSingleton<IAuthService, MobileAuthService>();
             builder.Services.AddSingleton<IBackupService, MobileBackupService>();
+            builder.Services.AddScoped<OrdoHuberti.Shared.Services.ListTransferNotifier>();
 
             builder.Services.AddMauiBlazorWebView();
 

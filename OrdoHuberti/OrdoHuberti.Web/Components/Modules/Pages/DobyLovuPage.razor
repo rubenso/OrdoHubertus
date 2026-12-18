@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Policies.Manage)]
 @inject ICrudService<GameSeason> Seasons
 @inject ISnackbar Snackbar
+@inject ListTransferNotifier Transfer
 
 <PageTitle>Doby lovu</PageTitle>
 
@@ -137,7 +138,9 @@
     private void SetPending(GameSeason s, bool normovana, bool value)
     {
         var st = State(s);
-        if (normovana) st.N = value; else st.NN = value;
+        // Zvěř nemůže být současně v seznamu Normovaná i Nenormovaná: zaškrtnutí jednoho druhé odškrtne.
+        if (normovana) { st.N = value; if (value) st.NN = false; }
+        else { st.NN = value; if (value) st.N = false; }
         var key = (s.Category, s.SpeciesName);
         // Shoduje-li se stav s uloženým, změna se neeviduje.
         var saved = visible.Where(r => r.SpeciesName == s.SpeciesName).Select(r => (r.IsNormovana, r.IsNenormovana)).Distinct().ToList();
@@ -161,19 +164,24 @@
         try
         {
             var all = (await Seasons.GetAllAsync()).ToList();
+            int addedNormovana = 0, addedNenormovana = 0;
             foreach (var ((category, species), st) in pending.ToList())
             {
                 foreach (var r in all.Where(r => r.Category == category && r.SpeciesName == species))
                 {
                     var wasListed = r.IsNormovana || r.IsNenormovana;
+                    var wasN = r.IsNormovana;
+                    var wasNN = r.IsNenormovana;
                     r.IsNormovana = st.N;
-                    r.IsNenormovana = st.NN;
+                    r.IsNenormovana = st.NN && !st.N;
                     // Zvěř bez doby lovu nemůže být normovaná; zařadí se do nenormované.
                     if (!HasSeason(r) && r.IsNormovana)
                     {
                         r.IsNormovana = false;
                         r.IsNenormovana = true;
                     }
+                    if (r.IsNormovana && !wasN) addedNormovana++;
+                    if (r.IsNenormovana && !wasNN) addedNenormovana++;
                     // Doba lovu se do seznamu přenese při zařazení; při vyřazení z obou seznamů se smaže.
                     var isListed = r.IsNormovana || r.IsNenormovana;
                     if (isListed && !wasListed) r.CopySeasonToHunt();
@@ -183,6 +191,7 @@
             }
             pending.Clear();
             Snackbar.Add("Zvěř byla přenesena do honitby.", Severity.Success);
+            Transfer.Notify(addedNormovana, addedNenormovana);
         }
         finally
         {

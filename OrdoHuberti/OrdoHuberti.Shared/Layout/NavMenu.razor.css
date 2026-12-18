@@ -67,6 +67,27 @@
     padding-bottom: 1rem;
 }
 
+/* Počet přenesených záznamů u položky menu; krátce zabliká. */
+.nav-badge {
+    min-width: 1.3rem;
+    margin-left: auto;
+    margin-right: 0.4rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: #f5c542;
+    color: #1d2b1f;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.3rem;
+    text-align: center;
+    animation: nav-badge-blink 0.6s ease-in-out 6;
+}
+
+@keyframes nav-badge-blink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(1.25); }
+}
+
 .navbar-toggler:checked ~ .nav-scrollable {
     display: block;
 }

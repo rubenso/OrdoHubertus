@@ -1,3 +1,4 @@
+@implements IDisposable
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">OrdoHuberti</a>
@@ -89,9 +90,9 @@
                     <NavGroup Title="Zákon o myslivosti" Icon="📜" Paths="@(["administrace/doby-lovu"])">
                         <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Doby lovu</NavLink>
                     </NavGroup>
-                    <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])">
-                        <NavLink class="nav-link" href="administrace/zver-normovana" Match="NavLinkMatch.All">Normovaná</NavLink>
-                        <NavLink class="nav-link" href="administrace/zver-nenormovana" Match="NavLinkMatch.All">Nenormovaná</NavLink>
+                    <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
+                        <NavLink class="nav-link" href="administrace/zver-normovana" Match="NavLinkMatch.All">Normovaná @if (Transfer.Normovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Normovana</span>}</NavLink>
+                        <NavLink class="nav-link" href="administrace/zver-nenormovana" Match="NavLinkMatch.All">Nenormovaná @if (Transfer.Nenormovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Nenormovana</span>}</NavLink>
                     </NavGroup>
                     <NavLink class="nav-link" href="administrace/ciselniky" Match="NavLinkMatch.All">Číselníky</NavLink>
                 </NavGroup>
@@ -102,4 +103,11 @@
 
 @code {
     [Inject] private IAuthService Auth { get; set; } = default!;
+    [Inject] private ListTransferNotifier Transfer { get; set; } = default!;
+
+    protected override void OnInitialized() => Transfer.Changed += OnTransfer;
+
+    private void OnTransfer() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Transfer.Changed -= OnTransfer;
 }

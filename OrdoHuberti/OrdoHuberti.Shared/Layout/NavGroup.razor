@@ -5,6 +5,10 @@
     <button type="button" class="nav-group-toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@panelId" @onclick="Toggle">
         <span class="nav-ico" aria-hidden="true">@Icon</span>
         <span class="nav-group-title">@Title</span>
+        @if (Badge > 0)
+        {
+            <span class="nav-group-badge" @key="BadgeKey" title="Přeneseno záznamů">@Badge</span>
+        }
         <span class="nav-chevron @(open ? "open" : "")" aria-hidden="true">▾</span>
     </button>
     @if (open)
@@ -24,6 +28,10 @@
     /// <summary>Začátky cest, které do skupiny patří; skupina se při návštěvě takové stránky rozbalí.</summary>
     [Parameter] public string[] Paths { get; set; } = Array.Empty<string>();
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Počet u názvu skupiny (např. přenesené záznamy); 0 = nezobrazuje se.</summary>
+    [Parameter] public int Badge { get; set; }
+    /// <summary>Změna klíče znovu spustí animaci zablikání.</summary>
+    [Parameter] public int BadgeKey { get; set; }
 
     protected override void OnInitialized()
     {
