@@ -14,7 +14,7 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 
 ## Honitby (Tenants)
 
-Jeden řádek `Tenants` je jedna honitba (Třbějice, Komárov) a má vlastní data. Aktivní honitbu na webu určuje claim `TenantId` přihlášeného uživatele. Hospodář, předseda a administrátor ji mohou přepnout (cookie `oh_honitba`); v cizí honitbě se jim založí vlastní `Member` se stejným e-mailem. Výchozí honitba je nejdříve založený tenant. Mobilní klient přepínač nemá a zůstává v domovské honitbě.
+Jeden řádek `Tenants` je jedna honitba (Třebějice, Komárov) a má vlastní data. Aktivní honitbu na webu určuje claim `TenantId` přihlášeného uživatele. Hospodář, předseda a administrátor ji mohou přepnout (cookie `oh_honitba`); v cizí honitbě se jim založí vlastní `Member` se stejným e-mailem. Výchozí honitba je nejdříve založený tenant. Mobilní klient přepínač nemá a zůstává v domovské honitbě.
 
 ## Stávající tabulky
 
