@@ -158,6 +158,21 @@ public class GameSeason : TenantEntity
     public int? ToDay { get; set; }
     public int? ToMonth { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>Poznámka říká, že se v oboře loví celoročně (platí pro honitbu typu Obora).</summary>
+    public bool IsYearRoundInEnclosure => Note?.Contains("v oboře celoročně", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Je zvěř k danému dni v době lovu? V oboře platí „v oboře celoročně“ z poznámky; doba lovu může přecházet přes konec roku.</summary>
+    public bool IsInSeason(DateOnly date, GroundType ground)
+    {
+        if (ground == GroundType.Enclosure && IsYearRoundInEnclosure) return true;
+        if (FromDay is not { } fd || FromMonth is not { } fm || ToDay is not { } td || ToMonth is not { } tm) return false;
+        var today = date.Month * 100 + date.Day;
+        var from = fm * 100 + fd;
+        var to = tm * 100 + td;
+        return from <= to ? today >= from && today <= to : today >= from || today <= to;
+    }
+
     /// <summary>Zvěř obhospodařovaná lovem: zařazení do seznamu Normovaná (zaškrtává se u řádku v Doby lovu).</summary>
     public bool IsNormovana { get; set; }
     /// <summary>Zvěř obhospodařovaná lovem: zařazení do seznamu Nenormovaná.</summary>

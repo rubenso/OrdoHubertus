@@ -20,6 +20,7 @@
     <MudPaper Elevation="1" Class="pa-3 mb-3">
         <MudText Typo="Typo.h6" Class="mb-1">@ground.Name</MudText>
         <dl class="ground-info">
+            @Info("Typ", ground.Type.Cz())
             @Info("Kód ÚHÚL", ground.UhulCode)
             @Info("Kód SVS", ground.Code)
             @Info("Výměra", ground.AreaHa > 0 ? $"{ground.AreaHa:N0} ha" : null)

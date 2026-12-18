@@ -56,7 +56,7 @@ public static class DatabaseSeeder
         EnsureHonitba(db, SecondHonitbaName);
         db.SaveChanges();
 
-        FillGroundProfile(db, DefaultHonitbaName, new GroundSeed("Obora Rokle", "3110606112", "CZ 31D07331", 6m, 49.2445, 14.8198, 14));
+        FillGroundProfile(db, DefaultHonitbaName, new GroundSeed("Třebějice, Závsí, Lžín, Dírná", "3110110052", "CZ 31D06330", 1301m, 49.2445, 14.8198, 13));
         FillGroundProfile(db, SecondHonitbaName, new GroundSeed("Komárov", "3110110062", "CZ 31D06396", 604m, 49.2501, 14.5940, 13));
         db.SaveChanges();
 
@@ -89,15 +89,18 @@ public static class DatabaseSeeder
         var tenantId = db.Tenants.Where(t => t.Name == tenantName).Select(t => t.Id).FirstOrDefault();
         if (tenantId == Guid.Empty) return;
         var ground = db.Grounds.Where(g => g.TenantId == tenantId).OrderBy(g => g.Name).FirstOrDefault();
-        if (ground is null || !string.IsNullOrWhiteSpace(ground.UhulCode)) return;
+        // První verze omylem použila údaje obory Rokle; ty se přepíšou správnými.
+        var wrongSeed = ground?.UhulCode == "3110606112";
+        if (ground is null || (!string.IsNullOrWhiteSpace(ground.UhulCode) && !wrongSeed)) return;
 
-        if (ground.Name is "Honitba" or "Honitba Ukázková" || ground.Name == "Honitba " + tenantName) ground.Name = seed.Name;
+        if (wrongSeed || ground.Name is "Honitba" or "Honitba Ukázková" || ground.Name == "Honitba " + tenantName) ground.Name = seed.Name;
         ground.UhulCode = seed.UhulCode;
         ground.Code = seed.SvsCode;
         ground.AreaHa = seed.AreaHa;
         ground.Region = "Jihočeský kraj";
         ground.District = "Tábor";
         ground.Municipality = "Soběslav";
+        if (wrongSeed) { ground.MapLatitude = seed.Lat; ground.MapLongitude = seed.Lon; ground.MapZoom = seed.Zoom; }
         ground.MapLatitude ??= seed.Lat;
         ground.MapLongitude ??= seed.Lon;
         ground.MapZoom ??= seed.Zoom;

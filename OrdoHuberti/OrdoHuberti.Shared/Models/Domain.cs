@@ -23,9 +23,18 @@ public class Tenant
 
 public enum GroundPartyType { Individual = 1, Organization = 2 }
 
+/// <summary>Typ honitby: volná honitba, nebo obora. V oboře platí doba lovu uvedená v poznámce (např. „v oboře celoročně“).</summary>
+public enum GroundType { Free = 1, Enclosure = 2 }
+
+public static class GroundTypeLabels
+{
+    public static string Cz(this GroundType t) => t == GroundType.Enclosure ? "Obora" : "Volná";
+}
+
 public class HuntingGround : TenantEntity
 {
     public string Name { get; set; } = "";
+    public GroundType Type { get; set; } = GroundType.Free;
     public string? Code { get; set; }
     /// <summary>Kód honitby v evidenci ÚHÚL.</summary>
     public string? UhulCode { get; set; }

@@ -728,6 +728,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("UhulCode")
                         .HasColumnType("TEXT");
 

@@ -3,6 +3,7 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Authorization
 @using OrdoHuberti.Web.Services
+@using OrdoHuberti.Shared.Models
 @using OrdoHuberti.Shared.Components
 @using OrdoHuberti.Shared.Services
 @inject GroundProfileService Profiles
@@ -30,6 +31,12 @@
             <MudText Typo="Typo.h6" Class="mb-2">Základní údaje</MudText>
             <MudGrid Spacing="2">
                 <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Name" Label="Název *" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect T="GroundType" @bind-Value="profile.Type" Label="Typ honitby" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem T="GroundType" Value="GroundType.Free">@GroundType.Free.Cz()</MudSelectItem>
+                        <MudSelectItem T="GroundType" Value="GroundType.Enclosure">@GroundType.Enclosure.Cz()</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
                 <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Code" Label="Kód SVS (evidenční číslo)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                 <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.UhulCode" Label="Kód ÚHÚL" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                 <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Region" Label="Kraj" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>

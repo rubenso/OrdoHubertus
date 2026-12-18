@@ -12,6 +12,7 @@ public sealed class GroundProfile
     public Guid Id { get; set; }
     [Required(ErrorMessage = "Vyplňte název honitby."), StringLength(200)]
     public string Name { get; set; } = "";
+    [EnumDataType(typeof(GroundType), ErrorMessage = "Vyberte platný typ honitby.")] public GroundType Type { get; set; } = GroundType.Free;
     [StringLength(100)] public string? Code { get; set; }
     [StringLength(100)] public string? UhulCode { get; set; }
     [StringLength(200)] public string? Region { get; set; }
@@ -61,7 +62,7 @@ public sealed class GroundProfileService
         if (ground is null) return null;
         return new GroundProfile
         {
-            Id = ground.Id, Name = ground.Name, Code = ground.Code, AreaHa = ground.AreaHa, Municipality = ground.Municipality,
+            Id = ground.Id, Name = ground.Name, Type = ground.Type, Code = ground.Code, AreaHa = ground.AreaHa, Municipality = ground.Municipality,
             UhulCode = ground.UhulCode, Region = ground.Region, District = ground.District, Note = ground.Note,
             HolderType = ground.HolderType, HolderName = ground.HolderName, HolderAddress = ground.HolderAddress, HolderIco = ground.HolderIco, HolderContact = ground.HolderContact,
             UserType = ground.UserType, UserName = ground.UserName, UserAddress = ground.UserAddress, UserIco = ground.UserIco, UserContact = ground.UserContact
@@ -76,6 +77,7 @@ public sealed class GroundProfileService
         var ground = await db.Grounds.SingleOrDefaultAsync(g => g.Id == profile.Id && g.TenantId == _tenant.Current.Id)
             ?? throw new KeyNotFoundException("Honitba nebyla nalezena.");
         ground.Name = profile.Name.Trim();
+        ground.Type = profile.Type;
         ground.Code = profile.Code;
         ground.UhulCode = profile.UhulCode;
         ground.Region = profile.Region;
