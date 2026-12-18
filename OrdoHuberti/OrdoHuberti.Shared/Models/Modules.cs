@@ -159,14 +159,39 @@ public class GameSeason : TenantEntity
     public int? ToMonth { get; set; }
     public string? Note { get; set; }
 
-    /// <summary>Poznámka říká, že se v oboře loví celoročně (platí pro honitbu typu Obora).</summary>
-    public bool IsYearRoundInEnclosure => Note?.Contains("v oboře celoročně", StringComparison.OrdinalIgnoreCase) == true;
+    /// <summary>Doba lovu v seznamu Normovaná / Nenormovaná. Při zařazení se zkopíruje z Doby lovu a hospodář ji tam může upravit.</summary>
+    public int? HuntFromDay { get; set; }
+    public int? HuntFromMonth { get; set; }
+    public int? HuntToDay { get; set; }
+    public int? HuntToMonth { get; set; }
+    public string? HuntNote { get; set; }
 
-    /// <summary>Je zvěř k danému dni v době lovu? V oboře platí „v oboře celoročně“ z poznámky; doba lovu může přecházet přes konec roku.</summary>
+    public bool HasSeason => FromDay is not null && FromMonth is not null && ToDay is not null && ToMonth is not null;
+    public bool HasHuntSeason => HuntFromDay is not null && HuntFromMonth is not null && HuntToDay is not null && HuntToMonth is not null;
+
+    /// <summary>Doba lovu ze seznamu Normovaná / Nenormovaná čitelně.</summary>
+    public string HuntSeasonText => !HasHuntSeason ? "bez údaje" : $"{HuntFromDay}. {HuntFromMonth}. – {HuntToDay}. {HuntToMonth}.";
+
+    /// <summary>Zkopíruje dobu lovu a poznámku z Doby lovu do seznamu Normovaná / Nenormovaná.</summary>
+    public void CopySeasonToHunt()
+    {
+        HuntFromDay = FromDay; HuntFromMonth = FromMonth; HuntToDay = ToDay; HuntToMonth = ToMonth; HuntNote = Note;
+    }
+
+    public void ClearHuntSeason()
+    {
+        HuntFromDay = HuntFromMonth = HuntToDay = HuntToMonth = null;
+        HuntNote = null;
+    }
+
+    /// <summary>Poznámka v seznamu říká, že se v oboře loví celoročně (platí pro honitbu typu Obora).</summary>
+    public bool IsYearRoundInEnclosure => HuntNote?.Contains("v oboře celoročně", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Smí se zvěř k danému dni lovit? Řídí se dobou lovu ze seznamu Normovaná / Nenormovaná; v oboře platí „v oboře celoročně“ z poznámky; doba lovu může přecházet přes konec roku.</summary>
     public bool IsInSeason(DateOnly date, GroundType ground)
     {
         if (ground == GroundType.Enclosure && IsYearRoundInEnclosure) return true;
-        if (FromDay is not { } fd || FromMonth is not { } fm || ToDay is not { } td || ToMonth is not { } tm) return false;
+        if (HuntFromDay is not { } fd || HuntFromMonth is not { } fm || HuntToDay is not { } td || HuntToMonth is not { } tm) return false;
         var today = date.Month * 100 + date.Day;
         var from = fm * 100 + fd;
         var to = tm * 100 + td;

@@ -1,10 +1,12 @@
 @inject ICrudService<GameSeason> Seasons
+@inject ISnackbar Snackbar
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <MudText Typo="Typo.h4" Class="me-auto" HtmlTag="h1">@Title</MudText>
 </div>
 <MudText Color="Color.Secondary" Class="mb-3">
     Zvěř a její kategorie se zařazují zaškrtnutím v Doby lovu. Ve sloupci Alternativní název lze volitelně zadat vlastní název kategorie (např. mládě); ve výběrech v aplikaci má přednost před názvem dle zákona.
+    Doba lovu se při zařazení přenese z Doby lovu; zde ji lze upravit (tužka) a podle ní se řídí přehled „Co smíš dnes lovit“.
 </MudText>
 
 @if (items is null)
@@ -19,7 +21,9 @@ else
             <SortTh T="GameSeason" By="s => s.LawName">Název dle zákona</SortTh>
             <SortTh T="GameSeason" By="s => s.ShortName">Alternativní název</SortTh>
             <SortTh T="GameSeason" By="s => s.AgeSexCategory">Kategorie</SortTh>
-            <SortTh T="GameSeason" By="s => s.SeasonText">Doba lovu</SortTh>
+            <SortTh T="GameSeason" By="s => s.HuntSeasonText">Doba lovu</SortTh>
+            <SortTh T="GameSeason" By="s => s.HuntNote">Poznámka</SortTh>
+            <MudTh></MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Zvěř">@context.SpeciesName</MudTd>
@@ -29,7 +33,33 @@ else
                               Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" aria-label="Alternativní název" />
             </MudTd>
             <MudTd DataLabel="Kategorie">@context.AgeSexCategory</MudTd>
-            <MudTd DataLabel="Doba lovu">@context.SeasonText</MudTd>
+            @if (editing == context)
+            {
+                <MudTd DataLabel="Doba lovu">
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        <MudNumericField Culture="OrdoTheme.Czech" T="int?" @bind-Value="fromDay" Min="1" Max="31" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Style="width:4.5rem" aria-label="Od (den)" />
+                        <MudNumericField Culture="OrdoTheme.Czech" T="int?" @bind-Value="fromMonth" Min="1" Max="12" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Style="width:4.5rem" aria-label="Od (měsíc)" />
+                        <span>–</span>
+                        <MudNumericField Culture="OrdoTheme.Czech" T="int?" @bind-Value="toDay" Min="1" Max="31" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Style="width:4.5rem" aria-label="Do (den)" />
+                        <MudNumericField Culture="OrdoTheme.Czech" T="int?" @bind-Value="toMonth" Min="1" Max="12" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Style="width:4.5rem" aria-label="Do (měsíc)" />
+                    </div>
+                </MudTd>
+                <MudTd DataLabel="Poznámka">
+                    <MudTextField T="string" @bind-Value="note" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="500" aria-label="Poznámka" />
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Check" Color="Color.Primary" Size="Size.Small" OnClick="SaveSeason" aria-label="Uložit dobu lovu" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="CancelEdit" aria-label="Zrušit úpravu" />
+                </MudTd>
+            }
+            else
+            {
+                <MudTd DataLabel="Doba lovu">@context.HuntSeasonText</MudTd>
+                <MudTd DataLabel="Poznámka">@context.HuntNote</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => StartEdit(context)" aria-label="Upravit dobu lovu" />
+                </MudTd>
+            }
         </RowTemplate>
         <NoRecordsContent>
             <MudText Color="Color.Secondary">Zatím tu nic není.</MudText>
@@ -44,6 +74,49 @@ else
     [Parameter, EditorRequired] public bool Normovana { get; set; }
 
     private List<GameSeason>? items;
+    private GameSeason? editing;
+    private int? fromDay, fromMonth, toDay, toMonth;
+    private string? note;
+
+    private void StartEdit(GameSeason s)
+    {
+        editing = s;
+        fromDay = s.HuntFromDay; fromMonth = s.HuntFromMonth; toDay = s.HuntToDay; toMonth = s.HuntToMonth;
+        note = s.HuntNote;
+    }
+
+    private void CancelEdit() => editing = null;
+
+    private async Task SaveSeason()
+    {
+        if (editing is null) return;
+        var parts = new[] { fromDay, fromMonth, toDay, toMonth };
+        if (parts.Any(v => v is null) && !parts.All(v => v is null))
+        {
+            Snackbar.Add("Doba lovu musí mít vyplněný celý začátek i konec, nebo nemá být vyplněna vůbec.", Severity.Warning);
+            return;
+        }
+        if (parts.All(v => v is not null) && !(IsValidDate(fromDay!.Value, fromMonth!.Value) && IsValidDate(toDay!.Value, toMonth!.Value)))
+        {
+            Snackbar.Add("Zadané datum neexistuje.", Severity.Warning);
+            return;
+        }
+        editing.HuntFromDay = fromDay; editing.HuntFromMonth = fromMonth; editing.HuntToDay = toDay; editing.HuntToMonth = toMonth;
+        editing.HuntNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        // Zvěř bez doby lovu nemůže být normovaná.
+        if (editing.IsNormovana && !editing.HasHuntSeason)
+        {
+            editing.IsNormovana = false;
+            editing.IsNenormovana = true;
+        }
+        await Seasons.UpdateAsync(editing);
+        editing = null;
+        await LoadAsync();
+    }
+
+    // Přestupný rok, aby byl únor 29. dnem platným.
+    private static bool IsValidDate(int day, int month) =>
+        month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(2024, month);
 
     private async Task SaveAlternative(GameSeason s, string? value)
     {
@@ -51,7 +124,9 @@ else
         await Seasons.UpdateAsync(s);
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
         items = (await Seasons.GetAllAsync())
             .Where(s => Normovana ? s.IsNormovana : s.IsNenormovana)

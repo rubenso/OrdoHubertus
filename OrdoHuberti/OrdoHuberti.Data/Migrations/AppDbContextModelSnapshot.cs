@@ -414,6 +414,21 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<int?>("FromMonth")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("HuntFromDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("HuntFromMonth")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("HuntNote")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("HuntToDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("HuntToMonth")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 

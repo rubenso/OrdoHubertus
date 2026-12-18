@@ -17,7 +17,7 @@ internal static class GameSeasonCatalog
     private const string Vsechny = "všechny";
 
     private const string ZverDo2 = "zvěř do 2 let věku";
-    private static readonly string[] AgeClasses = ["I. věková třída", "II. věková třída", "III. věková třída"];
+    private const string AgeClasses = "I., II., III. věková třída";
 
     private const string Odchylna = "Odchylná doba lovu dle § 2a (do 31. 3. 2030)";
     private const string OdchylnaObora = Odchylna + "; v oboře celoročně";
@@ -37,10 +37,10 @@ internal static class GameSeasonCatalog
     {
         var rows = new List<Row>();
 
-        // Samec ve třech věkových třídách, samice a zvěř do 2 let věku.
+        // Samec se všemi věkovými třídami na jednom řádku, samice a zvěř do 2 let věku.
         void Hoofed(string species, string male, string female, Season m, Season f, Season young)
         {
-            foreach (var age in AgeClasses) rows.Add(new(Sparkata, species, $"{male}, {age}", m));
+            rows.Add(new(Sparkata, species, $"{male}, {AgeClasses}", m));
             rows.Add(new(Sparkata, species, female, f));
             rows.Add(new(Sparkata, species, ZverDo2, young));
         }
@@ -105,21 +105,26 @@ internal static class GameSeasonCatalog
 
     /// <summary>Řádky seznamu zvěře. U ukázkového spolku jsou některé druhy rovnou zařazeny do Normovaná / Nenormovaná.</summary>
     public static IEnumerable<GameSeason> Create(Guid tenantId, bool demoSelection = false) =>
-        Rows.Select(r => new GameSeason
+        Rows.Select(r =>
         {
-            Id = IdFor(tenantId, r.Species, r.AgeSex),
-            TenantId = tenantId,
-            Category = r.Category,
-            SpeciesName = r.Species,
-            AgeSexCategory = r.AgeSex,
-            FromMonth = r.Season.FromMonth,
-            FromDay = r.Season.FromDay,
-            ToMonth = r.Season.ToMonth,
-            ToDay = r.Season.ToDay,
-            Note = r.Season.Note,
-            IsNormovana = demoSelection && DemoNormovana.Contains(r.Species),
-            IsNenormovana = demoSelection && DemoNenormovana.Contains(r.Species),
-        });
+            var s = new GameSeason
+            {
+                    Id = IdFor(tenantId, r.Species, r.AgeSex),
+                    TenantId = tenantId,
+                    Category = r.Category,
+                    SpeciesName = r.Species,
+                    AgeSexCategory = r.AgeSex,
+                    FromMonth = r.Season.FromMonth,
+                    FromDay = r.Season.FromDay,
+                    ToMonth = r.Season.ToMonth,
+                    ToDay = r.Season.ToDay,
+                    Note = r.Season.Note,
+                    IsNormovana = demoSelection && DemoNormovana.Contains(r.Species),
+                    IsNenormovana = demoSelection && DemoNenormovana.Contains(r.Species),
+                };
+                if (s.IsNormovana || s.IsNenormovana) s.CopySeasonToHunt();
+                return s;
+            });
 
     private static readonly HashSet<string> DemoNormovana = ["Srnec obecný", "Jelen evropský", "Prase divoké"];
     private static readonly HashSet<string> DemoNenormovana = ["Liška obecná", "Zajíc polní", "Bažant obecný"];

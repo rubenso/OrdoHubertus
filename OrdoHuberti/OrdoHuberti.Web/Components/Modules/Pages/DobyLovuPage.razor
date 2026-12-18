@@ -21,8 +21,12 @@
         <SortTh T="GameSeason" By="s => s.AgeSexCategory">Kategorie</SortTh>
         <SortTh T="GameSeason" By="s => s.SeasonText">Doba lovu</SortTh>
         <SortTh T="GameSeason" By="s => s.Note">Poznámka</SortTh>
-        <SortTh T="GameSeason" By="s => s.IsNormovana">Normovaná</SortTh>
-        <SortTh T="GameSeason" By="s => s.IsNenormovana">Nenormovaná</SortTh>
+        <MudTh>
+            <MudCheckBox T="bool" Value="AllNormovana" ValueChanged="v => SetAll(true, v)" Disabled="@(!Eligible.Any())" Dense="true" Color="Color.Primary" Label="Normovaná" aria-label="Vybrat vše – Normovaná" title="Vybrat vše" />
+        </MudTh>
+        <MudTh>
+            <MudCheckBox T="bool" Value="AllNenormovana" ValueChanged="v => SetAll(false, v)" Disabled="@(visible.Count == 0)" Dense="true" Color="Color.Primary" Label="Nenormovaná" aria-label="Vybrat vše – Nenormovaná" title="Vybrat vše" />
+        </MudTh>
     </Header>
     <Row Context="s">
         <MudTd DataLabel="Zvěř">@s.SpeciesName</MudTd>
@@ -85,9 +89,27 @@
         if (crud is not null) await crud.ReloadAsync();
     }
 
+    // Řádky aktuálně zobrazené kategorie; hlavičkové zaškrtávací políčko „vybrat vše“ pracuje s nimi.
+    private List<GameSeason> visible = [];
+
     private IEnumerable<GameSeason> Sort(IEnumerable<GameSeason> all) =>
-        all.Where(s => s.Category == selected)
-           .OrderBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
+        visible = all.Where(s => s.Category == selected)
+           .OrderBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory).ToList();
+
+    // Normovanou lze zvolit jen zvěř, jejíž všechny řádky mají dobu lovu.
+    private IEnumerable<GameSeason> Eligible => visible.GroupBy(s => s.SpeciesName)
+        .Where(g => g.All(HasSeason)).SelectMany(g => g);
+
+    private bool AllNormovana => Eligible.Any() && Eligible.All(s => s.IsNormovana);
+    private bool AllNenormovana => visible.Count > 0 && visible.All(s => s.IsNenormovana);
+
+    private async Task SetAll(bool normovana, bool value)
+    {
+        var rows = normovana ? Eligible : visible;
+        foreach (var species in rows.Select(s => s.SpeciesName).Distinct().ToList())
+            await SetForSpecies(rows.First(s => s.SpeciesName == species), value, normovana, reload: false);
+        if (crud is not null) await crud.ReloadAsync();
+    }
 
     // Zaškrtnutí platí pro celou zvěř: stejné zařazení dostanou všechny její kategorie.
     // Zvěř bez doby lovu nemůže být normovaná; zaškrtnutí ji zařadí do nenormované.
@@ -97,7 +119,7 @@
 
     private Task SetNenormovana(GameSeason s, bool value) => SetForSpecies(s, value, normovana: false);
 
-    private async Task SetForSpecies(GameSeason s, bool value, bool normovana)
+    private async Task SetForSpecies(GameSeason s, bool value, bool normovana, bool reload = true)
     {
         var rows = (await Seasons.GetAllAsync())
             .Where(r => r.Category == s.Category && r.SpeciesName == s.SpeciesName)
@@ -105,15 +127,20 @@
         if (rows.Count == 0) rows.Add(s);
         foreach (var r in rows)
         {
+            var wasListed = r.IsNormovana || r.IsNenormovana;
             if (normovana) r.IsNormovana = value; else r.IsNenormovana = value;
             if (!HasSeason(r) && r.IsNormovana)
             {
                 r.IsNormovana = false;
                 r.IsNenormovana = true;
             }
+            // Doba lovu se do seznamu přenese při zařazení; při vyřazení z obou seznamů se smaže.
+            var isListed = r.IsNormovana || r.IsNenormovana;
+            if (isListed && !wasListed) r.CopySeasonToHunt();
+            else if (!isListed) r.ClearHuntSeason();
             await Seasons.UpdateAsync(r);
         }
-        if (crud is not null) await crud.ReloadAsync();
+        if (reload && crud is not null) await crud.ReloadAsync();
     }
 
     private static string? Validate(GameSeason s)
