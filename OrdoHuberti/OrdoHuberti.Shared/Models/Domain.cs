@@ -59,7 +59,7 @@ public class HuntingGround : TenantEntity
     public string? BoundaryGeoJson { get; set; }
 }
 
-public enum MemberRole { Member, Guest, Manager, Chairman, Treasurer, Admin }
+public enum MemberRole { Member, Guest, Manager, Chairman, Treasurer, Admin, Beater, Candidate }
 
 public class Member : TenantEntity
 {

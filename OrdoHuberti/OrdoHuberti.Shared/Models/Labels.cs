@@ -40,6 +40,8 @@ public static class Labels
         MemberRole.Chairman => "Předseda",
         MemberRole.Treasurer => "Pokladník",
         MemberRole.Admin => "Administrátor",
+        MemberRole.Beater => "Honec",
+        MemberRole.Candidate => "Adept",
         _ => v.ToString()
     };
 
