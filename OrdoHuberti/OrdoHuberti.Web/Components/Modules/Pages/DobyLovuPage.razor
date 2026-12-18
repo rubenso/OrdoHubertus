@@ -4,20 +4,18 @@
 
 <PageTitle>Doby lovu</PageTitle>
 
-<div class="d-flex flex-wrap align-center gap-4 mb-2" role="group" aria-label="Zobrazené skupiny zvěře">
-    <MudText Typo="Typo.subtitle2">Zobrazit:</MudText>
+<MudText Typo="Typo.h3" Class="mb-1">Kategorie</MudText>
+<MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap mb-2" aria-label="Kategorie zvěře">
     @foreach (var group in GameGroups.All)
     {
-        var g = group;
-        <MudCheckBox T="bool" Value="visible.Contains(g)" ValueChanged="v => ToggleGroup(g, v)" Label="@g" Dense="true" Color="Color.Primary" />
+        <MudRadio T="string" Value="group" Color="Color.Primary" Dense="true">@group</MudRadio>
     }
-</div>
+</MudRadioGroup>
 
 <CrudPage @ref="crud" T="GameSeason" Title="Doby lovu" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); jen ty se pak nabízejí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
-          Create="() => new GameSeason()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
+          Create="() => new GameSeason { Category = selected }" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
     <Header>
-        <SortTh T="GameSeason" By="s => s.Category">Skupina</SortTh>
         <SortTh T="GameSeason" By="s => s.SpeciesName">Zvěř</SortTh>
         <SortTh T="GameSeason" By="s => s.LawName">Název dle zákona</SortTh>
         <SortTh T="GameSeason" By="s => s.ShortName">Alternativní název</SortTh>
@@ -28,7 +26,6 @@
         <SortTh T="GameSeason" By="s => s.IsNenormovana">Nenormovaná</SortTh>
     </Header>
     <Row Context="s">
-        <MudTd DataLabel="Skupina">@s.Category</MudTd>
         <MudTd DataLabel="Zvěř">@s.SpeciesName</MudTd>
         <MudTd DataLabel="Název dle zákona">@s.LawName</MudTd>
         <MudTd DataLabel="Alternativní název">@s.ShortName</MudTd>
@@ -80,19 +77,18 @@
 @code {
     private CrudPage<GameSeason>? crud;
 
-    // Spárkatá zvěř je výchozí; ostatní skupiny se zobrazí zaškrtnutím.
-    private readonly HashSet<string> visible = [GameGroups.Sparkata];
+    // Spárkatá zvěř je výchozí; zobrazuje se vždy jen jedna skupina.
+    private string selected = GameGroups.Sparkata;
 
-    private async Task ToggleGroup(string group, bool on)
+    private async Task SelectGroup(string group)
     {
-        if (on) visible.Add(group); else visible.Remove(group);
+        selected = group;
         if (crud is not null) await crud.ReloadAsync();
     }
 
-    // Ručně zadané skupiny mimo výchozí tři se zobrazují vždy.
     private IEnumerable<GameSeason> Sort(IEnumerable<GameSeason> all) =>
-        all.Where(s => !GameGroups.All.Contains(s.Category) || visible.Contains(s.Category))
-           .OrderBy(s => GameGroups.Order(s.Category)).ThenBy(s => s.Category).ThenBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
+        all.Where(s => s.Category == selected)
+           .OrderBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
 
     // Zaškrtnutí platí pro celou zvěř: stejné zařazení dostanou všechny její kategorie.
     // Zvěř bez doby lovu nemůže být normovaná; zaškrtnutí ji zařadí do nenormované.

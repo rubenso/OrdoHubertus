@@ -1,5 +1,5 @@
 .nav-group {
-    padding: 0 1rem 0.25rem;
+    padding: 0 0.5rem 0.25rem;
 }
 
 .nav-group-toggle {
@@ -46,7 +46,7 @@
     }
 
 .nav-group-items {
-    padding: 0.1rem 0 0.4rem 1.6rem;
+    padding: 0.1rem 0 0.4rem 0.6rem;
 }
 
     .nav-group-items ::deep .nav-link {
@@ -71,21 +71,26 @@
 
 /* Vnořené skupiny (Administrace > Zákon o myslivosti, Zvěř) mají menší odsazení a písmo, aby se názvy nezalamovaly. */
 .nav-group-items .nav-group {
-    padding: 0 0 0.2rem 0.4rem;
+    padding: 0 0 0.2rem 0.2rem;
 }
 
     .nav-group-items .nav-group .nav-group-toggle {
         height: 2.5rem;
-        padding: 0 0.5rem;
-        font-size: 0.8rem;
+        padding: 0 0.4rem;
+        font-size: 0.78rem;
+    }
+
+    .nav-group-items .nav-group .nav-ico {
+        width: 1.2rem;
+        margin-right: 0.35rem;
     }
 
 .nav-group-items .nav-group-items {
-    padding: 0 0 0.2rem 0.25rem;
+    padding: 0 0 0.2rem 0.2rem;
 }
 
     .nav-group-items .nav-group-items ::deep .nav-link {
         height: 2.2rem;
-        padding-left: 0.75rem;
-        font-size: 0.8rem;
+        padding-left: 0.6rem;
+        font-size: 0.78rem;
     }
