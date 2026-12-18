@@ -16,6 +16,7 @@ public sealed class GroundMapSettings
     public double? Longitude { get; set; }
     public int? Zoom { get; set; }
     public string? BoundaryGeoJson { get; set; }
+    public string? UhulCode { get; set; }
     public bool CanManage { get; set; }
 }
 
@@ -48,7 +49,7 @@ public sealed class GroundMapService
         return ground is null ? null : new GroundMapSettings
         {
             Id = ground.Id, Name = ground.Name, Latitude = ground.MapLatitude, Longitude = ground.MapLongitude,
-            Zoom = ground.MapZoom, BoundaryGeoJson = ground.BoundaryGeoJson, CanManage = Policies.IsManage(role)
+            Zoom = ground.MapZoom, BoundaryGeoJson = ground.BoundaryGeoJson, UhulCode = ground.UhulCode, CanManage = Policies.IsManage(role)
         };
     }
 

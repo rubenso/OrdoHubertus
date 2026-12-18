@@ -10,7 +10,7 @@ export function create(elementId, latitude, longitude, zoom, boundary, callback)
         map.setMaxBounds(L.latLngBounds([latitude - 0.05, longitude - 0.08], [latitude + 0.05, longitude + 0.08]));
     }
     const outline = L.layerGroup().addTo(map);
-    const state = { map, outline, callback, drawing: false, points: [], tiles: null };
+    const state = { map, outline, callback, drawing: false, points: [], tiles: null, defaultBounds: map.options.maxBounds, defaultMinZoom: map.getMinZoom() };
     const id = String(++nextId);
     maps.set(id, state);
     map.on('click', async event => {
@@ -41,6 +41,13 @@ export function create(elementId, latitude, longitude, zoom, boundary, callback)
 export function setBase(id, kind) {
     const state = maps.get(id);
     if (state.base) { state.base.remove(); state.base = null; }
+    if (state.image) { state.image.remove(); state.image = null; }
+    if (state.official && !state.map.hasLayer(state.official[0])) state.official.forEach(l => l.addTo(state.map));
+    if (state.staticBounds) {
+        state.staticBounds = null;
+        state.map.setMinZoom(state.defaultMinZoom);
+        state.map.setMaxBounds(state.defaultBounds ?? null);
+    }
     let layer = null;
     if (kind === 'aerial') {
         layer = L.tileLayer.wms('https://ags.cuzk.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer', {
@@ -65,6 +72,46 @@ export function setBase(id, kind) {
         state.base = layer;
     }
     state.map.getContainer().style.background = kind === 'plain' ? '#fff' : '';
+}
+
+async function fetchStatic(code) {
+    try {
+        const response = await fetch(new URL(`./maps/${encodeURIComponent(code)}.json`, import.meta.url));
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+// Statický georeferencovaný snímek honitby (bez okolních honiteb) je k dispozici, jen když existují soubory ve wwwroot/maps.
+export async function hasStatic(code) {
+    return !!code && (await fetchStatic(code)) !== null;
+}
+
+// Statický snímek: 'plain' = mapa s hranicemi katastrů, 'aerial' = letecký snímek. Body a záznamy se kreslí nad ním podle GPS.
+export async function showStatic(id, code, kind) {
+    const state = maps.get(id);
+    const info = await fetchStatic(code);
+    if (!info) return false;
+    setBase(id, 'static');
+    const bounds = L.latLngBounds(info.bounds);
+    const file = kind === 'aerial' ? info.aerial : info.plain;
+    if (state.official) state.official.forEach(l => l.remove());
+    state.image = L.imageOverlay(new URL(`./maps/${file}`, import.meta.url).href, bounds, {
+        zIndex: 5, attribution: 'Hranice a ortofoto &copy; ÚHÚL, ČÚZK'
+    }).addTo(state.map);
+    state.staticBounds = bounds;
+    state.map.setMinZoom(10);
+    // Plynulý "nálet" na honitbu: nejprve se krok oddálíme a pak animovaně přiblížíme; omezení pohybu se zapne až po doletění.
+    const zoom = state.map.getBoundsZoom(bounds);
+    state.map.setMaxBounds(null);
+    state.map.setView(bounds.getCenter(), Math.max(10, zoom - 2), { animate: false });
+    state.map.once('moveend', () => {
+        if (state.staticBounds === bounds) state.map.setMaxBounds(bounds.pad(0.15));
+    });
+    state.map.flyToBounds(bounds, { duration: 1.8, easeLinearity: 0.2 });
+    state.map.getContainer().style.background = kind === 'aerial' ? '#eef2ee' : '#fff';
+    return true;
 }
 
 // Úřední podklad jako na Mysliveckém portálu: hranice katastrálních území (ČÚZK) a hranice honiteb (ÚHÚL/NLI).
