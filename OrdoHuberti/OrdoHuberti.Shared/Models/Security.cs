@@ -14,6 +14,9 @@ public static class OrdoClaims
 
     /// <summary>Uživatel smí přepínat honitby (hospodář, předseda, administrátor).</summary>
     public const string CanSwitchHonitba = "ordo:switch-honitba";
+
+    /// <summary>Člen má příznak administrátora (viz Member.IsAdmin).</summary>
+    public const string IsAdmin = "ordo:admin";
 }
 
 public static class Policies
@@ -27,8 +30,13 @@ public static class Policies
     /// <summary>Všichni kromě hostů: vidí honitbu a lovecký deník a zapisují úlovky.</summary>
     public const string FullMember = "FullMember";
 
+    /// <summary>Administrátor: příznak u člena, hospodář nebo role Administrátor.</summary>
     public const string Admin = "Admin";
 
+    /// <summary>Hospodář (a role Administrátor): zařazuje zvěř do seznamů Normovaná a Nenormovaná. Předseda je jen vidí.</summary>
+    public const string Hospodar = "Hospodar";
+
+    public static readonly MemberRole[] HospodarRoles = { MemberRole.Manager, MemberRole.Admin };
     public static readonly MemberRole[] ManageRoles = { MemberRole.Manager, MemberRole.Chairman, MemberRole.Admin };
     public static readonly MemberRole[] StaffRoles = { MemberRole.Manager, MemberRole.Chairman, MemberRole.Treasurer, MemberRole.Admin };
     public static readonly MemberRole[] FullMemberRoles = { MemberRole.Member, MemberRole.Manager, MemberRole.Chairman, MemberRole.Treasurer, MemberRole.Admin };
@@ -36,12 +44,17 @@ public static class Policies
     public static bool IsManage(MemberRole r) => ManageRoles.Contains(r);
     public static bool IsStaff(MemberRole r) => StaffRoles.Contains(r);
     public static bool IsFullMember(MemberRole r) => FullMemberRoles.Contains(r);
+    public static bool IsHospodar(MemberRole r) => HospodarRoles.Contains(r);
+
+    /// <summary>Hospodář je administrátor vždy; ostatní funkce jen s příznakem.</summary>
+    public static bool IsAdministrator(MemberRole r, bool flag) => flag || IsHospodar(r);
 
     public static void Configure(AuthorizationOptions o)
     {
         o.AddPolicy(Manage, p => p.RequireAuthenticatedUser().RequireRole(ManageRoles.Select(r => r.ToString())));
         o.AddPolicy(Staff, p => p.RequireAuthenticatedUser().RequireRole(StaffRoles.Select(r => r.ToString())));
         o.AddPolicy(FullMember, p => p.RequireAuthenticatedUser().RequireRole(FullMemberRoles.Select(r => r.ToString())));
-        o.AddPolicy(Admin, p => p.RequireAuthenticatedUser().RequireRole(MemberRole.Admin.ToString()));
+        o.AddPolicy(Admin, p => p.RequireAuthenticatedUser().RequireAssertion(c => c.User.IsAdministrator()));
+        o.AddPolicy(Hospodar, p => p.RequireAuthenticatedUser().RequireRole(HospodarRoles.Select(r => r.ToString())));
     }
 }

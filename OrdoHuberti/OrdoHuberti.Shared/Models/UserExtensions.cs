@@ -19,6 +19,11 @@ public static class UserExtensions
     public static Guid? GetHomeMemberId(this ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirst(OrdoClaims.HomeMemberId)?.Value, out var id) ? id : user.GetMemberId();
 
+    public static bool IsHospodar(this ClaimsPrincipal user) => user.GetRole() is { } r && Policies.IsHospodar(r);
+
+    public static bool IsAdministrator(this ClaimsPrincipal user) =>
+        user.GetRole() is { } r && Policies.IsAdministrator(r, user.HasClaim(OrdoClaims.IsAdmin, "1"));
+
     public static bool CanSwitchHonitba(this ClaimsPrincipal user) => user.HasClaim(OrdoClaims.CanSwitchHonitba, "1");
 
     public static ClaimsPrincipal ToPrincipal(this UserProfile p, string authenticationType = "ordo")

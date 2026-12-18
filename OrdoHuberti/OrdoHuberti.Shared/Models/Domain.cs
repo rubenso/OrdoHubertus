@@ -67,6 +67,10 @@ public class Member : TenantEntity
     public string? Email { get; set; }
     public string? Phone { get; set; }
     public MemberRole Role { get; set; } = MemberRole.Member;
+
+    /// <summary>Příznak administrátora (zálohy, správa účtů) nezávislý na funkci v honitbě. Hospodář je administrátor vždy.</summary>
+    public bool IsAdmin { get; set; }
+
     public DateOnly? FirearmLicenseValidTo { get; set; }
     public DateOnly? HuntingTicketValidTo { get; set; }
     public bool FeePaid { get; set; }

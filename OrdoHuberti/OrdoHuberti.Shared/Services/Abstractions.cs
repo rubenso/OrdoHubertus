@@ -21,6 +21,8 @@ public interface IMemberService
     /// <summary>Upraví údaje člena kromě role (ta má vlastní kontrolu oprávnění).</summary>
     Task UpdateAsync(Member member);
     Task SetRoleAsync(Guid id, MemberRole role);
+    /// <summary>Nastaví příznak administrátora; kontrolu oprávnění (jen administrátor) dělá volající.</summary>
+    Task SetAdminAsync(Guid id, bool isAdmin);
     Task RemoveAsync(Guid id);
 }
 

@@ -61,7 +61,7 @@ public sealed class MemberClaimsTransformation : IClaimsTransformation
     private static readonly HashSet<string> Rebuilt = new()
     {
         ClaimTypes.Role, ClaimTypes.Name, OrdoClaims.TenantId, OrdoClaims.MemberId,
-        OrdoClaims.HomeTenantId, OrdoClaims.HomeMemberId, OrdoClaims.CanSwitchHonitba,
+        OrdoClaims.HomeTenantId, OrdoClaims.HomeMemberId, OrdoClaims.CanSwitchHonitba, OrdoClaims.IsAdmin,
     };
 
     private readonly IDbContextFactory<AppDbContext> _factory;
@@ -112,6 +112,7 @@ public sealed class MemberClaimsTransformation : IClaimsTransformation
                 }
 
                 identity.AddClaim(new Claim(ClaimTypes.Role, member.Role.ToString()));
+                if (member.IsAdmin) identity.AddClaim(new Claim(OrdoClaims.IsAdmin, "1"));
                 if (!string.IsNullOrWhiteSpace(member.FullName)) name = member.FullName;
             }
         }

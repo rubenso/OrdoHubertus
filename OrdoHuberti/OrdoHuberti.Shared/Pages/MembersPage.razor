@@ -55,6 +55,10 @@
             {
                 @context.Role.Cz()
             }
+            @if (context.IsAdmin)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Info">Admin</MudChip>
+            }
         </MudTd>
         <MudTd DataLabel="Zbrojní průkaz"><span class="@ExpiryClass(context.FirearmLicenseValidTo)">@Format(context.FirearmLicenseValidTo)</span></MudTd>
         <MudTd DataLabel="Lovecký lístek"><span class="@ExpiryClass(context.HuntingTicketValidTo)">@Format(context.HuntingTicketValidTo)</span></MudTd>
@@ -109,6 +113,10 @@
                 <MudItem xs="12" md="4"><DateFieldN Label="Lovecký lístek platí do" @bind-Value="model.HuntingTicketValidTo" /></MudItem>
                 <MudItem xs="12" md="4"><MudNumericField Culture="OrdoTheme.Czech" T="decimal" @bind-Value="model.BrigadeHours" Label="Hodiny brigád" Min="0" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                 <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.FeePaid" Label="Příspěvek zaplacen" /></MudItem>
+                @if (!editingIsNew && CanSetAdminFlag(model))
+                {
+                    <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.IsAdmin" Label="Admin (zálohy, správa účtů)" /></MudItem>
+                }
             </MudGrid>
             @if (error is not null)
             {
@@ -159,17 +167,20 @@
     private Guid? myId;
 
     private IEnumerable<MemberRole> AssignableRoles =>
-        Enum.GetValues<MemberRole>().Where(r => isAdmin || r != MemberRole.Admin);
+        Enum.GetValues<MemberRole>().Where(r => isAdmin || !Policies.IsHospodar(r));
 
-    // Správce, který není administrátor, nesmí měnit administrátory.
-    private bool CanEdit(Member m) => isAdmin || m.Role != MemberRole.Admin;
+    // Kdo není administrátor, nesmí měnit administrátory (role Administrátor nebo příznak Admin).
+    private bool CanEdit(Member m) => isAdmin || (m.Role != MemberRole.Admin && !m.IsAdmin);
+
+    // Příznak lze měnit jen administrátorovi, u hospodáře je implicitní a sám sobě ho nikdo neodebere.
+    private bool CanSetAdminFlag(Member m) => isAdmin && !editingIsNew && !Policies.IsHospodar(m.Role) && m.Id != myId;
 
     protected override async Task OnInitializedAsync()
     {
         var user = AuthState is null ? null : (await AuthState).User;
         var role = user?.GetRole();
         canManage = role is { } r && Policies.IsManage(r);
-        isAdmin = role == MemberRole.Admin;
+        isAdmin = user?.IsAdministrator() == true;
         myId = user?.GetMemberId();
         accountAdmin = Services.GetService<IAccountAdmin>();
         await Reload();
@@ -213,7 +224,7 @@
     private async Task ChangeRole(Member m, MemberRole role)
     {
         if (!canManage || !CanEdit(m)) return;
-        if (role == MemberRole.Admin && !isAdmin) return;
+        if (Policies.IsHospodar(role) && !isAdmin) return;
         await Members.SetRoleAsync(m.Id, role);
         await Reload();
     }
@@ -227,7 +238,7 @@
         {
             Id = m.Id, FullName = m.FullName, Email = m.Email, Phone = m.Phone,
             FirearmLicenseValidTo = m.FirearmLicenseValidTo, HuntingTicketValidTo = m.HuntingTicketValidTo,
-            FeePaid = m.FeePaid, BrigadeHours = m.BrigadeHours, Role = m.Role,
+            FeePaid = m.FeePaid, BrigadeHours = m.BrigadeHours, Role = m.Role, IsAdmin = m.IsAdmin,
         };
     }
 
@@ -237,7 +248,7 @@
         if (editingIsNew)
         {
             if (string.IsNullOrWhiteSpace(editing.FullName)) { error = "Zadejte jméno člena."; return; }
-            if (editing.Role == MemberRole.Admin && !isAdmin) return;
+            if (Policies.IsHospodar(editing.Role) && !isAdmin) return;
             try
             {
                 await Members.AddAsync(editing);
@@ -250,6 +261,9 @@
             try
             {
                 await Members.UpdateAsync(editing);
+                var current = members.FirstOrDefault(x => x.Id == editing.Id);
+                if (current is not null && CanSetAdminFlag(current) && current.IsAdmin != editing.IsAdmin)
+                    await Members.SetAdminAsync(editing.Id, editing.IsAdmin);
             }
             catch (ArgumentException e) { error = e.Message; return; }
         }

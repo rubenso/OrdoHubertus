@@ -118,7 +118,8 @@ public sealed class AccountAdmin : IAccountAdmin
         await using var db = await _factory.CreateDbContextAsync();
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId && m.TenantId == tenantId);
         if (member is null) return "Člen neexistuje.";
-        if (member.Role == MemberRole.Admin && role != MemberRole.Admin) return "Účet administrátora může měnit jen administrátor.";
+        if (Policies.IsAdministrator(member.Role, member.IsAdmin) && !(await _auth.GetAuthenticationStateAsync()).User.IsAdministrator())
+            return "Účet administrátora může měnit jen administrátor.";
 
         await using var scope = _scopes.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();

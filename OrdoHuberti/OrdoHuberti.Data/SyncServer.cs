@@ -168,13 +168,14 @@ public sealed class SyncServer
             {
                 existing.TryGetValue(inc.Id, out var cur);
                 var allowed = IsManage
-                    && (_caller.Role == MemberRole.Admin || (inc.Role != MemberRole.Admin && cur?.Role != MemberRole.Admin))
+                    && (Policies.IsHospodar(_caller.Role) || (inc.Role != MemberRole.Admin && cur?.Role != MemberRole.Admin && cur?.IsAdmin != true))
                     && (cur is null || cur.TenantId == _tid);
                 if (!allowed) { Reject(inc.Id); continue; }
 
                 if (cur is null)
                 {
                     inc.TenantId = _tid;
+                    inc.IsAdmin = false;
                     inc.UpdatedAt = _now;
                     _db.Members.Add(inc);
                     existing[inc.Id] = inc;

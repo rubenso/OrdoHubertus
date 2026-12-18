@@ -30,7 +30,7 @@ else
             <MudTd DataLabel="Název dle zákona">@context.LawName</MudTd>
             <MudTd DataLabel="Alternativní název">
                 <MudTextField T="string" Value="@context.ShortName" ValueChanged="v => SaveAlternative(context, v)" Placeholder="volitelné"
-                              Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" aria-label="Alternativní název" />
+                              Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" ReadOnly="@(!canEdit)" aria-label="Alternativní název" />
             </MudTd>
             <MudTd DataLabel="Kategorie">@context.AgeSexCategory</MudTd>
             @if (editing == context)
@@ -57,7 +57,10 @@ else
                 <MudTd DataLabel="Doba lovu">@context.HuntSeasonText</MudTd>
                 <MudTd DataLabel="Poznámka">@context.HuntNote</MudTd>
                 <MudTd>
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => StartEdit(context)" aria-label="Upravit dobu lovu" />
+                    @if (canEdit)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => StartEdit(context)" aria-label="Upravit dobu lovu" />
+                    }
                 </MudTd>
             }
         </RowTemplate>
@@ -68,6 +71,10 @@ else
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    // Předseda seznamy vidí, ale upravovat je smí jen hospodář.
+    private bool canEdit;
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     /// <summary>true = normovaná zvěř, false = nenormovaná.</summary>
@@ -80,6 +87,7 @@ else
 
     private void StartEdit(GameSeason s)
     {
+        if (!canEdit) return;
         editing = s;
         fromDay = s.HuntFromDay; fromMonth = s.HuntFromMonth; toDay = s.HuntToDay; toMonth = s.HuntToMonth;
         note = s.HuntNote;
@@ -89,7 +97,7 @@ else
 
     private async Task SaveSeason()
     {
-        if (editing is null) return;
+        if (editing is null || !canEdit) return;
         var parts = new[] { fromDay, fromMonth, toDay, toMonth };
         if (parts.Any(v => v is null) && !parts.All(v => v is null))
         {
@@ -120,11 +128,17 @@ else
 
     private async Task SaveAlternative(GameSeason s, string? value)
     {
+        if (!canEdit) return;
         s.ShortName = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         await Seasons.UpdateAsync(s);
     }
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        canEdit = user?.IsHospodar() == true;
+        await LoadAsync();
+    }
 
     private async Task LoadAsync()
     {

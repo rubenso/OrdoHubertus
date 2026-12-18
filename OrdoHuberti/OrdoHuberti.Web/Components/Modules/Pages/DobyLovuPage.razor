@@ -10,6 +10,10 @@
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason { Category = selected }" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
     <Summary>
+        @if (!canTransfer)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Zvažování zvěře do seznamů Normovaná a Nenormovaná může provádět jen hospodář.</MudAlert>
+        }
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap me-auto" aria-label="Kategorie zvěře">
                 @foreach (var group in GameGroups.All)
@@ -22,7 +26,7 @@
                 <MudText Color="Color.Secondary" Typo="Typo.body2">Nepřenesené změny: @pending.Count</MudText>
                 <MudButton Variant="Variant.Text" OnClick="DiscardChanges">Zrušit změny</MudButton>
             }
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(pending.Count == 0 || saving)" OnClick="SaveChanges" StartIcon="@(saving ? null : Icons.Material.Filled.Save)">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!canTransfer || pending.Count == 0 || saving)" OnClick="SaveChanges" StartIcon="@(saving ? null : Icons.Material.Filled.Save)">
                 @if (saving)
                 {
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
@@ -47,10 +51,10 @@
         <SortTh T="GameSeason" By="s => s.SeasonText">Doba lovu</SortTh>
         <SortTh T="GameSeason" By="s => s.Note">Poznámka</SortTh>
         <MudTh>
-            <MudCheckBox T="bool" Value="AllNormovana" ValueChanged="v => SetAll(true, v)" Disabled="@(!Eligible.Any() || saving)" Dense="true" Color="Color.Primary" Label="Normovaná" aria-label="Vybrat vše – Normovaná" title="Vybrat vše" />
+            <MudCheckBox T="bool" Value="AllNormovana" ValueChanged="v => SetAll(true, v)" Disabled="@(!canTransfer || !Eligible.Any() || saving)" Dense="true" Color="Color.Primary" Label="Normovaná" aria-label="Vybrat vše – Normovaná" title="Vybrat vše" />
         </MudTh>
         <MudTh>
-            <MudCheckBox T="bool" Value="AllNenormovana" ValueChanged="v => SetAll(false, v)" Disabled="@(visible.Count == 0 || saving)" Dense="true" Color="Color.Primary" Label="Nenormovaná" aria-label="Vybrat vše – Nenormovaná" title="Vybrat vše" />
+            <MudCheckBox T="bool" Value="AllNenormovana" ValueChanged="v => SetAll(false, v)" Disabled="@(!canTransfer || visible.Count == 0 || saving)" Dense="true" Color="Color.Primary" Label="Nenormovaná" aria-label="Vybrat vše – Nenormovaná" title="Vybrat vše" />
         </MudTh>
     </Header>
     <Row Context="s">
@@ -60,8 +64,8 @@
         <MudTd DataLabel="Kategorie">@s.AgeSexCategory</MudTd>
         <MudTd DataLabel="Doba lovu">@s.SeasonText</MudTd>
         <MudTd DataLabel="Poznámka">@s.Note</MudTd>
-        <MudTd DataLabel="Normovaná"><MudCheckBox T="bool" Value="State(s).N" ValueChanged="v => SetNormovana(s, v)" Disabled="@(!HasSeason(s) || saving)" Dense="true" Color="Color.Primary" aria-label="Normovaná" /></MudTd>
-        <MudTd DataLabel="Nenormovaná"><MudCheckBox T="bool" Value="State(s).NN" ValueChanged="v => SetNenormovana(s, v)" Disabled="@saving" Dense="true" Color="Color.Primary" aria-label="Nenormovaná" /></MudTd>
+        <MudTd DataLabel="Normovaná"><MudCheckBox T="bool" Value="State(s).N" ValueChanged="v => SetNormovana(s, v)" Disabled="@(!canTransfer || !HasSeason(s) || saving)" Dense="true" Color="Color.Primary" aria-label="Normovaná" /></MudTd>
+        <MudTd DataLabel="Nenormovaná"><MudCheckBox T="bool" Value="State(s).NN" ValueChanged="v => SetNenormovana(s, v)" Disabled="@(!canTransfer || saving)" Dense="true" Color="Color.Primary" aria-label="Nenormovaná" /></MudTd>
     </Row>
     <Form Context="s">
         <MudItem xs="12" md="6">
@@ -103,6 +107,17 @@
 </CrudPage>
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    // Předseda vidí vše jako hospodář, ale do seznamů Normovaná a Nenormovaná vkládat nesmí.
+    private bool canTransfer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        canTransfer = user?.IsHospodar() == true;
+    }
+
     private CrudPage<GameSeason>? crud;
 
     // Spárkatá zvěř je výchozí; zobrazuje se vždy jen jedna skupina.
@@ -137,6 +152,7 @@
 
     private void SetPending(GameSeason s, bool normovana, bool value)
     {
+        if (!canTransfer) return;
         var st = State(s);
         // Zvěř nemůže být současně v seznamu Normovaná i Nenormovaná: zaškrtnutí jednoho druhé odškrtne.
         if (normovana) { st.N = value; if (value) st.NN = false; }
@@ -158,6 +174,7 @@
 
     private async Task SaveChanges()
     {
+        if (!canTransfer) return;
         saving = true;
         StateHasChanged();
         await Task.Yield();

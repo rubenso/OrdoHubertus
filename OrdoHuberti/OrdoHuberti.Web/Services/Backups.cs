@@ -116,7 +116,7 @@ public sealed class ServerBackup : IServerBackup
         return await _store.CreateAsync();
     }
 
-    private async Task<bool> IsAdminAsync() => (await _auth.GetAuthenticationStateAsync()).User.GetRole() == MemberRole.Admin;
+    private async Task<bool> IsAdminAsync() => (await _auth.GetAuthenticationStateAsync()).User.IsAdministrator();
 }
 
 /// <summary>Pravidelné automatické zálohy (výchozí denně, uchovává se 14 posledních).</summary>

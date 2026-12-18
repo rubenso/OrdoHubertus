@@ -41,6 +41,7 @@ internal sealed class EfMemberService : EfServiceBase, IMemberService
     {
         member.TenantId = TenantId;
         member.IsDeleted = false;
+        member.IsAdmin = false;
         await using var db = await Factory.CreateDbContextAsync();
         db.Members.Add(member);
         await db.SaveChangesAsync();
@@ -71,6 +72,16 @@ internal sealed class EfMemberService : EfServiceBase, IMemberService
         var m = await db.Members.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
         if (m is null || m.Role == role) return;
         m.Role = role;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task SetAdminAsync(Guid id, bool isAdmin)
+    {
+        var tid = TenantId;
+        await using var db = await Factory.CreateDbContextAsync();
+        var m = await db.Members.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (m is null || m.IsAdmin == isAdmin) return;
+        m.IsAdmin = isAdmin;
         await db.SaveChangesAsync();
     }
 

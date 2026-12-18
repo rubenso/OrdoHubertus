@@ -180,7 +180,7 @@ public sealed class LocalSyncStore
             {
                 d.FullName = s.FullName; d.Email = s.Email; d.Phone = s.Phone; d.Role = s.Role;
                 d.FirearmLicenseValidTo = s.FirearmLicenseValidTo; d.HuntingTicketValidTo = s.HuntingTicketValidTo;
-                d.FeePaid = s.FeePaid; d.BrigadeHours = s.BrigadeHours;
+                d.FeePaid = s.FeePaid; d.BrigadeHours = s.BrigadeHours; d.IsAdmin = s.IsAdmin;
             });
             _memberIds = (await _db.Members.IgnoreQueryFilters().Select(m => m.Id).ToListAsync()).ToHashSet();
 
