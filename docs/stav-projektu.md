@@ -7,7 +7,7 @@ Poslední nasazený stav: commit `d532dc1` na `main`, nasazeno na Azure (`https:
 - Členové, akce, úlovky, body zájmu, honitba a mapa, export CSV, menu a přehled (MudBlazor).
 - Počasí v honitbě a sdílení polohy na mapě (jen web, obnova každou minutu).
 - Administrace:
-  - Doby lovu: katalog zvěře rozdělený na pohlaví a věkové třídy (spárkatá), zaškrtnutí Normovaná/Nenormovaná platí pro celou zvěř.
+  - Doby lovu: tři skupiny (Spárkatá, Drobná, Zvěř myslivosti škodící) přepínač zaškrtnutím nad tabulkou, výchozí je Spárkatá; jen ta se dělí na pohlaví a věkové třídy. Zaškrtnutí Normovaná/Nenormovaná platí pro celou zvěř; zvěř bez doby lovu jde jen mezi nenormovanou.
   - Zvěř normovaná a nenormovaná: seznamy s volitelným alternativním názvem kategorie (např. mládě), který má ve výběrech přednost.
   - Všechny výběry zvěře (úlovky, plán, stavy, úhyn, škody) nabízejí jen zvěř zařazenou v Doby lovu.
   - Číselníky: úprava názvů položek rozbalovacích seznamů (kódy jsou pevné).
@@ -20,7 +20,7 @@ Poslední nasazený stav: commit `d532dc1` na `main`, nasazeno na Azure (`https:
 - **Menu:** odsazení vnořených položek bylo ověřeno jen měřením souřadnic, ne vizuálně.
 - **Migrace `ReplaceManagedGamesWithLookups`:** titulky a poznámky starých ManagedGames se ztratí, přenesou se jen příznaky normovaná a nenormovaná. Po nasazení ověřit v produkční databázi.
 - **Produkce:** po nasazení jsem ověřil jen přesměrování na přihlášení. Přihlášení a jednotlivé stránky nejsou ověřené.
-- **Migrace `GameFromSeasonList`:** maže úlovky, plán, stavy a úhyn zvěře (testovací data). Po nasazení se katalog doby lovu založí znovu.
+- **Migrace `GameFromSeasonList` a `RegroupGameSeasons`:** mažou úlovky, plán, stavy a úhyn zvěře (testovací data); katalog se založí znovu.
 - **Věkové třídy:** názvy „I./II./III. věková třída“ jsou bez let, roky nebyly ověřeny. Hospodář je může přejmenovat alternativním názvem.
 - **MAUI klient:** projekt se sestaví, seznam zvěře dostává přes sync jen pro čtení, ale synchronizace na zařízení není ověřená.
 - **Sdílení polohy:** funguje jen při otevřené stránce a zapnuté obrazovce telefonu.
