@@ -67,13 +67,13 @@ public static class DatabaseSeeder
         LoadLabelOverrides(db, db.Tenants.OrderBy(t => t.UpdatedAt).ThenBy(t => t.Name).Select(t => t.Id).First());
     }
 
-    public const string DefaultHonitbaName = "Třbějice";
+    public const string DefaultHonitbaName = "Třebějice";
     private const string SecondHonitbaName = "Komárov";
 
-    // Původní výchozí spolek je honitba Třbějice.
+    // Původní výchozí spolek je honitba Třebějice ("Třbějice" byl překlep v dřívější verzi).
     private static void RenameDefaultTenant(AppDbContext db)
     {
-        foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka").ToList())
+        foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka" || t.Name == "Třbějice").ToList())
             t.Name = DefaultHonitbaName;
     }
 
