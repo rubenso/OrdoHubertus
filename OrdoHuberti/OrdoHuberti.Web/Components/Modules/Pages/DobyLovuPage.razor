@@ -1,19 +1,43 @@
 @page "/administrace/doby-lovu"
 @attribute [Authorize(Policy = Policies.Manage)]
 @inject ICrudService<GameSeason> Seasons
+@inject ISnackbar Snackbar
 
 <PageTitle>Doby lovu</PageTitle>
 
-<MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap mb-2" aria-label="Kategorie zvěře">
-    @foreach (var group in GameGroups.All)
-    {
-        <MudRadio T="string" Value="group" Color="Color.Primary" Dense="true">@group</MudRadio>
-    }
-</MudRadioGroup>
-
-<CrudPage @ref="crud" T="GameSeason" Title="@($"Doby lovu - {selected}")" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); jen ty se pak nabízejí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
+<CrudPage @ref="crud" T="GameSeason" Title="@($"Doby lovu - {selected}")" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); změny se projeví po stisku „Přenést do honitby“. Jen zařazená zvěř se nabízí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason { Category = selected }" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
+    <Summary>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap me-auto" aria-label="Kategorie zvěře">
+                @foreach (var group in GameGroups.All)
+                {
+                    <MudRadio T="string" Value="group" Color="Color.Primary" Dense="true">@group</MudRadio>
+                }
+            </MudRadioGroup>
+            @if (pending.Count > 0 && !saving)
+            {
+                <MudText Color="Color.Secondary" Typo="Typo.body2">Nepřenesené změny: @pending.Count</MudText>
+                <MudButton Variant="Variant.Text" OnClick="DiscardChanges">Zrušit změny</MudButton>
+            }
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(pending.Count == 0 || saving)" OnClick="SaveChanges" StartIcon="@(saving ? null : Icons.Material.Filled.Save)">
+                @if (saving)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                    <span>Přenáším…</span>
+                }
+                else
+                {
+                    <span>Přenést do honitby</span>
+                }
+            </MudButton>
+        </div>
+        @if (saving)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+        }
+    </Summary>
     <Header>
         <SortTh T="GameSeason" By="s => s.SpeciesName">Zvěř</SortTh>
         <SortTh T="GameSeason" By="s => s.LawName">Název dle zákona</SortTh>
@@ -22,10 +46,10 @@
         <SortTh T="GameSeason" By="s => s.SeasonText">Doba lovu</SortTh>
         <SortTh T="GameSeason" By="s => s.Note">Poznámka</SortTh>
         <MudTh>
-            <MudCheckBox T="bool" Value="AllNormovana" ValueChanged="v => SetAll(true, v)" Disabled="@(!Eligible.Any())" Dense="true" Color="Color.Primary" Label="Normovaná" aria-label="Vybrat vše – Normovaná" title="Vybrat vše" />
+            <MudCheckBox T="bool" Value="AllNormovana" ValueChanged="v => SetAll(true, v)" Disabled="@(!Eligible.Any() || saving)" Dense="true" Color="Color.Primary" Label="Normovaná" aria-label="Vybrat vše – Normovaná" title="Vybrat vše" />
         </MudTh>
         <MudTh>
-            <MudCheckBox T="bool" Value="AllNenormovana" ValueChanged="v => SetAll(false, v)" Disabled="@(visible.Count == 0)" Dense="true" Color="Color.Primary" Label="Nenormovaná" aria-label="Vybrat vše – Nenormovaná" title="Vybrat vše" />
+            <MudCheckBox T="bool" Value="AllNenormovana" ValueChanged="v => SetAll(false, v)" Disabled="@(visible.Count == 0 || saving)" Dense="true" Color="Color.Primary" Label="Nenormovaná" aria-label="Vybrat vše – Nenormovaná" title="Vybrat vše" />
         </MudTh>
     </Header>
     <Row Context="s">
@@ -35,8 +59,8 @@
         <MudTd DataLabel="Kategorie">@s.AgeSexCategory</MudTd>
         <MudTd DataLabel="Doba lovu">@s.SeasonText</MudTd>
         <MudTd DataLabel="Poznámka">@s.Note</MudTd>
-        <MudTd DataLabel="Normovaná"><MudCheckBox T="bool" Value="s.IsNormovana" ValueChanged="v => SetNormovana(s, v)" Disabled="@(!HasSeason(s))" Dense="true" Color="Color.Primary" aria-label="Normovaná" /></MudTd>
-        <MudTd DataLabel="Nenormovaná"><MudCheckBox T="bool" Value="s.IsNenormovana" ValueChanged="v => SetNenormovana(s, v)" Dense="true" Color="Color.Primary" aria-label="Nenormovaná" /></MudTd>
+        <MudTd DataLabel="Normovaná"><MudCheckBox T="bool" Value="State(s).N" ValueChanged="v => SetNormovana(s, v)" Disabled="@(!HasSeason(s) || saving)" Dense="true" Color="Color.Primary" aria-label="Normovaná" /></MudTd>
+        <MudTd DataLabel="Nenormovaná"><MudCheckBox T="bool" Value="State(s).NN" ValueChanged="v => SetNenormovana(s, v)" Disabled="@saving" Dense="true" Color="Color.Primary" aria-label="Nenormovaná" /></MudTd>
     </Row>
     <Form Context="s">
         <MudItem xs="12" md="6">
@@ -100,48 +124,80 @@
     private IEnumerable<GameSeason> Eligible => visible.GroupBy(s => s.SpeciesName)
         .Where(g => g.All(HasSeason)).SelectMany(g => g);
 
-    private bool AllNormovana => Eligible.Any() && Eligible.All(s => s.IsNormovana);
-    private bool AllNenormovana => visible.Count > 0 && visible.All(s => s.IsNenormovana);
+    private bool AllNormovana => Eligible.Any() && Eligible.All(s => State(s).N);
+    private bool AllNenormovana => visible.Count > 0 && visible.All(s => State(s).NN);
 
-    private async Task SetAll(bool normovana, bool value)
+    // Změny zaškrtnutí se drží v paměti (po druhu zvěře) a do databáze se zapíšou až tlačítkem Přenést do honitby.
+    private readonly Dictionary<(string Category, string Species), (bool N, bool NN)> pending = new();
+    private bool saving;
+
+    private (bool N, bool NN) State(GameSeason s) =>
+        pending.TryGetValue((s.Category, s.SpeciesName), out var p) ? p : (s.IsNormovana, s.IsNenormovana);
+
+    private void SetPending(GameSeason s, bool normovana, bool value)
+    {
+        var st = State(s);
+        if (normovana) st.N = value; else st.NN = value;
+        var key = (s.Category, s.SpeciesName);
+        // Shoduje-li se stav s uloženým, změna se neeviduje.
+        var saved = visible.Where(r => r.SpeciesName == s.SpeciesName).Select(r => (r.IsNormovana, r.IsNenormovana)).Distinct().ToList();
+        if (saved.Count == 1 && saved[0] == st) pending.Remove(key); else pending[key] = st;
+    }
+
+    private void SetAll(bool normovana, bool value)
     {
         var rows = normovana ? Eligible : visible;
-        foreach (var species in rows.Select(s => s.SpeciesName).Distinct().ToList())
-            await SetForSpecies(rows.First(s => s.SpeciesName == species), value, normovana, reload: false);
-        if (crud is not null) await crud.ReloadAsync();
+        foreach (var species in rows.GroupBy(s => s.SpeciesName).Select(g => g.First()).ToList())
+            SetPending(species, normovana, value);
+    }
+
+    private void DiscardChanges() => pending.Clear();
+
+    private async Task SaveChanges()
+    {
+        saving = true;
+        StateHasChanged();
+        await Task.Yield();
+        try
+        {
+            var all = (await Seasons.GetAllAsync()).ToList();
+            foreach (var ((category, species), st) in pending.ToList())
+            {
+                foreach (var r in all.Where(r => r.Category == category && r.SpeciesName == species))
+                {
+                    var wasListed = r.IsNormovana || r.IsNenormovana;
+                    r.IsNormovana = st.N;
+                    r.IsNenormovana = st.NN;
+                    // Zvěř bez doby lovu nemůže být normovaná; zařadí se do nenormované.
+                    if (!HasSeason(r) && r.IsNormovana)
+                    {
+                        r.IsNormovana = false;
+                        r.IsNenormovana = true;
+                    }
+                    // Doba lovu se do seznamu přenese při zařazení; při vyřazení z obou seznamů se smaže.
+                    var isListed = r.IsNormovana || r.IsNenormovana;
+                    if (isListed && !wasListed) r.CopySeasonToHunt();
+                    else if (!isListed) r.ClearHuntSeason();
+                    await Seasons.UpdateAsync(r);
+                }
+            }
+            pending.Clear();
+            Snackbar.Add("Zvěř byla přenesena do honitby.", Severity.Success);
+        }
+        finally
+        {
+            saving = false;
+            if (crud is not null) await crud.ReloadAsync();
+        }
     }
 
     // Zaškrtnutí platí pro celou zvěř: stejné zařazení dostanou všechny její kategorie.
     // Zvěř bez doby lovu nemůže být normovaná; zaškrtnutí ji zařadí do nenormované.
     private static bool HasSeason(GameSeason s) => s.FromDay is not null && s.FromMonth is not null && s.ToDay is not null && s.ToMonth is not null;
 
-    private Task SetNormovana(GameSeason s, bool value) => SetForSpecies(s, value, normovana: HasSeason(s));
+    private void SetNormovana(GameSeason s, bool value) => SetPending(s, true, value);
 
-    private Task SetNenormovana(GameSeason s, bool value) => SetForSpecies(s, value, normovana: false);
-
-    private async Task SetForSpecies(GameSeason s, bool value, bool normovana, bool reload = true)
-    {
-        var rows = (await Seasons.GetAllAsync())
-            .Where(r => r.Category == s.Category && r.SpeciesName == s.SpeciesName)
-            .ToList();
-        if (rows.Count == 0) rows.Add(s);
-        foreach (var r in rows)
-        {
-            var wasListed = r.IsNormovana || r.IsNenormovana;
-            if (normovana) r.IsNormovana = value; else r.IsNenormovana = value;
-            if (!HasSeason(r) && r.IsNormovana)
-            {
-                r.IsNormovana = false;
-                r.IsNenormovana = true;
-            }
-            // Doba lovu se do seznamu přenese při zařazení; při vyřazení z obou seznamů se smaže.
-            var isListed = r.IsNormovana || r.IsNenormovana;
-            if (isListed && !wasListed) r.CopySeasonToHunt();
-            else if (!isListed) r.ClearHuntSeason();
-            await Seasons.UpdateAsync(r);
-        }
-        if (reload && crud is not null) await crud.ReloadAsync();
-    }
+    private void SetNenormovana(GameSeason s, bool value) => SetPending(s, false, value);
 
     private static string? Validate(GameSeason s)
     {
