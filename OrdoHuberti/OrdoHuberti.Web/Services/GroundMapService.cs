@@ -81,22 +81,24 @@ public sealed class GroundMapService
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String || type.GetString() != "Polygon" ||
-                !root.TryGetProperty("coordinates", out var rings) || rings.ValueKind != JsonValueKind.Array || rings.GetArrayLength() != 1)
-                throw new ValidationException("Hranice musí být GeoJSON Polygon s jedním obrysem.");
-            var ring = rings[0];
-            if (ring.ValueKind != JsonValueKind.Array || ring.GetArrayLength() < 4 || ring.GetArrayLength() > 10001)
-                throw new ValidationException("Hranice musí mít 3 až 10 000 vrcholů a uzavřený obrys.");
-            var points = new List<(double Lon, double Lat)>();
-            foreach (var point in ring.EnumerateArray())
+                !root.TryGetProperty("coordinates", out var rings) || rings.ValueKind != JsonValueKind.Array || rings.GetArrayLength() is < 1 or > 20)
+                throw new ValidationException("Hranice musí být GeoJSON Polygon s vnějším obrysem a nejvýše 19 výřezy (obora, enkláva).");
+            foreach (var ring in rings.EnumerateArray())
             {
-                if (point.ValueKind != JsonValueKind.Array || point.GetArrayLength() != 2 ||
-                    point[0].ValueKind != JsonValueKind.Number || !point[0].TryGetDouble(out var x) || !double.IsFinite(x) || Math.Abs(x) > 180 ||
-                    point[1].ValueKind != JsonValueKind.Number || !point[1].TryGetDouble(out var y) || !double.IsFinite(y) || Math.Abs(y) > 85.05112878)
-                    throw new ValidationException("Hranice obsahuje neplatné souřadnice.");
-                points.Add((x, y));
+                if (ring.ValueKind != JsonValueKind.Array || ring.GetArrayLength() < 4 || ring.GetArrayLength() > 10001)
+                    throw new ValidationException("Každý obrys musí mít 3 až 10 000 vrcholů a být uzavřený.");
+                var points = new List<(double Lon, double Lat)>();
+                foreach (var point in ring.EnumerateArray())
+                {
+                    if (point.ValueKind != JsonValueKind.Array || point.GetArrayLength() != 2 ||
+                        point[0].ValueKind != JsonValueKind.Number || !point[0].TryGetDouble(out var x) || !double.IsFinite(x) || Math.Abs(x) > 180 ||
+                        point[1].ValueKind != JsonValueKind.Number || !point[1].TryGetDouble(out var y) || !double.IsFinite(y) || Math.Abs(y) > 85.05112878)
+                        throw new ValidationException("Hranice obsahuje neplatné souřadnice.");
+                    points.Add((x, y));
+                }
+                if (points[0] != points[^1] || points.Take(points.Count - 1).Distinct().Count() < 3)
+                    throw new ValidationException("Každý obrys musí být uzavřený a mít alespoň tři různé vrcholy.");
             }
-            if (points[0] != points[^1] || points.Take(points.Count - 1).Distinct().Count() < 3)
-                throw new ValidationException("Hranice musí být uzavřená a mít alespoň tři různé vrcholy.");
         }
         catch (JsonException)
         {

@@ -77,7 +77,7 @@
         </div>
         
         <MudTextField T="string" @bind-Value="settings.BoundaryGeoJson" Label="Hranice GeoJSON (volitelná)" Lines="4" Variant="Variant.Outlined" Class="mb-2" />
-        <MudText Color="Color.Secondary" Class="mb-2">Lze také vložit GeoJSON Polygon s jedním uzavřeným obrysem. Po uložení se zobrazí na mapě.</MudText>
+        <MudText Color="Color.Secondary" Class="mb-2">Lze také vložit GeoJSON Polygon (vnější obrys, další obrysy jsou výřezy, např. obora). Po uložení se zobrazí na mapě.</MudText>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady || saving)" OnClick="Save">@(saving ? "Ukládám…" : "Uložit mapu")</MudButton>
     }
     else if (string.IsNullOrEmpty(settings.BoundaryGeoJson))

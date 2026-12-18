@@ -59,6 +59,7 @@ public static class DatabaseSeeder
         FillGroundProfile(db, DefaultHonitbaName, new GroundSeed("Třebějice, Závsí, Lžín, Dírná", "3110110052", "CZ 31D06330", 1301m, 49.2445, 14.8198, 13));
         FillGroundProfile(db, SecondHonitbaName, new GroundSeed("Komárov", "3110110062", "CZ 31D06396", 604m, 49.2540, 14.5936, 14));
         CorrectKomarovView(db);
+        CutTrebejiceEnclosure(db);
         db.SaveChanges();
 
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
@@ -117,6 +118,37 @@ public static class DatabaseSeeder
         ground.MapLatitude = 49.2540;
         ground.MapLongitude = 14.5936;
         ground.MapZoom = 14;
+    }
+
+    // Obora u Třebějic (enkláva ležící na hranici honitby, obrys z ÚHÚL) se do uložené hranice přidá jako výřez, aby ji mapa nevyplňovala.
+    // Mění se jen hranice s jedním obrysem, do které obora zapadá (většina vrcholů uvnitř); opakované spuštění nic nemění.
+    private const string TrebejiceEnclosureJson = "[[14.814529,49.246728],[14.813705,49.246758],[14.813172,49.246803],[14.812566,49.246889],[14.8124,49.246946],[14.812081,49.247007],[14.811712,49.247132],[14.811591,49.247199],[14.810794,49.247466],[14.810694,49.247679],[14.81071,49.248296],[14.810859,49.24908],[14.811021,49.249467],[14.811905,49.249176],[14.811941,49.249342],[14.812248,49.249366],[14.812311,49.249196],[14.812702,49.248986],[14.812902,49.248834],[14.813038,49.248188],[14.813358,49.248166],[14.813907,49.248106],[14.814589,49.248108],[14.814529,49.246728]]";
+
+    private static void CutTrebejiceEnclosure(AppDbContext db)
+    {
+        var ground = db.Grounds.FirstOrDefault(g => g.UhulCode == "3110110052");
+        if (ground is null || string.IsNullOrWhiteSpace(ground.BoundaryGeoJson)) return;
+        try
+        {
+            var root = System.Text.Json.Nodes.JsonNode.Parse(ground.BoundaryGeoJson);
+            if (root?["type"]?.GetValue<string>() != "Polygon" || root["coordinates"] is not System.Text.Json.Nodes.JsonArray rings || rings.Count != 1) return;
+            var outer = rings[0]!.AsArray().Select(p => (X: p![0]!.GetValue<double>(), Y: p[1]!.GetValue<double>())).ToList();
+            var hole = System.Text.Json.Nodes.JsonNode.Parse(TrebejiceEnclosureJson)!.AsArray()
+                .Select(p => (X: p![0]!.GetValue<double>(), Y: p[1]!.GetValue<double>())).ToList();
+            if (hole.Count(p => PointInRing(p, outer)) * 2 <= hole.Count) return;
+            rings.Add(System.Text.Json.Nodes.JsonNode.Parse(TrebejiceEnclosureJson));
+            ground.BoundaryGeoJson = root.ToJsonString();
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or FormatException or NullReferenceException) { }
+    }
+
+    private static bool PointInRing((double X, double Y) pt, List<(double X, double Y)> ring)
+    {
+        var inside = false;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+            if ((ring[i].Y > pt.Y) != (ring[j].Y > pt.Y) && pt.X < (ring[j].X - ring[i].X) * (pt.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X)
+                inside = !inside;
+        return inside;
     }
 
     // Druhá honitba je zatím pevná; později půjde přidávat z aplikace.
