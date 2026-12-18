@@ -7,6 +7,7 @@ Poslední nasazený stav: commit `d532dc1` na `main`, nasazeno na Azure (`https:
 - Členové, akce, úlovky, body zájmu, honitba a mapa, export CSV, menu a přehled (MudBlazor).
 - Počasí v honitbě a sdílení polohy na mapě (jen web, obnova každou minutu).
 - Více honiteb (jen web): nad menu je přepínač honiteb, vidí ho jen hospodář, předseda a administrátor. Každá honitba má vlastní data. Zatím jsou dvě pevné, Třebějice a Komárov; přidávání z aplikace přijde později. Zvolená honitba se pamatuje v cookie `oh_honitba`. V cizí honitbě se uživateli automaticky založí vlastní člen (stejný e-mail a role).
+- Údaje honitby (kód ÚHÚL, kód SVS, výměra, kraj, okres, ORP, poznámka) a výchozí poloha mapy se doplní při startu honitbám bez kódu ÚHÚL: Komárov (604 ha) a Třebějice z údajů Mysliveckého portálu (u Třebějic jsou to údaje „Obora Rokle“, 6 ha, k ověření). Hranice honitby (GeoJSON) zatím nejsou.
 - Administrace:
   - Doby lovu: tři skupiny (Spárkatá, Drobná, Zvěř myslivosti škodící) se přepínají výběrem jedné kategorie nad tabulkou (nadpis ukazuje vybranou), výchozí je Spárkatá; jen ta se dělí na pohlaví a věkové třídy. Zaškrtnutí Normovaná/Nenormovaná platí pro celou zvěř; zvěř bez doby lovu jde jen mezi nenormovanou.
   - Zvěř normovaná a nenormovaná: seznamy s volitelným alternativním názvem kategorie (např. mládě), který má ve výběrech přednost.
