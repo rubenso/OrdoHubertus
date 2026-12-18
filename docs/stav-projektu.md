@@ -25,6 +25,7 @@ Poslední nasazený stav: commit `95e9f3c` na `main`, nasazeno na Azure (`https:
 - Akce: „Myslivecký ples“ a „Poslední leč“.
 - Řazení vzestupně a sestupně ve všech tabulkách.
 - Další moduly webu: Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky, Krmení, Stavy zvěře, Uhynulá zvěř, Škody.
+- Menu: skupina Spolek (Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky) je na konci pod Hospodařením. Nástěnka je na přehledu jako běžící titulky (platná oznámení, připnutá první; po najetí myší se zastaví, klik otevře Nástěnku); jen web.
 
 ## Rozpracované a k ověření
 
