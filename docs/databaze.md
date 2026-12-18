@@ -26,10 +26,10 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 | `Ledger` | Spolek → Pokladna | Date, Kind (příjem/výdaj), Category, Amount, DocumentNumber, Description | MemberId → Members |
 | `GuestPermits` | Spolek → Povolenky hostů | GuestName, GuestContact, ValidFrom, ValidTo, Scope, Fee, Paid | IssuedByMemberId → Members |
 | `Feedings` | Honitba → Krmení a solení | Date, Feed, QuantityKg, Note | PointId → Points, MemberId → Members |
-| `GameCounts` | Honitba → Stavy zvěře | Year, Type (jarní/podzimní/sčítání), Species, Sex, Count, Method | |
-| `FoundGame` | Honitba → Uhynulá zvěř | Date, Species, Sex, Cause, Latitude, Longitude, ReportedToVet | MemberId → Members |
-| `Damages` | Honitba → Škody zvěří | Date, OwnerName, CadastralArea, ParcelNumber, Crop, Species, AreaHa, Amount, Status, Latitude, Longitude | |
-| `GameSeasons` | Administrace → Zákon o myslivosti → Doby lovu; Zvěř obhospodařovaná lovem | Category (skupina dle zákona), SpeciesName (zvěř), AgeSexCategory (kategorie pohlaví/věku), ShortName (Název 2, editovatelný), FromDay, FromMonth, ToDay, ToMonth (vše null = bez doby lovu), Note, IsNormovana, IsNenormovana (zařazení zaškrtnutím u řádku); LawName (Název dle zákona) se počítá z druhu a kategorie, neukládá se | Výchozí data (49 řádků) doplní server každému spolku bez dob lovu |
+| `GameCounts` | Honitba → Stavy zvěře | Year, Type (jarní/podzimní/sčítání), GameId (→ GameSeasons), Count, Method | |
+| `FoundGame` | Honitba → Uhynulá zvěř | Date, GameId (→ GameSeasons), Cause, Latitude, Longitude, ReportedToVet | MemberId → Members |
+| `Damages` | Honitba → Škody zvěří | Date, OwnerName, CadastralArea, ParcelNumber, Crop, SpeciesName (druh zvěře z Doby lovu, text), AreaHa, Amount, Status, Latitude, Longitude | |
+| `GameSeasons` | Administrace → Zákon o myslivosti → Doby lovu; Zvěř obhospodařovaná lovem | Category (skupina dle zákona), SpeciesName (zvěř), AgeSexCategory (kategorie pohlaví/věku), ShortName (Alternativní název kategorie, volitelný, ve výběrech má přednost před AgeSexCategory), FromDay, FromMonth, ToDay, ToMonth (vše null = bez doby lovu), Note, IsNormovana, IsNenormovana (zařazení zaškrtnutím, platí pro všechny kategorie dané zvěře); LawName, CategoryText a DisplayName se počítají, neukládají se | Výchozí katalog (spárkatá zvěř rozdělená na samec I./II./III. věková třída, samice, zvěř do 2 let; drobná a pernatá jen dle pohlaví) doplní server každému spolku bez dob lovu. Klient ho dostává přes sync jen pro čtení. Zvěř ve výběrech je jen ta zařazená jako normovaná nebo nenormovaná |
 | `LookupLabels` | Administrace → Číselníky | Kind (název výčtu, např. `EventType`), Code (hodnota výčtu, pevná), Label (zobrazený název, editovatelný) | unikátní (TenantId, Kind, Code); výchozí názvy doplní server, chybějící řádky se dopíší při startu |
 | `MemberLocations` | Sdílení polohy (přihlášený člen na mapě honitby) | MemberId (PK), Latitude, Longitude, Accuracy, UpdatedAt | MemberId → Members, jeden řádek na člena, drží se jen poslední poloha |
 
@@ -54,7 +54,7 @@ erDiagram
 	Ledger { guid Id date Date int Kind decimal Amount }
 	GuestPermits { guid Id string GuestName date ValidFrom date ValidTo decimal Fee }
 	Feedings { guid Id date Date int Feed decimal QuantityKg }
-	GameCounts { guid Id int Year int Type int Species int Count }
+	GameCounts { guid Id int Year int Type guid GameId int Count }
 	FoundGame { guid Id date Date int Cause double Latitude double Longitude }
 	Damages { guid Id string OwnerName string CadastralArea string ParcelNumber decimal Amount }
 	GameSeasons { guid Id string Category string SpeciesName string AgeSexCategory string ShortName int FromDay int ToDay bool IsNormovana bool IsNenormovana }
@@ -64,7 +64,7 @@ erDiagram
 
 ## Zapojení do architektury
 
-- **Entity**: `OrdoHuberti.Shared\Models\Modules.cs`, české popisky v `Labels.cs`. Názvy položek číselníků se čtou z `LookupLabels` a `Labels.SetOverrides` je přepíše při startu webu; `Labels.Cz()` vrací výchozí název, pokud přepis chybí. Členové (`MemberRole`) a zvěř (`Species`) nejsou v číselnících. Migrace `ReplaceManagedGamesWithLookups` zahodila tabulky `ManagedGames` a `ManagedGameSpecies`; výběr zvěře přenesla do příznaků `IsNormovana` a `IsNenormovana`, názvy a poznámky těchto skupin se ztratily.
+- **Entity**: `OrdoHuberti.Shared\Models\Modules.cs`, české popisky v `Labels.cs`. Názvy položek číselníků se čtou z `LookupLabels` a `Labels.SetOverrides` je přepíše při startu webu; `Labels.Cz()` vrací výchozí název, pokud přepis chybí. Členové (`MemberRole`) a zvěř nejsou v číselnících. Úlovky, plán, stavy zvěře a úhyn odkazují na zvěř přes `GameId` (řádek `GameSeasons`, bez cizího klíče, protože řádky lze měkce mazat); názvy se překládají přes `GameLookup`. Enumy `Species` a `Sex` byly odstraněny migrací `GameFromSeasonList`, která smazala původní testovací data zvěře. Migrace `ReplaceManagedGamesWithLookups` zahodila tabulky `ManagedGames` a `ManagedGameSpecies`; výběr zvěře přenesla do příznaků `IsNormovana` a `IsNenormovana`, názvy a poznámky těchto skupin se ztratily.
 - **Databáze**: `DbSet` a konfigurace (`ConfigureModules`) v `AppDbContext`, migrace `AddHospodarModules`.
 - **Služba**: jedno obecné `ICrudService<T>` (`EfCrudService<T>`) pro všechny moduly, registrované jako otevřený generický typ v `AddOrdoHuberti`. Pracuje jen se záznamy aktivního spolku a maže příznakem.
 - **Stránky**: `OrdoHuberti.Web\Components\Modules\Pages\*.razor` nad společnou komponentou `CrudPage<T>` (seznam, dialog přidání a úpravy, potvrzení smazání, kontrola oprávnění). Nový modul tedy stačí entita, `DbSet`, migrace a ~50 řádků stránky.
