@@ -7,7 +7,11 @@
           AddText="Přidat" EditText="Upravit název" EmptyText="Zatím nejsou žádné položky."
           Create="() => new LookupLabel()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage"
           AllowAdd="false" AllowDelete="false">
-    <Header><MudTh>Číselník</MudTh><MudTh>Kód</MudTh><MudTh>Název</MudTh></Header>
+    <Header>
+        <SortTh T="LookupLabel" By="l => KindName(l.Kind)">Číselník</SortTh>
+        <SortTh T="LookupLabel" By="l => l.Code">Kód</SortTh>
+        <SortTh T="LookupLabel" By="l => l.Label">Název</SortTh>
+    </Header>
     <Row Context="l">
         <MudTd DataLabel="Číselník">@KindName(l.Kind)</MudTd>
         <MudTd DataLabel="Kód">@l.Code</MudTd>

@@ -2,7 +2,6 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <MudText Typo="Typo.h4" Class="me-auto" HtmlTag="h1">@Title</MudText>
-    <SortToggle @bind-Descending="descending" />
 </div>
 <MudText Color="Color.Secondary" Class="mb-3">
     Statický seznam, každoročně aktualizovaný. Zařazení se nastavuje zaškrtnutím u dob lovu.
@@ -14,14 +13,18 @@
 }
 else
 {
-    <MudTable Items="Displayed" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+    <MudTable Items="items" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
         <HeaderContent>
-            <MudTh>Zvěř</MudTh><MudTh>Název dle zákona</MudTh><MudTh>Název 2</MudTh><MudTh>Kategorie</MudTh><MudTh>Doba lovu</MudTh>
+            <SortTh T="GameSeason" By="s => s.SpeciesName">Zvěř</SortTh>
+            <SortTh T="GameSeason" By="s => s.LawName">Název dle zákona</SortTh>
+            <SortTh T="GameSeason" By="s => s.ShortName">Alternativní název</SortTh>
+            <SortTh T="GameSeason" By="s => s.AgeSexCategory">Kategorie</SortTh>
+            <SortTh T="GameSeason" By="s => s.SeasonText">Doba lovu</SortTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Zvěř">@context.SpeciesName</MudTd>
             <MudTd DataLabel="Název dle zákona">@context.LawName</MudTd>
-            <MudTd DataLabel="Název 2">@context.ShortName</MudTd>
+            <MudTd DataLabel="Alternativní název">@context.ShortName</MudTd>
             <MudTd DataLabel="Kategorie">@context.AgeSexCategory</MudTd>
             <MudTd DataLabel="Doba lovu">@context.SeasonText</MudTd>
         </RowTemplate>
@@ -38,9 +41,6 @@ else
     [Parameter, EditorRequired] public bool Normovana { get; set; }
 
     private List<GameSeason>? items;
-    private bool descending;
-
-    private IEnumerable<GameSeason> Displayed => descending ? items!.AsEnumerable().Reverse() : items!;
 
     protected override async Task OnInitializedAsync()
     {

@@ -6,7 +6,15 @@
 <CrudPage T="GameCount" Title="Stavy a sčítání zvěře" Description="Jarní kmenové stavy, podzimní stavy a výsledky sčítání podle druhu a pohlaví."
           AddText="Zapsat stav" EditText="Upravit stav" EmptyText="Zatím nejsou zapsané žádné stavy."
           Create="() => new GameCount()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><MudTh>Rok</MudTh><MudTh>Druh zjištění</MudTh><MudTh>Zvěř</MudTh><MudTh>Pohlaví</MudTh><MudTh Style="text-align:right">Počet</MudTh><MudTh>Metoda</MudTh><MudTh>Poznámka</MudTh></Header>
+    <Header>
+        <SortTh T="GameCount" By="c => c.Year">Rok</SortTh>
+        <SortTh T="GameCount" By="c => c.Type.Cz()">Druh zjištění</SortTh>
+        <SortTh T="GameCount" By="c => c.Species.Cz()">Zvěř</SortTh>
+        <SortTh T="GameCount" By="c => c.Sex.Cz()">Pohlaví</SortTh>
+        <SortTh T="GameCount" By="c => c.Count" Style="text-align:right">Počet</SortTh>
+        <SortTh T="GameCount" By="c => c.Method">Metoda</SortTh>
+        <SortTh T="GameCount" By="c => c.Note">Poznámka</SortTh>
+    </Header>
     <Row Context="c">
         <MudTd DataLabel="Rok">@c.Year</MudTd>
         <MudTd DataLabel="Druh zjištění">@c.Type.Cz()</MudTd>

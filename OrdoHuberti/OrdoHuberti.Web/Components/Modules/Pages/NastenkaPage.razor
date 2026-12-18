@@ -6,7 +6,11 @@
 <CrudPage T="Announcement" Title="Nástěnka" Description="Oznámení pro členy spolku. Připnutá oznámení jsou nahoře."
           AddText="Nové oznámení" EditText="Upravit oznámení" EmptyText="Zatím nejsou žádná oznámení."
           Create="() => new Announcement()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage" LargeDialog="true">
-    <Header><MudTh>Oznámení</MudTh><MudTh>Zveřejněno</MudTh><MudTh>Platí do</MudTh></Header>
+    <Header>
+        <SortTh T="Announcement" By="a => a.Title">Oznámení</SortTh>
+        <SortTh T="Announcement" By="a => a.PublishedOn">Zveřejněno</SortTh>
+        <SortTh T="Announcement" By="a => a.ExpiresOn">Platí do</SortTh>
+    </Header>
     <Row Context="a">
         <MudTd DataLabel="Oznámení">
             <strong>@(a.Pinned ? "📌 " : "")@a.Title</strong>

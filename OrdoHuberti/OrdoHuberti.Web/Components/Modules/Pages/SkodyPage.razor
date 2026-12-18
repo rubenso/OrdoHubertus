@@ -15,7 +15,16 @@
             </MudText>
         }
     </Summary>
-    <Header><MudTh>Datum</MudTh><MudTh>Vlastník</MudTh><MudTh>Pozemek</MudTh><MudTh>Plodina</MudTh><MudTh>Zvěř</MudTh><MudTh Style="text-align:right">Částka</MudTh><MudTh>Stav</MudTh><MudTh></MudTh></Header>
+    <Header>
+        <SortTh T="DamageClaim" By="d => d.Date">Datum</SortTh>
+        <SortTh T="DamageClaim" By="d => d.OwnerName">Vlastník</SortTh>
+        <SortTh T="DamageClaim" By="d => d.CadastralArea">Pozemek</SortTh>
+        <SortTh T="DamageClaim" By="d => d.Crop">Plodina</SortTh>
+        <SortTh T="DamageClaim" By="d => d.Species?.Cz()">Zvěř</SortTh>
+        <SortTh T="DamageClaim" By="d => d.Amount" Style="text-align:right">Částka</SortTh>
+        <SortTh T="DamageClaim" By="d => d.Status.Cz()">Stav</SortTh>
+        <MudTh></MudTh>
+    </Header>
     <Row Context="d">
         <MudTd DataLabel="Datum">@d.Date.ToString("d. M. yyyy")</MudTd>
         <MudTd DataLabel="Vlastník">@d.OwnerName</MudTd>

@@ -10,7 +10,6 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Členové</MudText>
-    <SortToggle @bind-Descending="descending" />
     @if (canManage)
     {
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" OnClick="OpenNew">Přidat člena</MudButton>
@@ -26,9 +25,14 @@
     <MudAlert Severity="Severity.Error" Class="mb-3">@error</MudAlert>
 }
 
-<MudTable Items="Sorted" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Md">
+<MudTable Items="members" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Md">
     <HeaderContent>
-        <MudTh>Jméno</MudTh><MudTh>Role</MudTh><MudTh>Zbrojní průkaz</MudTh><MudTh>Lovecký lístek</MudTh><MudTh>Příspěvek</MudTh><MudTh>Brigády (h)</MudTh>
+        <SortTh T="Member" By="m => m.FullName">Jméno</SortTh>
+        <SortTh T="Member" By="m => m.Role">Role</SortTh>
+        <SortTh T="Member" By="m => m.FirearmLicenseValidTo">Zbrojní průkaz</SortTh>
+        <SortTh T="Member" By="m => m.HuntingTicketValidTo">Lovecký lístek</SortTh>
+        <SortTh T="Member" By="m => m.FeePaid">Příspěvek</SortTh>
+        <SortTh T="Member" By="m => m.BrigadeHours">Brigády (h)</SortTh>
         @if (canManage && accountAdmin is not null) { <MudTh>Účet</MudTh> }
         <MudTh></MudTh>
     </HeaderContent>
@@ -153,10 +157,6 @@
     private bool canManage;
     private bool isAdmin;
     private Guid? myId;
-
-    private bool descending;
-
-    private IEnumerable<Member> Sorted => descending ? members.Reverse() : members;
 
     private IEnumerable<MemberRole> AssignableRoles =>
         Enum.GetValues<MemberRole>().Where(r => isAdmin || r != MemberRole.Admin);

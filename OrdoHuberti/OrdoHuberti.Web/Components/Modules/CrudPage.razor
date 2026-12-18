@@ -7,7 +7,6 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <MudText Typo="Typo.h4" Class="me-auto" HtmlTag="h1">@Title</MudText>
-    <SortToggle @bind-Descending="descending" />
     @if (canWrite && AllowAdd)
     {
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">@AddText</MudButton>
@@ -34,7 +33,7 @@
 }
 else
 {
-    <MudTable Items="Displayed" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+    <MudTable Items="items" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
         <HeaderContent>
             @Header
             <MudTh></MudTh>
@@ -93,7 +92,6 @@ else
     private string? error;
     private string? message;
     private DialogOptions dialogOptions = new();
-    private bool descending;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
@@ -116,7 +114,7 @@ else
     /// <summary>Zda je u řádků tlačítko pro smazání.</summary>
     [Parameter] public bool AllowDelete { get; set; } = true;
 
-    /// <summary>Sloupce hlavičky (MudTh).</summary>
+    /// <summary>Sloupce hlavičky; řaditelné klikem je SortTh, ostatní MudTh.</summary>
     [Parameter, EditorRequired] public RenderFragment Header { get; set; } = default!;
 
     /// <summary>Buňky řádku (MudTd s DataLabel kvůli zobrazení na telefonu).</summary>
@@ -152,8 +150,6 @@ else
             FullWidth = true,
             CloseOnEscapeKey = true,
         };
-
-    private IEnumerable<T> Displayed => descending ? items!.AsEnumerable().Reverse() : items!;
 
     private async Task Load()
     {

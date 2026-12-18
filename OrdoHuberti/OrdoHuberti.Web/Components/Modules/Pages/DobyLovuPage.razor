@@ -7,12 +7,22 @@
 <CrudPage T="GameSeason" Title="Doby lovu" Description="Doby lovu podle Zákona o myslivosti. Zvěř bez zadaného období nemá vyplněnou dobu lovu. Zaškrtnutím u řádku se zvěř zařadí do seznamu Normovaná nebo Nenormovaná."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><MudTh>Skupina</MudTh><MudTh>Zvěř</MudTh><MudTh>Název dle zákona</MudTh><MudTh>Název 2</MudTh><MudTh>Kategorie</MudTh><MudTh>Doba lovu</MudTh><MudTh>Poznámka</MudTh><MudTh>Normovaná</MudTh><MudTh>Nenormovaná</MudTh></Header>
+    <Header>
+        <SortTh T="GameSeason" By="s => s.Category">Skupina</SortTh>
+        <SortTh T="GameSeason" By="s => s.SpeciesName">Zvěř</SortTh>
+        <SortTh T="GameSeason" By="s => s.LawName">Název dle zákona</SortTh>
+        <SortTh T="GameSeason" By="s => s.ShortName">Alternativní název</SortTh>
+        <SortTh T="GameSeason" By="s => s.AgeSexCategory">Kategorie</SortTh>
+        <SortTh T="GameSeason" By="s => s.SeasonText">Doba lovu</SortTh>
+        <SortTh T="GameSeason" By="s => s.Note">Poznámka</SortTh>
+        <SortTh T="GameSeason" By="s => s.IsNormovana">Normovaná</SortTh>
+        <SortTh T="GameSeason" By="s => s.IsNenormovana">Nenormovaná</SortTh>
+    </Header>
     <Row Context="s">
         <MudTd DataLabel="Skupina">@s.Category</MudTd>
         <MudTd DataLabel="Zvěř">@s.SpeciesName</MudTd>
         <MudTd DataLabel="Název dle zákona">@s.LawName</MudTd>
-        <MudTd DataLabel="Název 2">@s.ShortName</MudTd>
+        <MudTd DataLabel="Alternativní název">@s.ShortName</MudTd>
         <MudTd DataLabel="Kategorie">@s.AgeSexCategory</MudTd>
         <MudTd DataLabel="Doba lovu">@s.SeasonText</MudTd>
         <MudTd DataLabel="Poznámka">@s.Note</MudTd>
@@ -30,7 +40,7 @@
             <MudTextField T="string" Label="Kategorie (pohlaví nebo věk)" @bind-Value="s.AgeSexCategory" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Např. srnec, laň, zvěř do 2 let věku. Prázdné nebo „všechny“ = bez kategorie." />
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudTextField T="string" Label="Název 2" @bind-Value="s.ShortName" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Krátký název, např. mládě." />
+            <MudTextField T="string" Label="Alternativní název" @bind-Value="s.ShortName" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Volitelné, např. mládě. Má přednost před názvem dle zákona ve výběrech v aplikaci." />
         </MudItem>
         <MudItem xs="12">
             <MudTextField T="string" Label="Název dle zákona (vypočítá se)" Value="s.LawName" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" />

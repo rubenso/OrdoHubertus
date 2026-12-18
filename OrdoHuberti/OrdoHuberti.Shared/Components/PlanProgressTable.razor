@@ -4,10 +4,13 @@
 }
 else
 {
-    <div class="d-flex justify-content-end mb-1"><SortToggle @bind-Descending="descending" /></div>
-    <MudTable Items="Sorted" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm">
+    <MudTable Items="Items" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
-            <MudTh>Druh</MudTh><MudTh>Pohlaví</MudTh><MudTh>Plán</MudTh><MudTh>Splněno</MudTh><MudTh Style="width:40%">Plnění</MudTh>
+            <SortTh T="PlanProgress" By="p => p.Species.Cz()">Druh</SortTh>
+            <SortTh T="PlanProgress" By="p => p.Sex.Cz()">Pohlaví</SortTh>
+            <SortTh T="PlanProgress" By="p => p.Planned">Plán</SortTh>
+            <SortTh T="PlanProgress" By="p => p.Done">Splněno</SortTh>
+            <SortTh T="PlanProgress" By="p => p.Percent" Style="width:40%">Plnění</SortTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Druh">@context.Species.Cz()</MudTd>
@@ -27,8 +30,4 @@ else
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<PlanProgress> Items { get; set; } = Array.Empty<PlanProgress>();
-
-    private bool descending;
-
-    private IEnumerable<PlanProgress> Sorted => descending ? Items.Reverse() : Items;
 }

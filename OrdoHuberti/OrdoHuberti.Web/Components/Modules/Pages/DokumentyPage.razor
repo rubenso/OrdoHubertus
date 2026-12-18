@@ -6,7 +6,12 @@
 <CrudPage T="DocumentLink" Title="Dokumenty" Description="Stanovy, zápisy, povolení a další dokumenty spolku. Zatím jako odkazy na soubory (např. sdílené úložiště)."
           AddText="Nový dokument" EditText="Upravit dokument" EmptyText="Zatím nejsou evidovány žádné dokumenty."
           Create="() => new DocumentLink()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
-    <Header><MudTh>Název</MudTh><MudTh>Kategorie</MudTh><MudTh>Platí do</MudTh><MudTh>Poznámka</MudTh></Header>
+    <Header>
+        <SortTh T="DocumentLink" By="d => d.Title">Název</SortTh>
+        <SortTh T="DocumentLink" By="d => d.Category.Cz()">Kategorie</SortTh>
+        <SortTh T="DocumentLink" By="d => d.ValidTo">Platí do</SortTh>
+        <SortTh T="DocumentLink" By="d => d.Note">Poznámka</SortTh>
+    </Header>
     <Row Context="d">
         <MudTd DataLabel="Název">
             @if (IsWebUrl(d.Url))

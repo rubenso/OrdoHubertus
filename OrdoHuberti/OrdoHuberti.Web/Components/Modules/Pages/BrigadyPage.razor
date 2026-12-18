@@ -19,7 +19,12 @@
             </MudText>
         }
     </Summary>
-    <Header><MudTh>Datum</MudTh><MudTh>Člen</MudTh><MudTh Style="text-align:right">Hodiny</MudTh><MudTh>Popis</MudTh></Header>
+    <Header>
+        <SortTh T="BrigadeEntry" By="b => b.Date">Datum</SortTh>
+        <SortTh T="BrigadeEntry" By="b => Name(b.MemberId)">Člen</SortTh>
+        <SortTh T="BrigadeEntry" By="b => b.Hours" Style="text-align:right">Hodiny</SortTh>
+        <SortTh T="BrigadeEntry" By="b => b.Description">Popis</SortTh>
+    </Header>
     <Row Context="b">
         <MudTd DataLabel="Datum">@b.Date.ToString("d. M. yyyy")</MudTd>
         <MudTd DataLabel="Člen">@Name(b.MemberId)</MudTd>

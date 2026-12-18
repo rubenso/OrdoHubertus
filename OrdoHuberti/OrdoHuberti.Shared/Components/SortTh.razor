@@ -1,0 +1,14 @@
+@typeparam T
+
+@* Hlavička sloupce MudTable: klik přepíná řazení vzestupně / sestupně. *@
+<MudTh Style="@Style" Class="@Class">
+    <MudTableSortLabel T="T" SortBy="By">@ChildContent</MudTableSortLabel>
+</MudTh>
+
+@code {
+    /// <summary>Klíč, podle kterého se sloupec řadí.</summary>
+    [Parameter, EditorRequired] public Func<T, object?> By { get; set; } = default!;
+    [Parameter] public string? Style { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -19,7 +19,15 @@
             <MudItem xs="12" sm="4"><StatCard Title="Zůstatek" Value="@Money(income - expense)" Color="@(income >= expense ? Color.Success : Color.Error)" /></MudItem>
         </MudGrid>
     </Summary>
-    <Header><MudTh>Datum</MudTh><MudTh>Druh</MudTh><MudTh>Kategorie</MudTh><MudTh Style="text-align:right">Částka</MudTh><MudTh>Člen</MudTh><MudTh>Doklad</MudTh><MudTh>Popis</MudTh></Header>
+    <Header>
+        <SortTh T="LedgerEntry" By="e => e.Date">Datum</SortTh>
+        <SortTh T="LedgerEntry" By="e => e.Kind.Cz()">Druh</SortTh>
+        <SortTh T="LedgerEntry" By="e => e.Category.Cz()">Kategorie</SortTh>
+        <SortTh T="LedgerEntry" By="e => e.Amount" Style="text-align:right">Částka</SortTh>
+        <SortTh T="LedgerEntry" By="e => members.FirstOrDefault(m => m.Id == e.MemberId)?.FullName">Člen</SortTh>
+        <SortTh T="LedgerEntry" By="e => e.DocumentNumber">Doklad</SortTh>
+        <SortTh T="LedgerEntry" By="e => e.Description">Popis</SortTh>
+    </Header>
     <Row Context="e">
         <MudTd DataLabel="Datum">@e.Date.ToString("d. M. yyyy")</MudTd>
         <MudTd DataLabel="Druh">@e.Kind.Cz()</MudTd>

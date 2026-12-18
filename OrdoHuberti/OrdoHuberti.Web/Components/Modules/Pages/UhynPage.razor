@@ -7,7 +7,15 @@
 <CrudPage T="FoundGameRecord" Title="Uhynulá zvěř" Description="Nálezy uhynulé zvěře včetně příčiny a polohy. Zapisovat může každý člen."
           AddText="Zapsat nález" EditText="Upravit nález" EmptyText="Zatím nejsou zapsané žádné nálezy." LargeDialog="true"
           Create="() => new FoundGameRecord()" Sort="Sort" WritePolicy="@Policies.FullMember" DeletePolicy="@Policies.Manage">
-    <Header><MudTh>Datum</MudTh><MudTh>Zvěř</MudTh><MudTh>Pohlaví</MudTh><MudTh>Příčina</MudTh><MudTh>Nahlášeno veterináři</MudTh><MudTh>Nálezce</MudTh><MudTh></MudTh></Header>
+    <Header>
+        <SortTh T="FoundGameRecord" By="f => f.Date">Datum</SortTh>
+        <SortTh T="FoundGameRecord" By="f => f.Species.Cz()">Zvěř</SortTh>
+        <SortTh T="FoundGameRecord" By="f => f.Sex.Cz()">Pohlaví</SortTh>
+        <SortTh T="FoundGameRecord" By="f => f.Cause.Cz()">Příčina</SortTh>
+        <SortTh T="FoundGameRecord" By="f => f.ReportedToVet">Nahlášeno veterináři</SortTh>
+        <SortTh T="FoundGameRecord" By="f => members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName">Nálezce</SortTh>
+        <MudTh></MudTh>
+    </Header>
     <Row Context="f">
         <MudTd DataLabel="Datum">@f.Date.ToString("d. M. yyyy")</MudTd>
         <MudTd DataLabel="Zvěř">@f.Species.Cz()</MudTd>

@@ -20,9 +20,12 @@
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="busy" OnClick="CreateServer" StartIcon="@Icons.Material.Filled.Backup">Vytvořit zálohu</MudButton>
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="api/admin/backup/download" data-enhance-nav="false" StartIcon="@Icons.Material.Filled.Download">Stáhnout aktuální zálohu (ZIP)</MudButton>
             </div>
-            <div class="d-flex justify-content-end mb-1"><SortToggle @bind-Descending="descending" /></div>
-            <MudTable Items="SortedBackups" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-3">
-                <HeaderContent><MudTh>Záloha</MudTh><MudTh>Vytvořena</MudTh><MudTh>Velikost</MudTh></HeaderContent>
+            <MudTable Items="backups" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-3">
+                <HeaderContent>
+                    <SortTh T="BackupInfo" By="b => b.Name">Záloha</SortTh>
+                    <SortTh T="BackupInfo" By="b => b.CreatedUtc">Vytvořena</SortTh>
+                    <SortTh T="BackupInfo" By="b => b.SizeBytes">Velikost</SortTh>
+                </HeaderContent>
                 <RowTemplate>
                     <MudTd DataLabel="Záloha">@context.Name</MudTd>
                     <MudTd DataLabel="Vytvořena">@context.CreatedUtc.ToLocalTime().ToString("d. M. yyyy HH:mm")</MudTd>
@@ -60,8 +63,6 @@
     private string? message;
     private bool isError;
     private bool busy;
-    private bool descending;
-    private IEnumerable<BackupInfo> SortedBackups => descending ? backups.Reverse() : backups;
 
     protected override async Task OnInitializedAsync()
     {

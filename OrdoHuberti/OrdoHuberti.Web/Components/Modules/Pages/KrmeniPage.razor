@@ -20,7 +20,14 @@
             </MudText>
         }
     </Summary>
-    <Header><MudTh>Datum</MudTh><MudTh>Místo</MudTh><MudTh>Krmivo</MudTh><MudTh Style="text-align:right">Množství</MudTh><MudTh>Zapsal</MudTh><MudTh>Poznámka</MudTh></Header>
+    <Header>
+        <SortTh T="FeedingRecord" By="f => f.Date">Datum</SortTh>
+        <SortTh T="FeedingRecord" By="f => points.FirstOrDefault(p => p.Id == f.PointId)?.Name">Místo</SortTh>
+        <SortTh T="FeedingRecord" By="f => f.Feed.Cz()">Krmivo</SortTh>
+        <SortTh T="FeedingRecord" By="f => f.QuantityKg" Style="text-align:right">Množství</SortTh>
+        <SortTh T="FeedingRecord" By="f => members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName">Zapsal</SortTh>
+        <SortTh T="FeedingRecord" By="f => f.Note">Poznámka</SortTh>
+    </Header>
     <Row Context="f">
         <MudTd DataLabel="Datum">@f.Date.ToString("d. M. yyyy")</MudTd>
         <MudTd DataLabel="Místo">@(points.FirstOrDefault(p => p.Id == f.PointId)?.Name ?? "—")</MudTd>
