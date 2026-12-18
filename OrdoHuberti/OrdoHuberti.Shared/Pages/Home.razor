@@ -27,7 +27,7 @@
             </div>
             @if (inSeason.Count == 0)
             {
-                <MudText Color="Color.Secondary">K tomuto datu není v době lovu žádná zvěř ze seznamů Normovaná a Nenormovaná.</MudText>
+                <MudText Color="Color.Secondary">K tomuto datu není v době lovu žádná zvěř.</MudText>
             }
             else
             {
@@ -146,7 +146,7 @@
         ? "Co smíš dnes lovit v naší honitbě"
         : $"Co smíš lovit dne {huntDate:d. M. yyyy} v naší honitbě";
 
-    private IReadOnlyList<(string Species, string Categories)> inSeason => lookup.Selectable
+    private IReadOnlyList<(string Species, string Categories)> inSeason => lookup.AllRows
         .Where(g => g.IsInSeason(DateOnly.FromDateTime(huntDate), groundType))
         .GroupBy(g => g.SpeciesName)
         .Select(g => (g.Key, string.Join(", ", g.Select(x => x.CategoryText)

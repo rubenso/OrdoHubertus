@@ -54,6 +54,8 @@ public static class DatabaseSeeder
 
         RenameDefaultTenant(db);
         RenameSecondTenant(db);
+        db.SaveChanges();
+        RemoveDuplicateHonitby(db);
         EnsureHonitba(db, SecondHonitbaName);
         EnsureHonitba(db, ThirdHonitbaName);
         db.SaveChanges();
@@ -86,6 +88,18 @@ public static class DatabaseSeeder
     {
         foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka" || t.Name == "Třbějice" || t.Name == "Třebějice").ToList())
             t.Name = DefaultHonitbaName;
+    }
+
+    // Chybné přejmenování založilo druhou honitbu stejného názvu; zůstane ta nejstarší, ostatní se i s daty (kaskádou) smaží.
+    private static void RemoveDuplicateHonitby(AppDbContext db)
+    {
+        foreach (var name in new[] { DefaultHonitbaName, SecondHonitbaName, ThirdHonitbaName })
+        {
+            var same = db.Tenants.Where(t => t.Name == name).AsEnumerable().OrderBy(t => t.UpdatedAt).ThenBy(t => t.Id).ToList();
+            if (same.Count < 2) continue;
+            db.Tenants.RemoveRange(same.Skip(1));
+            db.SaveChanges();
+        }
     }
 
     private static void RenameSecondTenant(AppDbContext db)
