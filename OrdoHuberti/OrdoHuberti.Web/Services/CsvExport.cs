@@ -21,7 +21,7 @@ public static class CsvExport
             return File(rows, $"clenove-{DateTime.Today:yyyyMMdd}.csv");
         }).RequireAuthorization(Policies.Staff);
 
-        app.MapGet("/export/ulovky.csv", async (int? rok, HttpContext ctx, ITenantContext tenant, IHarvestService harvest, IMemberService members) =>
+        app.MapGet("/export/ulovky.csv", async (int? rok, HttpContext ctx, ITenantContext tenant, IHarvestService harvest, IMemberService members, IGameCatalogService catalog) =>
         {
             var user = ctx.User;
             if (user.GetTenantId() != tenant.Current.Id || user.GetRole() is not { } role) return Results.Forbid();
@@ -30,15 +30,16 @@ public static class CsvExport
             var manage = Policies.IsManage(role);
             var myId = user.GetMemberId();
             var names = (await members.GetAllAsync()).ToDictionary(m => m.Id, m => m.FullName);
+            var game = await catalog.GetAsync();
 
-            var rows = new List<string[]> { new[] { "Datum", "Druh", "Pohlaví", "Lovec", "Váha (kg)", "Místo", "Šířka", "Délka", "Poznámka" } };
+            var rows = new List<string[]> { new[] { "Datum", "Druh", "Kategorie", "Lovec", "Váha (kg)", "Místo", "Šířka", "Délka", "Poznámka" } };
             foreach (var r in (await harvest.GetRecordsAsync(year)).OrderBy(r => r.Date))
             {
                 // Člen bez práv správy dostane jen své úlovky.
                 if (!manage && (myId is null || r.MemberId != myId)) continue;
                 rows.Add(new[]
                 {
-                    r.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), Text(r.Species.Cz()), Text(r.Sex.Cz()),
+                    r.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), Text(game.Species(r.GameId)), Text(game.Category(r.GameId)),
                     Text(r.MemberId is { } id && names.TryGetValue(id, out var n) ? n : null),
                     r.WeightKg is { } w ? Number(w) : "", Text(r.Place),
                     r.Latitude is { } la ? Number((decimal)la, 6) : "", r.Longitude is { } lo ? Number((decimal)lo, 6) : "",

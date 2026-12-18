@@ -95,7 +95,7 @@ public class AppDbContext : DbContext
             a.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        b.Entity<HarvestPlanItem>().HasIndex(p => new { p.TenantId, p.Year, p.Species, p.Sex }).IsUnique();
+        b.Entity<HarvestPlanItem>().HasIndex(p => new { p.TenantId, p.Year, p.GameId }).IsUnique();
         b.Entity<HarvestRecord>().HasIndex(r => new { r.TenantId, r.Date });
         b.Entity<HarvestRecord>().HasOne<Member>().WithMany().HasForeignKey(r => r.MemberId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<HuntEvent>().HasIndex(e => new { e.TenantId, e.Start });
@@ -145,6 +145,9 @@ public class AppDbContext : DbContext
         b.Entity<GameSeason>().Property(x => x.AgeSexCategory).HasMaxLength(200);
         b.Entity<GameSeason>().Property(x => x.ShortName).HasMaxLength(200);
         b.Entity<GameSeason>().Ignore(x => x.LawName);
+        b.Entity<GameSeason>().Ignore(x => x.CategoryText);
+        b.Entity<GameSeason>().Ignore(x => x.DisplayName);
+        b.Entity<DamageClaim>().Property(x => x.SpeciesName).HasMaxLength(200);
         b.Entity<GameSeason>().HasIndex(x => new { x.TenantId, x.Category });
         b.Entity<LookupLabel>().Property(x => x.Kind).HasMaxLength(100);
         b.Entity<LookupLabel>().Property(x => x.Label).HasMaxLength(200);

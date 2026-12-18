@@ -1,5 +1,6 @@
 ﻿@page "/stavy-zvere"
 @attribute [Authorize(Policy = Policies.FullMember)]
+@inject IGameCatalogService Catalog
 
 <PageTitle>Stavy zvěře</PageTitle>
 
@@ -9,8 +10,8 @@
     <Header>
         <SortTh T="GameCount" By="c => c.Year">Rok</SortTh>
         <SortTh T="GameCount" By="c => c.Type.Cz()">Druh zjištění</SortTh>
-        <SortTh T="GameCount" By="c => c.Species.Cz()">Zvěř</SortTh>
-        <SortTh T="GameCount" By="c => c.Sex.Cz()">Pohlaví</SortTh>
+        <SortTh T="GameCount" By="c => lookup.Species(c.GameId)">Zvěř</SortTh>
+        <SortTh T="GameCount" By="c => lookup.Category(c.GameId)">Kategorie</SortTh>
         <SortTh T="GameCount" By="c => c.Count" Style="text-align:right">Počet</SortTh>
         <SortTh T="GameCount" By="c => c.Method">Metoda</SortTh>
         <SortTh T="GameCount" By="c => c.Note">Poznámka</SortTh>
@@ -18,8 +19,8 @@
     <Row Context="c">
         <MudTd DataLabel="Rok">@c.Year</MudTd>
         <MudTd DataLabel="Druh zjištění">@c.Type.Cz()</MudTd>
-        <MudTd DataLabel="Zvěř">@c.Species.Cz()</MudTd>
-        <MudTd DataLabel="Pohlaví">@c.Sex.Cz()</MudTd>
+        <MudTd DataLabel="Zvěř">@lookup.Species(c.GameId)</MudTd>
+        <MudTd DataLabel="Kategorie">@lookup.Category(c.GameId)</MudTd>
         <MudTd DataLabel="Počet" Style="text-align:right">@c.Count</MudTd>
         <MudTd DataLabel="Metoda">@c.Method</MudTd>
         <MudTd DataLabel="Poznámka">@c.Note</MudTd>
@@ -29,8 +30,7 @@
             <MudNumericField Culture="OrdoTheme.Czech" T="int" Label="Rok" @bind-Value="c.Year" Min="2000" Max="2100" Format="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
         <MudItem xs="12" md="8"><EnumSelect T="CountType" Label="Druh zjištění" @bind-Value="c.Type" /></MudItem>
-        <MudItem xs="12" md="4"><EnumSelect T="Species" Label="Zvěř" @bind-Value="c.Species" /></MudItem>
-        <MudItem xs="12" md="4"><EnumSelect T="Sex" Label="Pohlaví" @bind-Value="c.Sex" /></MudItem>
+        <GamePicker Lookup="lookup" SpeciesLabel="Zvěř" @bind-Value="c.GameId" Md="4" />
         <MudItem xs="12" md="4">
             <MudNumericField Culture="OrdoTheme.Czech" T="int" Label="Počet" @bind-Value="c.Count" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
@@ -44,9 +44,14 @@
 </CrudPage>
 
 @code {
+    private GameLookup lookup = GameLookup.Empty;
+
+    protected override async Task OnInitializedAsync() => lookup = await Catalog.GetAsync();
+
     private static IEnumerable<GameCount> Sort(IEnumerable<GameCount> all) =>
-        all.OrderByDescending(c => c.Year).ThenBy(c => c.Type).ThenBy(c => c.Species);
+        all.OrderByDescending(c => c.Year).ThenBy(c => c.Type);
 
     private static string? Validate(GameCount c) =>
-        c.Count < 0 ? "Počet nesmí být záporný." : null;
+        c.GameId == Guid.Empty ? "Vyberte zvěř a její kategorii."
+        : c.Count < 0 ? "Počet nesmí být záporný." : null;
 }

@@ -35,7 +35,14 @@ public interface IHarvestService
     Task AddRecordAsync(HarvestRecord record);
     Task UpdateRecordAsync(HarvestRecord record);
     Task RemoveRecordAsync(Guid id);
-    Task SetPlanAsync(int year, Species species, Sex sex, int plannedCount);
+    Task SetPlanAsync(int year, Guid gameId, int plannedCount);
+}
+
+/// <summary>Seznam zvěře spolku (Doby lovu) jako podklad pro všechny výběry zvěře v aplikaci.</summary>
+public interface IGameCatalogService
+{
+    /// <summary>Všechny řádky seznamu včetně smažených, aby šel zobrazit název i u starších záznamů.</summary>
+    Task<GameLookup> GetAsync();
 }
 
 /// <summary>

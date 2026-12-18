@@ -181,14 +181,18 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         var plan = await db.PlanItems.AsNoTracking().Where(p => p.TenantId == tid && p.Year == year).ToListAsync();
         var done = (await db.Records.AsNoTracking()
                 .Where(r => r.TenantId == tid && r.Date >= from && r.Date <= to)
-                .Select(r => new { r.Species, r.Sex }).ToListAsync())
-            .GroupBy(r => (r.Species, r.Sex))
+                .Select(r => r.GameId).ToListAsync())
+            .GroupBy(g => g)
             .ToDictionary(g => g.Key, g => g.Count());
+        var names = await db.GameSeasons.AsNoTracking().IgnoreQueryFilters()
+            .Where(g => g.TenantId == tid).ToDictionaryAsync(g => g.Id);
 
-        var rows = plan.Select(p => new PlanProgress(p.Species, p.Sex, p.PlannedCount, done.GetValueOrDefault((p.Species, p.Sex))));
-        var unplanned = done.Where(d => !plan.Any(p => p.Species == d.Key.Species && p.Sex == d.Key.Sex))
-            .Select(d => new PlanProgress(d.Key.Species, d.Key.Sex, 0, d.Value));
-        return rows.Concat(unplanned).OrderBy(r => r.Species).ThenBy(r => r.Sex).ToList();
+        PlanProgress Row(Guid id, int planned, int count) =>
+            new(id, names.TryGetValue(id, out var g) ? g.SpeciesName : "—", g?.CategoryText ?? "", planned, count);
+
+        var rows = plan.Select(p => Row(p.GameId, p.PlannedCount, done.GetValueOrDefault(p.GameId)));
+        var unplanned = done.Where(d => plan.All(p => p.GameId != d.Key)).Select(d => Row(d.Key, 0, d.Value));
+        return rows.Concat(unplanned).OrderBy(r => r.Species).ThenBy(r => r.Category).ToList();
     }
 
     public async Task AddRecordAsync(HarvestRecord record)
@@ -209,8 +213,7 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         var r = await db.Records.FirstOrDefaultAsync(x => x.Id == record.Id && x.TenantId == tid);
         if (r is null) return;
         r.Date = record.Date;
-        r.Species = record.Species;
-        r.Sex = record.Sex;
+        r.GameId = record.GameId;
         r.WeightKg = record.WeightKg;
         r.Place = record.Place;
         r.Latitude = record.Latitude;
@@ -233,12 +236,12 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         await db.SaveChangesAsync();
     }
 
-    public async Task SetPlanAsync(int year, Species species, Sex sex, int plannedCount)
+    public async Task SetPlanAsync(int year, Guid gameId, int plannedCount)
     {
         var tid = TenantId;
         await using var db = await Factory.CreateDbContextAsync();
         var item = await db.PlanItems.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(p => p.TenantId == tid && p.Year == year && p.Species == species && p.Sex == sex);
+            .FirstOrDefaultAsync(p => p.TenantId == tid && p.Year == year && p.GameId == gameId);
 
         if (plannedCount <= 0)
         {
@@ -249,8 +252,8 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         {
             db.PlanItems.Add(new HarvestPlanItem
             {
-                Id = HarvestPlanItem.CreateId(tid, year, species, sex),
-                TenantId = tid, Year = year, Species = species, Sex = sex, PlannedCount = plannedCount,
+                Id = HarvestPlanItem.CreateId(tid, year, gameId),
+                TenantId = tid, Year = year, GameId = gameId, PlannedCount = plannedCount,
             });
         }
         else
@@ -260,6 +263,19 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         }
 
         await db.SaveChangesAsync();
+    }
+}
+
+internal sealed class EfGameCatalogService : EfServiceBase, IGameCatalogService
+{
+    public EfGameCatalogService(IDbContextFactory<AppDbContext> f, ITenantContext t) : base(f, t) { }
+
+    public async Task<GameLookup> GetAsync()
+    {
+        var tid = Tenant.Current.Id;
+        await using var db = await Factory.CreateDbContextAsync();
+        var all = await db.GameSeasons.AsNoTracking().IgnoreQueryFilters().Where(g => g.TenantId == tid).ToListAsync();
+        return new GameLookup(all);
     }
 }
 

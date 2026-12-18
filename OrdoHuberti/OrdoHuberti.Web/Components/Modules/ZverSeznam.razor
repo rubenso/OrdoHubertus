@@ -4,7 +4,7 @@
     <MudText Typo="Typo.h4" Class="me-auto" HtmlTag="h1">@Title</MudText>
 </div>
 <MudText Color="Color.Secondary" Class="mb-3">
-    Statický seznam, každoročně aktualizovaný. Zařazení se nastavuje zaškrtnutím u dob lovu.
+    Zvěř a její kategorie se zařazují zaškrtnutím v Doby lovu. Ve sloupci Alternativní název lze volitelně zadat vlastní název kategorie (např. mládě); ve výběrech v aplikaci má přednost před názvem dle zákona.
 </MudText>
 
 @if (items is null)
@@ -24,7 +24,10 @@ else
         <RowTemplate>
             <MudTd DataLabel="Zvěř">@context.SpeciesName</MudTd>
             <MudTd DataLabel="Název dle zákona">@context.LawName</MudTd>
-            <MudTd DataLabel="Alternativní název">@context.ShortName</MudTd>
+            <MudTd DataLabel="Alternativní název">
+                <MudTextField T="string" Value="@context.ShortName" ValueChanged="v => SaveAlternative(context, v)" Placeholder="volitelné"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" aria-label="Alternativní název" />
+            </MudTd>
             <MudTd DataLabel="Kategorie">@context.AgeSexCategory</MudTd>
             <MudTd DataLabel="Doba lovu">@context.SeasonText</MudTd>
         </RowTemplate>
@@ -41,6 +44,12 @@ else
     [Parameter, EditorRequired] public bool Normovana { get; set; }
 
     private List<GameSeason>? items;
+
+    private async Task SaveAlternative(GameSeason s, string? value)
+    {
+        s.ShortName = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        await Seasons.UpdateAsync(s);
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -1,4 +1,5 @@
 ﻿@inject IHarvestService Harvest
+@inject IGameCatalogService Catalog
 
 <Modal Title="@(isNew ? "Zapsat úlovek" : "Upravit úlovek")" OnClose="OnClose" Large="true">
     <EditForm Model="model" OnValidSubmit="Save">
@@ -7,8 +8,7 @@
             <MudItem xs="12" md="6">
                 <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Váha (kg)" @bind-Value="model.WeightKg" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
             </MudItem>
-            <MudItem xs="12" md="6"><EnumSelect T="Species" Label="Druh zvěře" @bind-Value="model.Species" /></MudItem>
-            <MudItem xs="12" md="6"><EnumSelect T="Sex" Label="Pohlaví" @bind-Value="model.Sex" /></MudItem>
+            <GamePicker Lookup="lookup" @bind-Value="model.GameId" />
             @if (CanManage)
             {
                 <MudItem xs="12"><MemberSelect Label="Lovec" Members="Members" @bind-Value="model.MemberId" /></MudItem>
@@ -34,6 +34,7 @@
 
 @code {
     private HarvestRecord model = new();
+    private GameLookup lookup = GameLookup.Empty;
     private bool isNew;
     private bool saving;
     private string? error;
@@ -48,14 +49,15 @@
     [Parameter] public EventCallback OnSaved { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        lookup = await Catalog.GetAsync();
         isNew = Record is null;
         if (Record is { } r)
         {
             model = new HarvestRecord
             {
-                Id = r.Id, TenantId = r.TenantId, Date = r.Date, Species = r.Species, Sex = r.Sex, MemberId = r.MemberId,
+                Id = r.Id, TenantId = r.TenantId, Date = r.Date, GameId = r.GameId, MemberId = r.MemberId,
                 WeightKg = r.WeightKg, Place = r.Place, Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note,
             };
         }
@@ -80,6 +82,7 @@
             model.MemberId = MyId;
         }
 
+        if (model.GameId == Guid.Empty) { error = "Vyberte zvěř a její kategorii."; return; }
         if (model.WeightKg is < 0) { error = "Váha nemůže být záporná."; return; }
 
         saving = true;

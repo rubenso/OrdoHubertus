@@ -172,8 +172,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<string>("ParcelNumber")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("Species")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("SpeciesName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
@@ -302,6 +303,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
@@ -321,12 +325,6 @@ namespace OrdoHuberti.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("ReportedToVet")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Sex")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Species")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TenantId")
@@ -357,6 +355,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<int>("Count")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
@@ -368,12 +369,6 @@ namespace OrdoHuberti.Data.Migrations
 
                     b.Property<string>("Note")
                         .HasColumnType("TEXT");
-
-                    b.Property<int>("Sex")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Species")
-                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("TEXT");
@@ -532,6 +527,9 @@ namespace OrdoHuberti.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
@@ -539,12 +537,6 @@ namespace OrdoHuberti.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("PlannedCount")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Sex")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Species")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TenantId")
@@ -562,7 +554,7 @@ namespace OrdoHuberti.Data.Migrations
 
                     b.HasIndex("TenantId", "UpdatedAt");
 
-                    b.HasIndex("TenantId", "Year", "Species", "Sex")
+                    b.HasIndex("TenantId", "Year", "GameId")
                         .IsUnique();
 
                     b.ToTable("PlanItems");
@@ -575,6 +567,9 @@ namespace OrdoHuberti.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GameId")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsDeleted")
@@ -597,12 +592,6 @@ namespace OrdoHuberti.Data.Migrations
 
                     b.Property<string>("Place")
                         .HasColumnType("TEXT");
-
-                    b.Property<int>("Sex")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Species")
-                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("TEXT");

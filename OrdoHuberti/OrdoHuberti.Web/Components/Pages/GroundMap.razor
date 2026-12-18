@@ -11,6 +11,7 @@
 @inject IGroundService Ground
 @inject ILocationService Locations
 @inject IHarvestService Harvest
+@inject IGameCatalogService Catalog
 @inject IMemberService MemberList
 @inject IJSRuntime JS
 
@@ -191,13 +192,14 @@
     {
         if (module is null || mapId is null) return;
         var names = memberList.ToDictionary(m => m.Id, m => m.FullName);
+        var game = await Catalog.GetAsync();
         var records = (await Harvest.GetRecordsAsync(DateTime.Today.Year))
             .Where(r => r.Latitude is not null && r.Longitude is not null)
             .Select(r => new
             {
                 r.Latitude,
                 r.Longitude,
-                Title = $"{r.Species.Cz()} ({r.Sex.Cz()})",
+                Title = game.Name(r.GameId),
                 Detail = $"{r.Date:d. M. yyyy}{(r.MemberId is { } id && names.TryGetValue(id, out var n) ? ", " + n : "")}{(r.WeightKg is { } w ? $", {w} kg" : "")}",
             })
             .ToList();

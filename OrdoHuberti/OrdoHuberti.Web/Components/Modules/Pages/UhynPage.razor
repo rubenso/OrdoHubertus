@@ -1,16 +1,17 @@
 @page "/uhyn"
 @attribute [Authorize(Policy = Policies.FullMember)]
 @inject IMemberService Members
+@inject IGameCatalogService Catalog
 
 <PageTitle>Uhynulá zvěř</PageTitle>
 
 <CrudPage T="FoundGameRecord" Title="Uhynulá zvěř" Description="Nálezy uhynulé zvěře včetně příčiny a polohy. Zapisovat může každý člen."
           AddText="Zapsat nález" EditText="Upravit nález" EmptyText="Zatím nejsou zapsané žádné nálezy." LargeDialog="true"
-          Create="() => new FoundGameRecord()" Sort="Sort" WritePolicy="@Policies.FullMember" DeletePolicy="@Policies.Manage">
+          Create="() => new FoundGameRecord()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.FullMember" DeletePolicy="@Policies.Manage">
     <Header>
         <SortTh T="FoundGameRecord" By="f => f.Date">Datum</SortTh>
-        <SortTh T="FoundGameRecord" By="f => f.Species.Cz()">Zvěř</SortTh>
-        <SortTh T="FoundGameRecord" By="f => f.Sex.Cz()">Pohlaví</SortTh>
+        <SortTh T="FoundGameRecord" By="f => lookup.Species(f.GameId)">Zvěř</SortTh>
+        <SortTh T="FoundGameRecord" By="f => lookup.Category(f.GameId)">Kategorie</SortTh>
         <SortTh T="FoundGameRecord" By="f => f.Cause.Cz()">Příčina</SortTh>
         <SortTh T="FoundGameRecord" By="f => f.ReportedToVet">Nahlášeno veterináři</SortTh>
         <SortTh T="FoundGameRecord" By="f => members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName">Nálezce</SortTh>
@@ -18,8 +19,8 @@
     </Header>
     <Row Context="f">
         <MudTd DataLabel="Datum">@f.Date.ToString("d. M. yyyy")</MudTd>
-        <MudTd DataLabel="Zvěř">@f.Species.Cz()</MudTd>
-        <MudTd DataLabel="Pohlaví">@f.Sex.Cz()</MudTd>
+        <MudTd DataLabel="Zvěř">@lookup.Species(f.GameId)</MudTd>
+        <MudTd DataLabel="Kategorie">@lookup.Category(f.GameId)</MudTd>
         <MudTd DataLabel="Příčina">@f.Cause.Cz()</MudTd>
         <MudTd DataLabel="Nahlášeno veterináři">@(f.ReportedToVet ? "ano" : "ne")</MudTd>
         <MudTd DataLabel="Nálezce">@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</MudTd>
@@ -32,8 +33,7 @@
     </Row>
     <Form Context="f">
         <MudItem xs="12" md="4"><DateField Label="Datum nálezu" @bind-Value="f.Date" /></MudItem>
-        <MudItem xs="12" md="4"><EnumSelect T="Species" Label="Zvěř" @bind-Value="f.Species" /></MudItem>
-        <MudItem xs="12" md="4"><EnumSelect T="Sex" Label="Pohlaví" @bind-Value="f.Sex" /></MudItem>
+        <GamePicker Lookup="lookup" SpeciesLabel="Zvěř" @bind-Value="f.GameId" Md="4" />
         <MudItem xs="12" md="4"><EnumSelect T="FoundCause" Label="Příčina" @bind-Value="f.Cause" /></MudItem>
         <MudItem xs="12" md="4"><MemberSelect Label="Nálezce" Members="members" @bind-Value="f.MemberId" /></MudItem>
         <MudItem xs="12" md="4" Class="d-flex align-center">
@@ -48,8 +48,15 @@
 
 @code {
     private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private GameLookup lookup = GameLookup.Empty;
 
-    protected override async Task OnInitializedAsync() => members = await Members.GetAllAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        members = await Members.GetAllAsync();
+        lookup = await Catalog.GetAsync();
+    }
+
+    private static string? Validate(FoundGameRecord f) => f.GameId == Guid.Empty ? "Vyberte zvěř a její kategorii." : null;
 
     private static IEnumerable<FoundGameRecord> Sort(IEnumerable<FoundGameRecord> all) => all.OrderByDescending(f => f.Date);
 }

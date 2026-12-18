@@ -1,5 +1,6 @@
 ﻿@page "/skody"
 @attribute [Authorize(Policy = Policies.FullMember)]
+@inject IGameCatalogService Catalog
 
 <PageTitle>Škody zvěří</PageTitle>
 
@@ -20,7 +21,7 @@
         <SortTh T="DamageClaim" By="d => d.OwnerName">Vlastník</SortTh>
         <SortTh T="DamageClaim" By="d => d.CadastralArea">Pozemek</SortTh>
         <SortTh T="DamageClaim" By="d => d.Crop">Plodina</SortTh>
-        <SortTh T="DamageClaim" By="d => d.Species?.Cz()">Zvěř</SortTh>
+        <SortTh T="DamageClaim" By="d => d.SpeciesName">Zvěř</SortTh>
         <SortTh T="DamageClaim" By="d => d.Amount" Style="text-align:right">Částka</SortTh>
         <SortTh T="DamageClaim" By="d => d.Status.Cz()">Stav</SortTh>
         <MudTh></MudTh>
@@ -30,7 +31,7 @@
         <MudTd DataLabel="Vlastník">@d.OwnerName</MudTd>
         <MudTd DataLabel="Pozemek">@d.CadastralArea @d.ParcelNumber</MudTd>
         <MudTd DataLabel="Plodina">@d.Crop@(d.AreaHa is { } a ? $" ({a:0.##} ha)" : "")</MudTd>
-        <MudTd DataLabel="Zvěř">@(d.Species?.Cz())</MudTd>
+        <MudTd DataLabel="Zvěř">@d.SpeciesName</MudTd>
         <MudTd DataLabel="Částka" Style="text-align:right">@(d.Amount is { } m ? $"{m:N0} Kč" : "")</MudTd>
         <MudTd DataLabel="Stav"><MudChip T="string" Size="Size.Small" Color="@StatusColor(d.Status)">@d.Status.Cz()</MudChip></MudTd>
         <MudTd>
@@ -57,7 +58,14 @@
         <MudItem xs="12" md="4">
             <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Poškozená plocha (ha)" @bind-Value="d.AreaHa" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
-        <MudItem xs="12" md="4"><EnumSelectN T="Species" Label="Původce" @bind-Value="d.Species" /></MudItem>
+        <MudItem xs="12" md="4">
+            <MudSelect T="string" Label="Původce" @bind-Value="d.SpeciesName" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                @foreach (var s in lookup.SpeciesNames(null, d.SpeciesName))
+                {
+                    <MudSelectItem T="string" Value="s">@s</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
         <MudItem xs="12" md="6">
             <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Výše škody (Kč)" @bind-Value="d.Amount" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
         </MudItem>
@@ -70,6 +78,10 @@
 </CrudPage>
 
 @code {
+    private GameLookup lookup = GameLookup.Empty;
+
+    protected override async Task OnInitializedAsync() => lookup = await Catalog.GetAsync();
+
     private static IEnumerable<DamageClaim> Sort(IEnumerable<DamageClaim> all) => all.OrderByDescending(d => d.Date);
 
     private static Color StatusColor(DamageStatus s) => s switch

@@ -83,22 +83,19 @@ public class HuntEvent : TenantEntity
     public List<Attendance> Attendances { get; set; } = new();
 }
 
-public enum Species { RoeDeer, WildBoar, RedDeer, FallowDeer, Mouflon, Hare, Pheasant, Fox }
-
-public enum Sex { Unknown, Male, Female }
-
 public class HarvestPlanItem : TenantEntity
 {
     public int Year { get; set; }
-    public Species Species { get; set; }
-    public Sex Sex { get; set; }
+
+    /// <summary>Řádek seznamu zvěře spolku (GameSeason): druh a kategorie pohlaví nebo věku.</summary>
+    public Guid GameId { get; set; }
     public int PlannedCount { get; set; }
 
     /// <summary>Id je odvozené z klíče položky, aby dvě zařízení nevytvořila duplicitní řádek plánu.</summary>
-    public static Guid CreateId(Guid tenantId, int year, Species species, Sex sex)
+    public static Guid CreateId(Guid tenantId, int year, Guid gameId)
     {
         var bytes = System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes($"{tenantId:N}|{year}|{(int)species}|{(int)sex}"));
+            System.Text.Encoding.UTF8.GetBytes($"{tenantId:N}|{year}|{gameId:N}"));
         return new Guid(bytes.AsSpan(0, 16));
     }
 }
@@ -106,8 +103,7 @@ public class HarvestPlanItem : TenantEntity
 public class HarvestRecord : TenantEntity
 {
     public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
-    public Species Species { get; set; }
-    public Sex Sex { get; set; }
+    public Guid GameId { get; set; }
     public Guid? MemberId { get; set; }
     public decimal? WeightKg { get; set; }
     public string? Place { get; set; }
@@ -128,7 +124,7 @@ public class PointOfInterest : TenantEntity
 }
 
 /// <summary>Řádek přehledu plnění odlovového plánu.</summary>
-public record PlanProgress(Species Species, Sex Sex, int Planned, int Done)
+public record PlanProgress(Guid GameId, string Species, string Category, int Planned, int Done)
 {
     public int Percent => Planned == 0 ? 0 : Math.Min(100, Done * 100 / Planned);
 }

@@ -11,7 +11,10 @@ public class ChangeSet
     public List<HarvestRecord> Records { get; set; } = new();
     public List<PointOfInterest> Points { get; set; } = new();
 
-    public int Count => (Tenant is null ? 0 : 1) + Grounds.Count + Members.Count + Events.Count + PlanItems.Count + Records.Count + Points.Count;
+    /// <summary>Seznam zvěře spolku; zařízení ho jen přijímá, odeslané řádky server ignoruje.</summary>
+    public List<GameSeason> GameSeasons { get; set; } = new();
+
+    public int Count => (Tenant is null ? 0 : 1) + Grounds.Count + Members.Count + Events.Count + PlanItems.Count + Records.Count + Points.Count + GameSeasons.Count;
 }
 
 public class SyncRequest

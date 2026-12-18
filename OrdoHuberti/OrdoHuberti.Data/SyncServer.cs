@@ -80,6 +80,7 @@ public sealed class SyncServer
             set.PlanItems = (await db.PlanItems.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
             set.Records = (await db.Records.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
             set.Points = (await db.Points.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
+            set.GameSeasons = (await db.GameSeasons.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
         }
 
         return set;
@@ -197,9 +198,9 @@ public sealed class SyncServer
             {
                 if (!IsManage) { Reject(inc.Id); continue; }
 
-                // Řádek plánu je určen klíčem (rok, druh, pohlaví); id jen pomáhá zařízením nevytvářet duplicity.
+                // Řádek plánu je určen klíčem (rok, zvěř); id jen pomáhá zařízením nevytvářet duplicity.
                 var cur = await _db.PlanItems.IgnoreQueryFilters().FirstOrDefaultAsync(p =>
-                    p.TenantId == _tid && p.Year == inc.Year && p.Species == inc.Species && p.Sex == inc.Sex);
+                    p.TenantId == _tid && p.Year == inc.Year && p.GameId == inc.GameId);
                 if (cur is null)
                 {
                     inc.TenantId = _tid;
@@ -301,7 +302,7 @@ public sealed class SyncServer
                 }
                 else if (cur.UpdatedAt <= inc.UpdatedAt)
                 {
-                    cur.Date = inc.Date; cur.Species = inc.Species; cur.Sex = inc.Sex; cur.MemberId = inc.MemberId;
+                    cur.Date = inc.Date; cur.GameId = inc.GameId; cur.MemberId = inc.MemberId;
                     cur.WeightKg = inc.WeightKg; cur.Place = inc.Place; cur.Note = inc.Note;
                     cur.Latitude = inc.Latitude; cur.Longitude = inc.Longitude;
                     cur.IsDeleted = inc.IsDeleted;

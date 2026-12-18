@@ -55,7 +55,7 @@ public static class DatabaseSeeder
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
         foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
         {
-            SeedGameSeasons(db, tenantId);
+            SeedGameSeasons(db, tenantId, options.SeedDemoData);
             SeedLookupLabels(db, tenantId);
         }
         db.SaveChanges();
@@ -78,11 +78,11 @@ public static class DatabaseSeeder
         if (options.SeedDemoData) SeedDemo(db, tenant.Id);
     }
 
-    private static void SeedGameSeasons(AppDbContext db, Guid tenantId)
+    private static void SeedGameSeasons(AppDbContext db, Guid tenantId, bool demoSelection)
     {
         // Smazané doby lovu se nepočítají jako chybějící, aby se seed neobnovoval.
         if (db.GameSeasons.IgnoreQueryFilters().Any(s => s.TenantId == tenantId)) return;
-        db.GameSeasons.AddRange(GameSeasonCatalog.Create(tenantId));
+        db.GameSeasons.AddRange(GameSeasonCatalog.Create(tenantId, demoSelection));
     }
 
     /// <summary>Doplní výchozí názvy číselníků, které spolek ještě nemá (existující přepsané názvy se nemění).</summary>
@@ -142,17 +142,21 @@ public static class DatabaseSeeder
             });
 
         var year = DateTime.Today.Year;
-        void Plan(Species sp, Sex sex, int n) =>
-            db.PlanItems.Add(new HarvestPlanItem { Id = HarvestPlanItem.CreateId(t, year, sp, sex), TenantId = t, Year = year, Species = sp, Sex = sex, PlannedCount = n });
-        Plan(Species.RoeDeer, Sex.Male, 10);
-        Plan(Species.RoeDeer, Sex.Female, 8);
-        Plan(Species.WildBoar, Sex.Unknown, 20);
-        Plan(Species.Fox, Sex.Unknown, 6);
+        Guid Game(string species, string category) => GameSeasonCatalog.IdFor(t, species, category);
+        void Plan(Guid game, int n) =>
+            db.PlanItems.Add(new HarvestPlanItem { Id = HarvestPlanItem.CreateId(t, year, game), TenantId = t, Year = year, GameId = game, PlannedCount = n });
+        Plan(Game("Srnec obecný", "srnec, II. věková třída"), 6);
+        Plan(Game("Srnec obecný", "srnec, III. věková třída"), 4);
+        Plan(Game("Srnec obecný", "srna"), 8);
+        Plan(Game("Prase divoké", "samec"), 10);
+        Plan(Game("Prase divoké", "samice"), 10);
+        Plan(Game("Liška obecná", "samec"), 3);
+        Plan(Game("Liška obecná", "samice"), 3);
 
         db.Records.AddRange(
-            new HarvestRecord { TenantId = t, Date = today.AddDays(-12), Species = Species.RoeDeer, Sex = Sex.Male, MemberId = jan.Id, WeightKg = 17.5m, Place = "Posed U potoka" },
-            new HarvestRecord { TenantId = t, Date = today.AddDays(-5), Species = Species.WildBoar, Sex = Sex.Unknown, MemberId = petr.Id, WeightKg = 62m, Place = "Remíz" },
-            new HarvestRecord { TenantId = t, Date = today.AddDays(-2), Species = Species.Fox, Sex = Sex.Unknown, MemberId = jan.Id });
+            new HarvestRecord { TenantId = t, Date = today.AddDays(-12), GameId = Game("Srnec obecný", "srnec, III. věková třída"), MemberId = jan.Id, WeightKg = 17.5m, Place = "Posed U potoka" },
+            new HarvestRecord { TenantId = t, Date = today.AddDays(-5), GameId = Game("Prase divoké", "samec"), MemberId = petr.Id, WeightKg = 62m, Place = "Remíz" },
+            new HarvestRecord { TenantId = t, Date = today.AddDays(-2), GameId = Game("Liška obecná", "samice"), MemberId = jan.Id });
 
         db.Points.AddRange(
             new PointOfInterest { TenantId = t, Name = "Posed U potoka", Type = PointType.HighSeat, Latitude = 49.7512, Longitude = 15.3341 },

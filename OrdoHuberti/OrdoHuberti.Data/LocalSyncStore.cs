@@ -81,6 +81,7 @@ public sealed class LocalSyncStore
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Events");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Records");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM PlanItems");
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM GameSeasons");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Points");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Grounds");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Members");
@@ -191,6 +192,12 @@ public sealed class LocalSyncStore
                 d.MapLatitude = s.MapLatitude; d.MapLongitude = s.MapLongitude; d.MapZoom = s.MapZoom; d.BoundaryGeoJson = s.BoundaryGeoJson;
             });
             await ApplyPlanAsync(c.PlanItems);
+            await ApplySimpleAsync(c.GameSeasons, _db.GameSeasons, (d, s) =>
+            {
+                d.Category = s.Category; d.SpeciesName = s.SpeciesName; d.AgeSexCategory = s.AgeSexCategory; d.ShortName = s.ShortName;
+                d.FromDay = s.FromDay; d.FromMonth = s.FromMonth; d.ToDay = s.ToDay; d.ToMonth = s.ToMonth; d.Note = s.Note;
+                d.IsNormovana = s.IsNormovana; d.IsNenormovana = s.IsNenormovana;
+            });
             await ApplySimpleAsync(c.Points, _db.Points, (d, s) =>
             {
                 d.Name = s.Name; d.Type = s.Type; d.Latitude = s.Latitude; d.Longitude = s.Longitude; d.Note = s.Note;
@@ -198,7 +205,7 @@ public sealed class LocalSyncStore
             await ApplyEventsAsync(c.Events);
             await ApplySimpleAsync(c.Records, _db.Records, (d, s) =>
             {
-                d.Date = s.Date; d.Species = s.Species; d.Sex = s.Sex; d.WeightKg = s.WeightKg; d.Place = s.Place; d.Note = s.Note;
+                d.Date = s.Date; d.GameId = s.GameId; d.WeightKg = s.WeightKg; d.Place = s.Place; d.Note = s.Note;
                 d.Latitude = s.Latitude; d.Longitude = s.Longitude;
                 d.MemberId = s.MemberId is { } m && _memberIds.Contains(m) ? m : null;
             }, prepare: r => { if (r.MemberId is { } m && !_memberIds.Contains(m)) r.MemberId = null; });
@@ -241,7 +248,7 @@ public sealed class LocalSyncStore
             {
                 // Dvojice se stejným klíčem a jiným id by porušila jedinečnost; ponechá se verze ze serveru.
                 var clash = await _db.PlanItems.IgnoreQueryFilters().FirstOrDefaultAsync(p =>
-                    p.TenantId == inc.TenantId && p.Year == inc.Year && p.Species == inc.Species && p.Sex == inc.Sex && p.Id != inc.Id);
+                    p.TenantId == inc.TenantId && p.Year == inc.Year && p.GameId == inc.GameId && p.Id != inc.Id);
                 if (clash is not null)
                 {
                     _db.PlanItems.Remove(clash);
@@ -250,7 +257,7 @@ public sealed class LocalSyncStore
             }
             await ApplySimpleAsync(incoming, _db.PlanItems, (d, s) =>
             {
-                d.Year = s.Year; d.Species = s.Species; d.Sex = s.Sex; d.PlannedCount = s.PlannedCount;
+                d.Year = s.Year; d.GameId = s.GameId; d.PlannedCount = s.PlannedCount;
             });
         }
 

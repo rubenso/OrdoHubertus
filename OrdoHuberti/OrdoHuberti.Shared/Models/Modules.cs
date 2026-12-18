@@ -75,7 +75,8 @@ public class DamageClaim : TenantEntity
     public string? CadastralArea { get; set; }
     public string? ParcelNumber { get; set; }
     public string? Crop { get; set; }
-    public Species? Species { get; set; }
+    /// <summary>Druh zvěře ze seznamu spolku (název druhu, bez kategorie).</summary>
+    public string? SpeciesName { get; set; }
     public decimal? AreaHa { get; set; }
     public decimal? Amount { get; set; }
     public DamageStatus Status { get; set; }
@@ -91,8 +92,7 @@ public class GameCount : TenantEntity
 {
     public int Year { get; set; } = DateTime.Today.Year;
     public CountType Type { get; set; }
-    public Species Species { get; set; }
-    public Sex Sex { get; set; }
+    public Guid GameId { get; set; }
     public int Count { get; set; }
     public string? Method { get; set; }
     public string? Note { get; set; }
@@ -104,8 +104,7 @@ public enum FoundCause { Traffic, Disease, Predator, Weather, Unknown, Other }
 public class FoundGameRecord : TenantEntity
 {
     public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
-    public Species Species { get; set; }
-    public Sex Sex { get; set; }
+    public Guid GameId { get; set; }
     public FoundCause Cause { get; set; } = FoundCause.Unknown;
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
@@ -136,8 +135,14 @@ public class GameSeason : TenantEntity
     public string SpeciesName { get; set; } = "";
     /// <summary>Kategorie pohlaví nebo věku (např. srnec, laň, zvěř do 2 let věku).</summary>
     public string? AgeSexCategory { get; set; }
-    /// <summary>Název 2 - krátký název, editovatelný hospodářem (např. mládě).</summary>
+    /// <summary>Alternativní název kategorie (např. mládě), volitelný; ve výběrech má přednost před kategorií dle zákona.</summary>
     public string? ShortName { get; set; }
+    /// <summary>Kategorie ve výběrech: alternativní název, je-li vyplněn, jinak kategorie dle zákona.</summary>
+    public string CategoryText => !string.IsNullOrWhiteSpace(ShortName) ? ShortName.Trim() : AgeSexCategory?.Trim() ?? "";
+    /// <summary>Název zvěře ve výběrech a přehledech (druh a kategorie; alternativní název má přednost).</summary>
+    public string DisplayName => string.IsNullOrWhiteSpace(CategoryText) || CategoryText.Equals("všechny", StringComparison.OrdinalIgnoreCase)
+        ? SpeciesName
+        : $"{SpeciesName} – {CategoryText}";
     /// <summary>Název dle zákona, odvozený z druhu a kategorie.</summary>
     public string LawName => string.IsNullOrWhiteSpace(AgeSexCategory) || AgeSexCategory.Trim().Equals("všechny", StringComparison.OrdinalIgnoreCase)
         ? SpeciesName

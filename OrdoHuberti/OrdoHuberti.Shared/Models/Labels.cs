@@ -17,7 +17,6 @@ public static class Labels
     public static IEnumerable<(string Kind, int Code, string Label)> Defaults() =>
         Items<EventType>(DefaultEventType)
             .Concat(Items<AttendanceStatus>(DefaultAttendanceStatus))
-            .Concat(Items<Sex>(DefaultSex))
             .Concat(Items<DocumentCategory>(DefaultDocumentCategory))
             .Concat(Items<LedgerKind>(DefaultLedgerKind))
             .Concat(Items<LedgerCategory>(DefaultLedgerCategory))
@@ -68,28 +67,6 @@ public static class Labels
         AttendanceStatus.No => "Nepřijde",
         AttendanceStatus.Maybe => "Možná",
         _ => v.ToString()
-    };
-
-    public static string Cz(this Species v) => v switch
-    {
-        Species.RoeDeer => "Srnčí",
-        Species.WildBoar => "Prase divoké",
-        Species.RedDeer => "Jelen evropský",
-        Species.FallowDeer => "Daněk",
-        Species.Mouflon => "Muflon",
-        Species.Hare => "Zajíc",
-        Species.Pheasant => "Bažant",
-        Species.Fox => "Liška",
-        _ => v.ToString()
-    };
-
-    public static string Cz(this Sex v) => Get(v, DefaultSex(v));
-
-    private static string DefaultSex(Sex v) => v switch
-    {
-        Sex.Male => "samec",
-        Sex.Female => "samice",
-        _ => "neurčeno"
     };
 
     public static string Cz(this DocumentCategory v) => Get(v, DefaultDocumentCategory(v));
@@ -182,8 +159,6 @@ public static class Labels
         MemberRole x => x.Cz(),
         EventType x => x.Cz(),
         AttendanceStatus x => x.Cz(),
-        Species x => x.Cz(),
-        Sex x => x.Cz(),
         DocumentCategory x => x.Cz(),
         LedgerKind x => x.Cz(),
         LedgerCategory x => x.Cz(),

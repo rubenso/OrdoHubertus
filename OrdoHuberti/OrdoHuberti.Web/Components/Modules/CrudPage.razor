@@ -157,6 +157,13 @@ else
         items = (Sort is null ? all : Sort(all)).ToList();
     }
 
+    /// <summary>Znovu načte seznam (např. po změně, kterou stránka uložila mimo dialog).</summary>
+    public async Task ReloadAsync()
+    {
+        await Load();
+        StateHasChanged();
+    }
+
     private void OpenNew()
     {
         editing = Create();
