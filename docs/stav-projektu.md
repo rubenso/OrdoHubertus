@@ -25,7 +25,8 @@ Poslední nasazený stav: commit `95e9f3c` na `main`, nasazeno na Azure (`https:
 - Akce: „Myslivecký ples“ a „Poslední leč“.
 - Řazení vzestupně a sestupně ve všech tabulkách.
 - Další moduly webu: Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky, Krmení, Stavy zvěře, Uhynulá zvěř, Škody.
-- Menu (web): Hospodaření (vidí hospodář, předseda, admin) obsahuje jako první vnořenou skupinu Spolek (Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky), dále Zákon o myslivosti, Zvěř, Číselníky a jako poslední Záloha. V mobilní aplikaci zůstává Záloha samostatně. Nástěnka je na přehledu jako běžící titulky (platná oznámení, připnutá první; po najetí myší se zastaví, klik otevře Nástěnku); jen web.
+- Menu (web): Hospodaření (vidí hospodář, předseda, admin) obsahuje jako první vnořenou skupinu Spolek (Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky, Nastavení honitby), dále Zákon o myslivosti, Zvěř, Číselníky a jako poslední Záloha. V mobilní aplikaci zůstává Záloha samostatně. Odkaz Mapa honitby je v menu jen pro hospodáře, předsedu a admina; ostatní se na mapu dostanou z přehledu. Nástěnka je na přehledu jako běžící titulky (platná oznámení, připnutá první; po najetí myší se zastaví, klik otevře Nástěnku); jen web.
+- Honec a Adept vidí Mapu honitby jen pro čtení (změna podkladu a zoom; bez bodů, úlovků a poloh členů). Host, Honec a Adept neplatí členský příspěvek (ve Členech je uvedeno neplatí, bez upozornění na dluh).
 
 ## Rozpracované a k ověření
 
