@@ -14,7 +14,7 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 
 ## Stávající tabulky
 
-`Tenants`, `Grounds` (honitba: název, typ `Type` Volná/Obora, kód SVS `Code`, kód ÚHÚL `UhulCode`, výměra, kraj, okres, ORP `Municipality`, poznámka, držitel, uživatel, výchozí poloha mapy `MapLatitude`/`MapLongitude`/`MapZoom`, hranice), `Members`, `Events` + `EventAttendances`, `PlanItems` (odlovový plán), `Records` (úlovky), `Points` (body zájmu).
+`Tenants`, `Grounds` (honitba), `Members`, `Events` + `EventAttendances`, `PlanItems` (odlovový plán), `Records` (úlovky), `Points` (body zájmu).
 
 ## Nové moduly (webová aplikace)
 
@@ -29,7 +29,7 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 | `GameCounts` | Honitba → Stavy zvěře | Year, Type (jarní/podzimní/sčítání), Species, Sex, Count, Method | |
 | `FoundGame` | Honitba → Uhynulá zvěř | Date, Species, Sex, Cause, Latitude, Longitude, ReportedToVet | MemberId → Members |
 | `Damages` | Honitba → Škody zvěří | Date, OwnerName, CadastralArea, ParcelNumber, Crop, Species, AreaHa, Amount, Status, Latitude, Longitude | |
-| `GameSeasons` | Administrace → Zákon o myslivosti → Doby lovu; Zvěř obhospodařovaná lovem | Category (skupina dle zákona), SpeciesName (zvěř), AgeSexCategory (kategorie pohlaví/věku), ShortName (Název 2, editovatelný), FromDay, FromMonth, ToDay, ToMonth (vše null = bez doby lovu), Note, IsNormovana, IsNenormovana (zařazení zaškrtnutím u řádku); LawName (Název dle zákona) se počítá z druhu a kategorie, neukládá se | Výchozí data (49 řádků) doplní server každému spolku bez dob lovu |
+| `GameSeasons` | Administrace → Zákon o myslivosti → Doby lovu; Zvěř obhospodařovaná lovem | Category (skupina dle zákona), SpeciesName (zvěř), AgeSexCategory (kategorie pohlaví/věku), ShortName (Název 2, editovatelný), FromDay, FromMonth, ToDay, ToMonth (vše null = bez doby lovu), Note, IsNormovana, IsNenormovana (zařazení zaškrtnutím u řádku), HuntFromDay, HuntFromMonth, HuntToDay, HuntToMonth, HuntNote (doba lovu v seznamu Normovaná/Nenormovaná: zkopíruje se z Doby lovu při zařazení, hospodář ji tam upravuje; při vyřazení z obou seznamů se smaže); LawName (Název dle zákona) se počítá z druhu a kategorie, neukládá se | Výchozí data (spárkatá zvěř má samce se všemi věkovými třídami na jednom řádku; migrace `AddHuntSeasonMergeAgeClasses` katalog a navázaná testovací data zvěře smazala a založila znovu) doplní server každému spolku bez dob lovu |
 | `LookupLabels` | Administrace → Číselníky | Kind (název výčtu, např. `EventType`), Code (hodnota výčtu, pevná), Label (zobrazený název, editovatelný) | unikátní (TenantId, Kind, Code); výchozí názvy doplní server, chybějící řádky se dopíší při startu |
 | `MemberLocations` | Sdílení polohy (přihlášený člen na mapě honitby) | MemberId (PK), Latitude, Longitude, Accuracy, UpdatedAt | MemberId → Members, jeden řádek na člena, drží se jen poslední poloha |
 
