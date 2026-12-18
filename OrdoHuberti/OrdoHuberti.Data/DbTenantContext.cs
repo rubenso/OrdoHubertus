@@ -57,7 +57,8 @@ public static class DatabaseSeeder
         db.SaveChanges();
 
         FillGroundProfile(db, DefaultHonitbaName, new GroundSeed("Třebějice, Závsí, Lžín, Dírná", "3110110052", "CZ 31D06330", 1301m, 49.2445, 14.8198, 13));
-        FillGroundProfile(db, SecondHonitbaName, new GroundSeed("Komárov", "3110110062", "CZ 31D06396", 604m, 49.2501, 14.5940, 13));
+        FillGroundProfile(db, SecondHonitbaName, new GroundSeed("Komárov", "3110110062", "CZ 31D06396", 604m, 49.2540, 14.5936, 14));
+        CorrectKomarovView(db);
         db.SaveChanges();
 
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
@@ -104,6 +105,18 @@ public static class DatabaseSeeder
         ground.MapLatitude ??= seed.Lat;
         ground.MapLongitude ??= seed.Lon;
         ground.MapZoom ??= seed.Zoom;
+    }
+
+    // Původní přibližný střed mapy Komárova (z řezání screenshotu) se přepíše středem a přiblížením celé honitby; ručně změněné nastavení zůstává.
+    private static void CorrectKomarovView(AppDbContext db)
+    {
+        var tenantId = db.Tenants.Where(t => t.Name == SecondHonitbaName).Select(t => t.Id).FirstOrDefault();
+        if (tenantId == Guid.Empty) return;
+        var ground = db.Grounds.Where(g => g.TenantId == tenantId).OrderBy(g => g.Name).FirstOrDefault();
+        if (ground is null || ground.MapLatitude != 49.2501 || ground.MapLongitude != 14.5940 || ground.MapZoom != 13) return;
+        ground.MapLatitude = 49.2540;
+        ground.MapLongitude = 14.5936;
+        ground.MapZoom = 14;
     }
 
     // Druhá honitba je zatím pevná; později půjde přidávat z aplikace.

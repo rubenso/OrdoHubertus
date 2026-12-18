@@ -4,6 +4,11 @@ let nextId = 0;
 export function create(elementId, latitude, longitude, zoom, boundary, callback) {
     if (!window.L) throw new Error('Leaflet is unavailable');
     const map = L.map(elementId, { minZoom: 2, maxZoom: 19, worldCopyJump: true }).setView([latitude, longitude], zoom);
+    // U honitby s uloženým středem se mapa omezí na výsek kolem ní.
+    if (zoom >= 10) {
+        map.setMinZoom(11);
+        map.setMaxBounds(L.latLngBounds([latitude - 0.05, longitude - 0.08], [latitude + 0.05, longitude + 0.08]));
+    }
     const outline = L.layerGroup().addTo(map);
     const state = { map, outline, callback, drawing: false, points: [], tiles: null };
     const id = String(++nextId);
@@ -32,22 +37,54 @@ export function create(elementId, latitude, longitude, zoom, boundary, callback)
     return id;
 }
 
-export function enableTiles(id) {
+// Podklad: 'plain' = jen bílá plocha s hranicemi (jako Orientační mapa portálu), 'aerial' = letecký snímek ČÚZK, 'osm' = OpenStreetMap.
+export function setBase(id, kind) {
     const state = maps.get(id);
-    if (!state.tiles) {
-        state.tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
+    if (state.base) { state.base.remove(); state.base = null; }
+    let layer = null;
+    if (kind === 'aerial') {
+        layer = L.tileLayer.wms('https://ags.cuzk.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer', {
+            layers: '0', format: 'image/jpeg', version: '1.1.1', minZoom: 8, maxZoom: 19, zIndex: 1,
+            attribution: 'Ortofoto &copy; <a href="https://www.cuzk.cz">ČÚZK</a>'
+        });
+    } else if (kind === 'osm') {
+        layer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, zIndex: 1,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         });
+    }
+    if (layer) {
         let reported = false;
-        state.tiles.on('tileerror', () => {
+        layer.on('tileerror', () => {
             if (!reported) {
                 reported = true;
                 state.callback.invokeMethodAsync('TilesFailed');
             }
         });
-        state.tiles.addTo(state.map);
+        layer.addTo(state.map);
+        state.base = layer;
     }
+    state.map.getContainer().style.background = kind === 'plain' ? '#fff' : '';
+}
+
+// Úřední podklad jako na Mysliveckém portálu: hranice katastrálních území (ČÚZK) a hranice honiteb (ÚHÚL/NLI).
+export function showOfficialLayers(id) {
+    const state = maps.get(id);
+    if (state.official) return;
+    const failed = () => { if (!state.officialFailed) { state.officialFailed = true; state.callback.invokeMethodAsync('TilesFailed'); } };
+    const ku = L.tileLayer.wms('https://services.cuzk.cz/wms/wms.asp', {
+        layers: 'prehledka_kat_uz', format: 'image/png', transparent: true, version: '1.1.1', minZoom: 8, maxZoom: 19, zIndex: 10,
+        attribution: '&copy; <a href="https://www.cuzk.cz">ČÚZK</a>'
+    });
+    const honitby = L.tileLayer.wms('https://geoportal.nli.gov.cz/wms_mysl/service.svc/get', {
+        layers: 'Honitby_hranice', format: 'image/png', transparent: true, version: '1.1.1', minZoom: 8, maxZoom: 19, zIndex: 11,
+        attribution: 'Hranice honiteb &copy; <a href="https://www.uhul.cz">ÚHÚL</a>'
+    });
+    ku.on('tileerror', failed);
+    honitby.on('tileerror', failed);
+    ku.addTo(state.map);
+    honitby.addTo(state.map);
+    state.official = [ku, honitby];
 }
 
 function setPicking(state, enabled) {

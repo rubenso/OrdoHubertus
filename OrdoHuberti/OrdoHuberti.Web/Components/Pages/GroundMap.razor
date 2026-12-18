@@ -25,8 +25,12 @@
 @if (settings is not null)
 {
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-1">@settings.Name</MudText>
-    <MudText Class="mb-2">Mapový podklad je volitelný. Při jeho zapnutí OpenStreetMap obdrží vaši IP adresu a přibližnou oblast zobrazení; hranice se neposílá.</MudText>
-    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mb-3" Disabled="@(!mapReady || tilesEnabled)" OnClick="EnableTiles">Zobrazit podklad OpenStreetMap</MudButton>
+    <MudText Class="mb-2">Mapa ukazuje hranice katastrálních území (ČÚZK, fialově) a hranici honitby (ÚHÚL, červeně); tyto služby obdrží vaši IP adresu a zobrazenou oblast. Podklad OpenStreetMap je volitelný a platí pro něj totéž.</MudText>
+    <MudToggleGroup T="string" Value="baseKind" ValueChanged="SetBase" Disabled="@(!mapReady)" SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary" Class="mb-3">
+        <MudToggleItem Value="@("plain")" Text="Mapa s hranicemi" />
+        <MudToggleItem Value="@("aerial")" Text="Letecký snímek" />
+        <MudToggleItem Value="@("osm")" Text="OpenStreetMap" />
+    </MudToggleGroup>
     <div class="d-flex flex-wrap gap-2 mb-3">
         <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.MyLocation" Disabled="@(!mapReady || locating)" OnClick="Locate">@(locating ? "Zjišťuji polohu…" : "Moje poloha")</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Harvest)">Zapsat úlovek na mapě</MudButton>
@@ -86,7 +90,6 @@
     private string? message;
     private bool isError;
     private bool mapReady;
-    private bool tilesEnabled;
     private bool saving;
     private bool locating;
     private Position? here;
@@ -124,6 +127,8 @@
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./ground-map.js");
             callback = DotNetObjectReference.Create(this);
             mapId = await module.InvokeAsync<string>("create", "ground-map", settings.Latitude ?? 49.8, settings.Longitude ?? 15.5, settings.Zoom ?? 7, settings.BoundaryGeoJson, callback);
+            await module.InvokeVoidAsync("showOfficialLayers", mapId);
+            await module.InvokeVoidAsync("setBase", mapId, "plain");
             mapReady = true;
             await RefreshPointsAsync();
             await RefreshHarvestsAsync();
@@ -163,14 +168,13 @@
         return InvokeAsync(StateHasChanged);
     }
 
-    private async Task EnableTiles()
+    private string baseKind = "plain";
+
+    private async Task SetBase(string? kind)
     {
-        if (module is null || mapId is null) return;
-        try
-        {
-            await module.InvokeVoidAsync("enableTiles", mapId);
-            tilesEnabled = true;
-        }
+        if (module is null || mapId is null || kind is null) return;
+        baseKind = kind;
+        try { await module.InvokeVoidAsync("setBase", mapId, kind); }
         catch (JSException)
         {
             isError = true;
