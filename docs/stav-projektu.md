@@ -6,8 +6,9 @@ Poslední nasazený stav: commit `d532dc1` na `main`, nasazeno na Azure (`https:
 
 - Členové, akce, úlovky, body zájmu, honitba a mapa, export CSV, menu a přehled (MudBlazor).
 - Počasí v honitbě a sdílení polohy na mapě (jen web, obnova každou minutu).
+- Více honiteb (jen web): nad menu je přepínač honiteb, vidí ho jen hospodář, předseda a administrátor. Každá honitba má vlastní data. Zatím jsou dvě pevné, Třbějice a Komárov; přidávání z aplikace přijde později. Zvolená honitba se pamatuje v cookie `oh_honitba`. V cizí honitbě se uživateli automaticky založí vlastní člen (stejný e-mail a role).
 - Administrace:
-  - Doby lovu: tři skupiny (Spárkatá, Drobná, Zvěř myslivosti škodící) přepínač zaškrtnutím nad tabulkou, výchozí je Spárkatá; jen ta se dělí na pohlaví a věkové třídy. Zaškrtnutí Normovaná/Nenormovaná platí pro celou zvěř; zvěř bez doby lovu jde jen mezi nenormovanou.
+  - Doby lovu: tři skupiny (Spárkatá, Drobná, Zvěř myslivosti škodící) se přepínají výběrem jedné kategorie nad tabulkou (nadpis ukazuje vybranou), výchozí je Spárkatá; jen ta se dělí na pohlaví a věkové třídy. Zaškrtnutí Normovaná/Nenormovaná platí pro celou zvěř; zvěř bez doby lovu jde jen mezi nenormovanou.
   - Zvěř normovaná a nenormovaná: seznamy s volitelným alternativním názvem kategorie (např. mládě), který má ve výběrech přednost.
   - Všechny výběry zvěře (úlovky, plán, stavy, úhyn, škody) nabízejí jen zvěř zařazenou v Doby lovu.
   - Číselníky: úprava názvů položek rozbalovacích seznamů (kódy jsou pevné).
@@ -35,7 +36,7 @@ Poslední nasazený stav: commit `d532dc1` na `main`, nasazeno na Azure (`https:
 - Webová administrace je hlavní místo pro hospodáře. Mobilní klient čte data přes sync API.
 - Enumy se ukládají jako čísla, přidání nové hodnoty je tedy bezpečné.
 - Číselníky: kódy jsou pevné, lze měnit jen názvy. Členové a Zvěř jsou vynechaní.
-- Štítky se přepisují jen v procesu webu, klient používá výchozí názvy.
+- Štítky se přepisují jen v procesu webu, klient používá výchozí názvy. Přepsané názvy se načítají jen pro výchozí honitbu (Třbějice), v Komárově platí výchozí.
 - Normovaná a nenormovaná zvěř je statický seznam, který se mění jednou ročně.
 
 Schéma databáze a zapojení do architektury: [databaze.md](databaze.md).
