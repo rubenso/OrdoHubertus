@@ -1,7 +1,7 @@
 @inject IGroundService Ground
 @inject IWeatherService Weather
 
-<MudPaper Elevation="1" Class="weather-card pa-4 mb-4" aria-label="Počasí v honitbě">
+<MudPaper Elevation="1" Class="weather-card pa-4 h-100" aria-label="Počasí v honitbě">
     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
         <MudText Typo="Typo.h6" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
         @if (place is not null)
@@ -27,7 +27,11 @@
             var now = report.Now;
             var (icon, text) = WeatherText.Describe(now.Code, now.IsDay);
             var today = report.Days.FirstOrDefault();
-            var moon = WeatherText.Moon(DateOnly.FromDateTime(DateTime.Today));
+            // Místní čas honitby z předpovědi; server může běžet v jiném časovém pásmu.
+            var from = report.LocalNow.Date.AddHours(report.LocalNow.Hour);
+            var hoursToday = report.Hours.Where(h => h.Time >= from && h.Time.Date == from.Date).ToList();
+            var tomorrow = report.Days.FirstOrDefault(d => d.Date == DateOnly.FromDateTime(from.Date.AddDays(1)));
+            var moon = WeatherText.Moon(DateOnly.FromDateTime(from.Date));
             <div class="row g-3 align-items-center">
                 <div class="col-md-5 col-xl-4">
                     <div class="d-flex align-items-center gap-3">
@@ -54,19 +58,32 @@
                 </div>
             </div>
 
-            <div class="weather-days mt-3">
-                @foreach (var d in report.Days)
-                {
-                    var (dIcon, dText) = WeatherText.Describe(d.Code);
-                    <div class="weather-day" title="@dText">
-                        <div class="fw-semibold">@DayName(d.Date)</div>
-                        <div class="weather-day-icon" aria-hidden="true">@dIcon</div>
-                        <div>@Math.Round(d.TempMax)° / <span class="text-muted">@Math.Round(d.TempMin)°</span></div>
-                        <small class="text-muted d-block">💧 @d.PrecipMm.ToString("0.#") mm (@d.PrecipProbPct %)</small>
-                        <small class="text-muted d-block">💨 @WeatherText.WindFrom(d.WindFromDeg) @Math.Round(d.WindMaxKmh) km/h</small>
-                    </div>
-                }
+            <div class="mt-3">
+                <div class="fw-semibold mb-1">Dnes po hodinách</div>
+                <div class="weather-hours">
+                    @foreach (var h in hoursToday)
+                    {
+                        var (hIcon, hText) = WeatherText.Describe(h.Code, h.IsDay);
+                        <div class="weather-hour" title="@($"{hText}, vítr {Math.Round(h.WindKmh)} km/h")">
+                            <div class="fw-semibold">@h.Time.ToString("H:mm")</div>
+                            <div class="weather-hour-icon" aria-hidden="true">@hIcon</div>
+                            <div>@Math.Round(h.TempC)°</div>
+                            <small class="text-muted d-block">💧 @h.PrecipProbPct %</small>
+                        </div>
+                    }
+                </div>
             </div>
+            @if (tomorrow is { } d)
+            {
+                var (dIcon, dText) = WeatherText.Describe(d.Code);
+                <div class="weather-tomorrow mt-3">
+                    <span class="fw-semibold">Zítra (@DayName(d.Date))</span>
+                    <span aria-hidden="true">@dIcon</span> @dText,
+                    @Math.Round(d.TempMax)° / <span class="text-muted">@Math.Round(d.TempMin)°</span>
+                    · 💧 @d.PrecipMm.ToString("0.#") mm (@d.PrecipProbPct %)
+                    · 💨 @WeatherText.WindFrom(d.WindFromDeg) @Math.Round(d.WindMaxKmh) km/h
+                </div>
+            }
             <small class="text-muted d-block mt-2">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
     }
 </MudPaper>
@@ -106,6 +123,5 @@
         }
     }
 
-    private static string DayName(DateOnly d) =>
-        d == DateOnly.FromDateTime(DateTime.Today) ? "Dnes" : $"{DayNames[(int)d.DayOfWeek]} {d.Day}. {d.Month}.";
+    private static string DayName(DateOnly d) => $"{DayNames[(int)d.DayOfWeek]} {d.Day}. {d.Month}.";
 }

@@ -10,6 +10,7 @@ export function create(elementId, latitude, longitude, zoom, boundary, callback)
         map.setMaxBounds(L.latLngBounds([latitude - 0.05, longitude - 0.08], [latitude + 0.05, longitude + 0.08]));
     }
     const outline = L.layerGroup().addTo(map);
+    addFullscreenControl(map);
     const state = { map, outline, callback, drawing: false, points: [], tiles: null, defaultBounds: map.options.maxBounds, defaultMinZoom: map.getMinZoom() };
     const id = String(++nextId);
     maps.set(id, state);
@@ -35,6 +36,46 @@ export function create(elementId, latitude, longitude, zoom, boundary, callback)
     });
     if (boundary) showBoundary(id, boundary);
     return id;
+}
+
+// Tlačítko pro celou obrazovku; kde Fullscreen API chybí (iPhone), mapa se rozšíří přes stránku třídou ground-map-full.
+function addFullscreenControl(map) {
+    const container = map.getContainer();
+    const control = L.control({ position: 'topright' });
+    control.onAdd = () => {
+        const wrap = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        const button = L.DomUtil.create('a', '', wrap);
+        button.href = '#';
+        button.setAttribute('role', 'button');
+        button.style.cssText = 'font-size:18px;line-height:30px;text-align:center;text-decoration:none;cursor:pointer';
+        const isFull = () => document.fullscreenElement === container || container.classList.contains('ground-map-full');
+        const refresh = () => {
+            const full = isFull();
+            button.textContent = full ? '\u2715' : '\u26F6';
+            button.title = full ? 'Zavřít celou obrazovku' : 'Celá obrazovka';
+            button.setAttribute('aria-label', button.title);
+            setTimeout(() => map.invalidateSize(), 150);
+        };
+        const onChange = () => {
+            if (!container.isConnected) { document.removeEventListener('fullscreenchange', onChange); return; }
+            refresh();
+        };
+        document.addEventListener('fullscreenchange', onChange);
+        L.DomEvent.disableClickPropagation(wrap);
+        L.DomEvent.on(button, 'click', async event => {
+            L.DomEvent.preventDefault(event);
+            if (document.fullscreenElement === container) { await document.exitFullscreen(); return; }
+            if (container.classList.contains('ground-map-full')) { container.classList.remove('ground-map-full'); refresh(); return; }
+            if (container.requestFullscreen) {
+                try { await container.requestFullscreen(); return; } catch { /* např. zakázáno prohlížečem: použije se náhradní režim */ }
+            }
+            container.classList.add('ground-map-full');
+            refresh();
+        });
+        refresh();
+        return wrap;
+    };
+    control.addTo(map);
 }
 
 // Podklad: 'plain' = jen bílá plocha s hranicemi (jako Orientační mapa portálu), 'aerial' = letecký snímek ČÚZK, 'osm' = OpenStreetMap.

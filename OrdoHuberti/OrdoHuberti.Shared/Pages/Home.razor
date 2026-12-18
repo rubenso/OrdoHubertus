@@ -13,7 +13,34 @@
 <MudText Typo="Typo.h4" HtmlTag="h1">@Tenant.Current.Name</MudText>
 <MudText Color="Color.Secondary" Class="mb-3">Přehled hospodáře</MudText>
 
-<WeatherCard />
+<MudGrid Spacing="3" Class="mb-4">
+    <MudItem xs="12" lg="8">
+        <WeatherCard />
+    </MudItem>
+    <MudItem xs="12" lg="4">
+        <MudPaper Elevation="1" Class="hunt-card pa-4 h-100">
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">@HuntTitle</MudText>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <label for="huntDate">K datu</label>
+                <input id="huntDate" type="date" class="form-control form-control-sm" style="width:auto" @bind="huntDate" @bind:event="onchange" />
+                <MudText HtmlTag="span" Typo="Typo.caption" Color="Color.Secondary">Typ honitby: @groundType.Cz()</MudText>
+            </div>
+            @if (inSeason.Count == 0)
+            {
+                <MudText Color="Color.Secondary">K tomuto datu není v době lovu žádná zvěř ze seznamů Normovaná a Nenormovaná.</MudText>
+            }
+            else
+            {
+                <ul class="hunt-list">
+                    @foreach (var s in inSeason)
+                    {
+                        <li><strong>@s.Species</strong>@(string.IsNullOrEmpty(s.Categories) ? "" : " – " + s.Categories)</li>
+                    }
+                </ul>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
 
 <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Rychlé akce</MudText>
 <MudGrid Spacing="3" Class="mb-4">
@@ -100,28 +127,6 @@
         }
     </MudItem>
 </MudGrid>
-
-<MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">@HuntTitle</MudText>
-<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-    <label for="huntDate">K datu</label>
-    <input id="huntDate" type="date" class="form-control" style="width:auto" @bind="huntDate" @bind:event="onchange" />
-    <MudText HtmlTag="span" Color="Color.Secondary">Typ honitby: @groundType.Cz()</MudText>
-</div>
-@if (inSeason.Count == 0)
-{
-    <MudText Color="Color.Secondary" Class="mb-4">K tomuto datu není v době lovu žádná zvěř ze seznamů Normovaná a Nenormovaná.</MudText>
-}
-else
-{
-    <MudPaper Elevation="1" Class="pa-3 mb-4">
-        <ul class="mb-0">
-            @foreach (var s in inSeason)
-            {
-                <li><strong>@s.Species</strong>@(string.IsNullOrEmpty(s.Categories) ? "" : " – " + s.Categories)</li>
-            }
-        </ul>
-    </MudPaper>
-}
 
 <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
 <PlanProgressTable Items="progress" />

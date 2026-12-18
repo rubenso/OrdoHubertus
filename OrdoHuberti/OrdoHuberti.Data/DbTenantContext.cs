@@ -53,11 +53,15 @@ public static class DatabaseSeeder
         }
 
         RenameDefaultTenant(db);
+        RenameSecondTenant(db);
         EnsureHonitba(db, SecondHonitbaName);
+        EnsureHonitba(db, ThirdHonitbaName);
         db.SaveChanges();
 
         FillGroundProfile(db, DefaultHonitbaName, new GroundSeed("Třebějice, Závsí, Lžín, Dírná", "3110110052", "CZ 31D06330", 1301m, 49.2445, 14.8198, 13));
         FillGroundProfile(db, SecondHonitbaName, new GroundSeed("Komárov", "3110110062", "CZ 31D06396", 604m, 49.2540, 14.5936, 14));
+        FillGroundProfile(db, ThirdHonitbaName, new GroundSeed("Zaluží - Vlastiboř", "3110110049", "CZ 31D06329", 1393m, 49.2897, 14.6224, 13));
+
         CorrectKomarovView(db);
         CutTrebejiceEnclosure(db);
         db.SaveChanges();
@@ -73,14 +77,21 @@ public static class DatabaseSeeder
         LoadLabelOverrides(db, db.Tenants.OrderBy(t => t.UpdatedAt).ThenBy(t => t.Name).Select(t => t.Id).First());
     }
 
-    public const string DefaultHonitbaName = "Třebějice";
-    private const string SecondHonitbaName = "Komárov";
+    public const string DefaultHonitbaName = "MS Karvánek";
+    private const string SecondHonitbaName = "MS Naděje Komárov";
+    private const string ThirdHonitbaName = "MS Hájek Vlastiboř";
 
-    // Původní výchozí spolek je honitba Třebějice ("Třbějice" byl překlep v dřívější verzi).
+    // Výchozí spolek dřív nesl názvy "Třebějice" ("Třbějice" byl překlep). UpdatedAt se nemění, protože podle něj se určuje výchozí spolek.
     private static void RenameDefaultTenant(AppDbContext db)
     {
-        foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka" || t.Name == "Třbějice").ToList())
+        foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka" || t.Name == "Třbějice" || t.Name == "Třebějice").ToList())
             t.Name = DefaultHonitbaName;
+    }
+
+    private static void RenameSecondTenant(AppDbContext db)
+    {
+        foreach (var t in db.Tenants.Where(t => t.Name == "Komárov").ToList())
+            t.Name = SecondHonitbaName;
     }
 
     // Údaje z portálu Myslivecký portál (nasemapy.cz). Doplní se jen honitbě, která ještě nemá kód ÚHÚL, takže ruční úpravy zůstanou.

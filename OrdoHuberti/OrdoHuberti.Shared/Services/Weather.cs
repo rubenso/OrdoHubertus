@@ -11,7 +11,11 @@ public record WeatherNow(double TempC, double FeelsLikeC, int Code, double WindK
 public record WeatherDay(DateOnly Date, int Code, double TempMax, double TempMin, double PrecipMm, int PrecipProbPct,
     double WindMaxKmh, int WindFromDeg, TimeOnly? Sunrise, TimeOnly? Sunset);
 
-public record WeatherReport(double Latitude, double Longitude, DateTime FetchedAtUtc, WeatherNow Now, IReadOnlyList<WeatherDay> Days);
+public record WeatherHour(DateTime Time, double TempC, int Code, int PrecipProbPct, double PrecipMm, double WindKmh, bool IsDay);
+
+/// <param name="LocalNow">Aktuální místní čas honitby (server může běžet v jiném pásmu).</param>
+public record WeatherReport(double Latitude, double Longitude, DateTime FetchedAtUtc, DateTime LocalNow, WeatherNow Now,
+    IReadOnlyList<WeatherDay> Days, IReadOnlyList<WeatherHour> Hours);
 
 /// <summary>Předpověď počasí pro zadané GPS souřadnice.</summary>
 public interface IWeatherService
@@ -42,7 +46,8 @@ public sealed class OpenMeteoWeatherService : IWeatherService
                 + $"?latitude={latitude.ToString("F4", ci)}&longitude={longitude.ToString("F4", ci)}"
                 + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset"
-                + "&timezone=auto&forecast_days=5&wind_speed_unit=kmh";
+                + "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,wind_speed_10m,is_day"
+                + "&timezone=auto&forecast_days=2&wind_speed_unit=kmh";
 
             using var response = await _http.GetAsync(url, ct);
             response.EnsureSuccessStatusCode();
@@ -81,7 +86,21 @@ public sealed class OpenMeteoWeatherService : IWeatherService
                 A(d, "wind_speed_10m_max", i), (int)A(d, "wind_direction_10m_dominant", i),
                 T(d, "sunrise", i), T(d, "sunset", i)));
         }
-        return new WeatherReport(lat, lon, DateTime.UtcNow, now, days);
+
+        var hours = new List<WeatherHour>();
+        if (root.TryGetProperty("hourly", out var h) && h.TryGetProperty("time", out var hTimes))
+        {
+            for (var i = 0; i < hTimes.GetArrayLength(); i++)
+            {
+                if (!DateTime.TryParse(hTimes[i].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) continue;
+                hours.Add(new WeatherHour(t, A(h, "temperature_2m", i), (int)A(h, "weather_code", i),
+                    (int)A(h, "precipitation_probability", i), A(h, "precipitation", i), A(h, "wind_speed_10m", i), A(h, "is_day", i) >= 1));
+            }
+        }
+
+        var localNow = c.TryGetProperty("time", out var ct) && DateTime.TryParse(ct.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedNow)
+            ? parsedNow : DateTime.Now;
+        return new WeatherReport(lat, lon, DateTime.UtcNow, localNow, now, days, hours);
     }
 
     // Chybějící nebo null hodnoty (např. pravděpodobnost srážek) se čtou jako 0.

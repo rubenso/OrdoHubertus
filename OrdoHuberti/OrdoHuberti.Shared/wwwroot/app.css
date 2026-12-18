@@ -102,22 +102,44 @@ h1:focus {
     margin: 0;
 }
 
-.weather-days {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: .5rem;
+.weather-hours {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
 }
 
-.weather-day {
+.weather-hour {
+    flex: 0 0 4rem;
     text-align: center;
-    padding: .5rem;
+    padding: .25rem .15rem;
     border: 1px solid var(--bs-border-color, #dee2e6);
     border-radius: .5rem;
+    font-size: .85rem;
 }
 
-.weather-day-icon {
-    font-size: 1.75rem;
+.weather-hour-icon {
+    font-size: 1.3rem;
     line-height: 1.2;
+}
+
+.weather-tomorrow {
+    padding-top: .5rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.hunt-card {
+    border-left: 4px solid #6a994e;
+}
+
+.hunt-list {
+    columns: 2 11rem;
+    column-gap: 1.25rem;
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.hunt-list li {
+    break-inside: avoid;
 }
 
 .modal-backdrop.show {
