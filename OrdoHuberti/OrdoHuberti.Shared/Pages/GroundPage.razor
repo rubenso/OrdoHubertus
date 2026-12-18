@@ -17,7 +17,18 @@
 
 @if (ground is not null)
 {
-    <MudText Class="mb-2">@ground.Name (@ground.Code) · @ground.AreaHa.ToString("N0") ha</MudText>
+    <MudPaper Elevation="1" Class="pa-3 mb-3">
+        <MudText Typo="Typo.h6" Class="mb-1">@ground.Name</MudText>
+        <dl class="ground-info">
+            @Info("Kód ÚHÚL", ground.UhulCode)
+            @Info("Kód SVS", ground.Code)
+            @Info("Výměra", ground.AreaHa > 0 ? $"{ground.AreaHa:N0} ha" : null)
+            @Info("Kraj", ground.Region)
+            @Info("Okres", ground.District)
+            @Info("ORP", ground.Municipality)
+            @Info("Poznámka", ground.Note)
+        </dl>
+    </MudPaper>
     @if (!Auth.SupportsInlineLogin)
     {
         <div class="d-flex flex-wrap gap-2 mb-3">
@@ -68,6 +79,13 @@
     [SupplyParameterFromQuery(Name = "pridat")] private string? AddFlag { get; set; }
 
     private HuntingGround? ground;
+
+    private static RenderFragment Info(string label, string? value) => builder =>
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        builder.OpenElement(0, "dt"); builder.AddContent(1, label); builder.CloseElement();
+        builder.OpenElement(2, "dd"); builder.AddContent(3, value); builder.CloseElement();
+    };
     private IReadOnlyList<PointOfInterest> points = Array.Empty<PointOfInterest>();
     private PointOfInterest? editing;
     private bool dialogOpen;

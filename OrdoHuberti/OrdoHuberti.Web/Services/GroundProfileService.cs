@@ -13,6 +13,10 @@ public sealed class GroundProfile
     [Required(ErrorMessage = "Vyplňte název honitby."), StringLength(200)]
     public string Name { get; set; } = "";
     [StringLength(100)] public string? Code { get; set; }
+    [StringLength(100)] public string? UhulCode { get; set; }
+    [StringLength(200)] public string? Region { get; set; }
+    [StringLength(200)] public string? District { get; set; }
+    [StringLength(1000)] public string? Note { get; set; }
     [Range(typeof(decimal), "0", "10000000", ErrorMessage = "Výměra musí být mezi 0 a 10 000 000 ha.")]
     public decimal AreaHa { get; set; }
     [StringLength(200)] public string? Municipality { get; set; }
@@ -58,6 +62,7 @@ public sealed class GroundProfileService
         return new GroundProfile
         {
             Id = ground.Id, Name = ground.Name, Code = ground.Code, AreaHa = ground.AreaHa, Municipality = ground.Municipality,
+            UhulCode = ground.UhulCode, Region = ground.Region, District = ground.District, Note = ground.Note,
             HolderType = ground.HolderType, HolderName = ground.HolderName, HolderAddress = ground.HolderAddress, HolderIco = ground.HolderIco, HolderContact = ground.HolderContact,
             UserType = ground.UserType, UserName = ground.UserName, UserAddress = ground.UserAddress, UserIco = ground.UserIco, UserContact = ground.UserContact
         };
@@ -72,6 +77,10 @@ public sealed class GroundProfileService
             ?? throw new KeyNotFoundException("Honitba nebyla nalezena.");
         ground.Name = profile.Name.Trim();
         ground.Code = profile.Code;
+        ground.UhulCode = profile.UhulCode;
+        ground.Region = profile.Region;
+        ground.District = profile.District;
+        ground.Note = profile.Note;
         ground.AreaHa = profile.AreaHa;
         ground.Municipality = profile.Municipality;
         ground.HolderType = profile.HolderType;

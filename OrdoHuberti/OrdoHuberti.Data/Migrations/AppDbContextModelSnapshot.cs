@@ -679,6 +679,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<string>("Code")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("District")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("HolderAddress")
                         .HasColumnType("TEXT");
 
@@ -716,7 +719,16 @@ namespace OrdoHuberti.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Region")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UhulCode")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedAt")

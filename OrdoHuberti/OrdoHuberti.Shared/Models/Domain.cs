@@ -27,6 +27,11 @@ public class HuntingGround : TenantEntity
 {
     public string Name { get; set; } = "";
     public string? Code { get; set; }
+    /// <summary>Kód honitby v evidenci ÚHÚL.</summary>
+    public string? UhulCode { get; set; }
+    public string? Region { get; set; }
+    public string? District { get; set; }
+    public string? Note { get; set; }
     public decimal AreaHa { get; set; }
     public string? Municipality { get; set; }
     public GroundPartyType? HolderType { get; set; }

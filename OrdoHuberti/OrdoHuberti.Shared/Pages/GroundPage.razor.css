@@ -1,0 +1,14 @@
+.ground-info {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.15rem 1rem;
+    margin: 0;
+}
+
+.ground-info ::deep dt {
+    font-weight: 600;
+}
+
+.ground-info ::deep dd {
+    margin: 0;
+}

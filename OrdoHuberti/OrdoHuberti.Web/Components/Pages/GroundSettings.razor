@@ -30,9 +30,13 @@
             <MudText Typo="Typo.h6" Class="mb-2">Základní údaje</MudText>
             <MudGrid Spacing="2">
                 <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Name" Label="Název *" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Code" Label="Evidenční číslo" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Code" Label="Kód SVS (evidenční číslo)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.UhulCode" Label="Kód ÚHÚL" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Region" Label="Kraj" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.District" Label="Okres" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                 <MudItem xs="12" md="6"><MudTextField @bind-Value="profile.Municipality" Label="Příslušná ORP" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                 <MudItem xs="12" md="6"><MudNumericField Culture="OrdoTheme.Czech" T="decimal" @bind-Value="profile.AreaHa" Label="Výměra v ha" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" /></MudItem>
+                <MudItem xs="12"><MudTextField @bind-Value="profile.Note" Label="Poznámka" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
             </MudGrid>
         </MudPaper>
         <MudPaper Elevation="1" Class="pa-4 mb-4">

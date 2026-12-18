@@ -56,6 +56,10 @@ public static class DatabaseSeeder
         EnsureHonitba(db, SecondHonitbaName);
         db.SaveChanges();
 
+        FillGroundProfile(db, DefaultHonitbaName, new GroundSeed("Obora Rokle", "3110606112", "CZ 31D07331", 6m, 49.2445, 14.8198, 14));
+        FillGroundProfile(db, SecondHonitbaName, new GroundSeed("Komárov", "3110110062", "CZ 31D06396", 604m, 49.2501, 14.5940, 13));
+        db.SaveChanges();
+
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
         foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
         {
@@ -75,6 +79,28 @@ public static class DatabaseSeeder
     {
         foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka" || t.Name == "Třbějice").ToList())
             t.Name = DefaultHonitbaName;
+    }
+
+    // Údaje z portálu Myslivecký portál (nasemapy.cz). Doplní se jen honitbě, která ještě nemá kód ÚHÚL, takže ruční úpravy zůstanou.
+    private sealed record GroundSeed(string Name, string UhulCode, string SvsCode, decimal AreaHa, double Lat, double Lon, int Zoom);
+
+    private static void FillGroundProfile(AppDbContext db, string tenantName, GroundSeed seed)
+    {
+        var tenantId = db.Tenants.Where(t => t.Name == tenantName).Select(t => t.Id).FirstOrDefault();
+        if (tenantId == Guid.Empty) return;
+        var ground = db.Grounds.Where(g => g.TenantId == tenantId).OrderBy(g => g.Name).FirstOrDefault();
+        if (ground is null || !string.IsNullOrWhiteSpace(ground.UhulCode)) return;
+
+        if (ground.Name is "Honitba" or "Honitba Ukázková" || ground.Name == "Honitba " + tenantName) ground.Name = seed.Name;
+        ground.UhulCode = seed.UhulCode;
+        ground.Code = seed.SvsCode;
+        ground.AreaHa = seed.AreaHa;
+        ground.Region = "Jihočeský kraj";
+        ground.District = "Tábor";
+        ground.Municipality = "Soběslav";
+        ground.MapLatitude ??= seed.Lat;
+        ground.MapLongitude ??= seed.Lon;
+        ground.MapZoom ??= seed.Zoom;
     }
 
     // Druhá honitba je zatím pevná; později půjde přidávat z aplikace.
