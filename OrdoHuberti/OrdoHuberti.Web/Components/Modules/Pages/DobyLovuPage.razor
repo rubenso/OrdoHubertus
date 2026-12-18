@@ -4,7 +4,7 @@
 
 <PageTitle>Doby lovu</PageTitle>
 
-<CrudPage @ref="crud" T="GameSeason" Title="Doby lovu" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře v Normovaná nebo Nenormovaná se zzařadí všechny její kategorie (pohlaví a věk); jen ty se pak nabízejí ve výběrech v aplikaci."
+<CrudPage @ref="crud" T="GameSeason" Title="Doby lovu" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); jen ty se pak nabízejí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
     <Header>
@@ -26,7 +26,7 @@
         <MudTd DataLabel="Kategorie">@s.AgeSexCategory</MudTd>
         <MudTd DataLabel="Doba lovu">@s.SeasonText</MudTd>
         <MudTd DataLabel="Poznámka">@s.Note</MudTd>
-        <MudTd DataLabel="Normovaná"><MudCheckBox T="bool" Value="s.IsNormovana" ValueChanged="v => SetNormovana(s, v)" Dense="true" Color="Color.Primary" aria-label="Normovaná" /></MudTd>
+        <MudTd DataLabel="Normovaná"><MudCheckBox T="bool" Value="s.IsNormovana" ValueChanged="v => SetNormovana(s, v)" Disabled="@(!HasSeason(s))" Dense="true" Color="Color.Primary" aria-label="Normovaná" /></MudTd>
         <MudTd DataLabel="Nenormovaná"><MudCheckBox T="bool" Value="s.IsNenormovana" ValueChanged="v => SetNenormovana(s, v)" Dense="true" Color="Color.Primary" aria-label="Nenormovaná" /></MudTd>
     </Row>
     <Form Context="s">
@@ -70,7 +70,10 @@
         all.OrderBy(s => s.Category).ThenBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
 
     // Zaškrtnutí platí pro celou zvěř: stejné zařazení dostanou všechny její kategorie.
-    private Task SetNormovana(GameSeason s, bool value) => SetForSpecies(s, value, normovana: true);
+    // Zvěř bez doby lovu nemůže být normovaná; zaškrtnutí ji zařadí do nenormované.
+    private static bool HasSeason(GameSeason s) => s.SeasonText.Length > 0;
+
+    private Task SetNormovana(GameSeason s, bool value) => SetForSpecies(s, value, normovana: HasSeason(s));
 
     private Task SetNenormovana(GameSeason s, bool value) => SetForSpecies(s, value, normovana: false);
 
@@ -83,6 +86,11 @@
         foreach (var r in rows)
         {
             if (normovana) r.IsNormovana = value; else r.IsNenormovana = value;
+            if (!HasSeason(r) && r.IsNormovana)
+            {
+                r.IsNormovana = false;
+                r.IsNenormovana = true;
+            }
             await Seasons.UpdateAsync(r);
         }
         if (crud is not null) await crud.ReloadAsync();
