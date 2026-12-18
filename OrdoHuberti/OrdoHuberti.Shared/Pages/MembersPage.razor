@@ -78,7 +78,7 @@
             </MudTd>
         }
         <MudTd Class="text-nowrap" Style="text-align:right">
-            @if (canManage && mailer?.IsConfigured == true && !string.IsNullOrWhiteSpace(context.Email))
+            @if (canManage && mailer is not null && !string.IsNullOrWhiteSpace(context.Email))
             {
                 <MudIconButton Icon="@Icons.Material.Filled.Email" Size="Size.Small" Color="Color.Primary" title="Odeslat e-mail" aria-label="Odeslat e-mail" OnClick="() => OpenMail(context)" />
             }
@@ -318,6 +318,11 @@
 
     private void OpenMail(Member m)
     {
+        if (mailer?.IsConfigured != true)
+        {
+            Snackbar.Add("Server nemá nastavený SMTP. V Azure (App Service → Environment variables) zkontrolujte alespoň Email__Host a Email__From; po uložení se aplikace restartuje.", Severity.Warning);
+            return;
+        }
         mailTo = m;
         mailSubject = "";
         mailBody = "";
