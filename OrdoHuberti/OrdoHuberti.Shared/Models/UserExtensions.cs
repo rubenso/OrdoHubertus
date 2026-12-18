@@ -13,6 +13,14 @@ public static class UserExtensions
     public static Guid? GetTenantId(this ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirst(OrdoClaims.TenantId)?.Value, out var id) ? id : null;
 
+    public static Guid? GetHomeTenantId(this ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirst(OrdoClaims.HomeTenantId)?.Value, out var id) ? id : user.GetTenantId();
+
+    public static Guid? GetHomeMemberId(this ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirst(OrdoClaims.HomeMemberId)?.Value, out var id) ? id : user.GetMemberId();
+
+    public static bool CanSwitchHonitba(this ClaimsPrincipal user) => user.HasClaim(OrdoClaims.CanSwitchHonitba, "1");
+
     public static ClaimsPrincipal ToPrincipal(this UserProfile p, string authenticationType = "ordo")
     {
         var claims = new List<Claim>

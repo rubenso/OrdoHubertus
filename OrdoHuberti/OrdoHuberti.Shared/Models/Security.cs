@@ -6,6 +6,14 @@ public static class OrdoClaims
 {
     public const string MemberId = "ordo:member";
     public const string TenantId = "ordo:tenant";
+
+    /// <summary>Honitba, do které uživatel patří (TenantId je aktivní honitba, která se může přepnout).</summary>
+    public const string HomeTenantId = "ordo:home-tenant";
+
+    public const string HomeMemberId = "ordo:home-member";
+
+    /// <summary>Uživatel smí přepínat honitby (hospodář, předseda, administrátor).</summary>
+    public const string CanSwitchHonitba = "ordo:switch-honitba";
 }
 
 public static class Policies

@@ -8,6 +8,7 @@
 
 @* Mobilní menu se zavře jen po kliknutí na odkaz; rozbalení skupiny ho nezavírá. *@
 <div class="nav-scrollable" onclick="if (event.target.closest('a')) document.querySelector('.navbar-toggler').click()">
+    <HonitbaPicker />
     <nav class="nav flex-column" aria-label="Hlavní menu">
         <AuthorizeView>
             <div class="nav-item px-3">

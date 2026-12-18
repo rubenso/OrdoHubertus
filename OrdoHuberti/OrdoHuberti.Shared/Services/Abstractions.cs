@@ -2,10 +2,16 @@ using OrdoHuberti.Shared.Models;
 
 namespace OrdoHuberti.Shared.Services;
 
-/// <summary>Aktivní spolek. Zatím jediný; později se nahradí implementací podle přihlášeného uživatele.</summary>
+/// <summary>Aktivní honitba (spolek). Na webu se určuje podle přihlášeného uživatele, na mobilu je jediná.</summary>
 public interface ITenantContext
 {
     Tenant Current { get; }
+}
+
+/// <summary>Seznam honiteb, mezi kterými může oprávněný uživatel přepínat (jen na webu).</summary>
+public interface IHonitbaDirectory
+{
+    IReadOnlyList<Tenant> All();
 }
 
 public interface IMemberService

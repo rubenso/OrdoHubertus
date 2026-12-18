@@ -69,6 +69,7 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.ExpireTimeSpan = TimeSpan.FromDays(14);
     o.SlidingExpiration = true;
 });
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<IClaimsTransformation, MemberClaimsTransformation>();
 // Stránky přesměrovávají na /login (cookie); API pro mobil odpovídá 401 (viz ApiEndpoints).
 builder.Services.AddAuthentication(o => o.DefaultChallengeScheme = IdentityConstants.ApplicationScheme);
@@ -76,6 +77,10 @@ builder.Services.AddAuthorization(Policies.Configure);
 builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddSingleton<IAuthService, WebAuthService>();
+// Aktivní honitba podle přihlášeného uživatele (přepíše výchozí jedinou honitbu).
+builder.Services.AddSingleton<TenantDirectory>();
+builder.Services.AddSingleton<IHonitbaDirectory>(sp => sp.GetRequiredService<TenantDirectory>());
+builder.Services.AddScoped<ITenantContext, PrincipalTenantContext>();
 builder.Services.AddScoped<IAccountAdmin, AccountAdmin>();
 builder.Services.AddScoped<GroundProfileService>();
 builder.Services.AddScoped<GroundMapService>();
@@ -115,6 +120,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 
 app.MapOrdoApi();
+app.MapHonitbaSwitch();
 app.MapCsvExport();
 
 app.MapRazorComponents<App>()

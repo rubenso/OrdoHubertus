@@ -28,7 +28,7 @@ public sealed class DbTenantContext : ITenantContext
     public void Refresh()
     {
         using var db = _factory.CreateDbContext();
-        _current = db.Tenants.AsNoTracking().OrderBy(t => t.Name).FirstOrDefault() ?? Placeholder();
+        _current = db.Tenants.AsNoTracking().OrderBy(t => t.UpdatedAt).ThenBy(t => t.Name).FirstOrDefault() ?? Placeholder();
     }
 
     private static Tenant Placeholder() => new() { Id = Guid.Empty, Name = "Nepřipojeno" };
@@ -52,6 +52,10 @@ public static class DatabaseSeeder
             db.SaveChanges();
         }
 
+        RenameDefaultTenant(db);
+        EnsureHonitba(db, SecondHonitbaName);
+        db.SaveChanges();
+
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
         foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
         {
@@ -60,12 +64,32 @@ public static class DatabaseSeeder
         }
         db.SaveChanges();
 
-        LoadLabelOverrides(db, db.Tenants.OrderBy(t => t.Name).Select(t => t.Id).First());
+        LoadLabelOverrides(db, db.Tenants.OrderBy(t => t.UpdatedAt).ThenBy(t => t.Name).Select(t => t.Id).First());
+    }
+
+    public const string DefaultHonitbaName = "Třbějice";
+    private const string SecondHonitbaName = "Komárov";
+
+    // Původní výchozí spolek je honitba Třbějice.
+    private static void RenameDefaultTenant(AppDbContext db)
+    {
+        foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka").ToList())
+            t.Name = DefaultHonitbaName;
+    }
+
+    // Druhá honitba je zatím pevná; později půjde přidávat z aplikace.
+    private static void EnsureHonitba(AppDbContext db, string name)
+    {
+        if (db.Tenants.Any(t => t.Name == name)) return;
+        var latest = db.Tenants.Select(t => t.UpdatedAt).AsEnumerable().DefaultIfEmpty(DateTime.UtcNow).Max();
+        var tenant = new Tenant { Name = name, UpdatedAt = latest.AddSeconds(1) };
+        db.Tenants.Add(tenant);
+        db.Grounds.Add(new HuntingGround { TenantId = tenant.Id, Name = "Honitba " + name });
     }
 
     private static void CreateDefaultTenant(AppDbContext db, OrdoDataOptions options)
     {
-        var tenant = new Tenant { Name = options.SeedDemoData ? "Myslivecký spolek Ukázka" : "Myslivecký spolek" };
+        var tenant = new Tenant { Name = DefaultHonitbaName };
         db.Tenants.Add(tenant);
         db.Grounds.Add(new HuntingGround
         {

@@ -1,0 +1,25 @@
+@inject IServiceProvider Services
+@inject ITenantContext Tenant
+
+@* Jen na webu (na mobilu služba IHonitbaDirectory není) a jen pro hospodáře, předsedu a administrátora. *@
+<AuthorizeView Context="auth">
+    @if (directory is not null && auth.User.CanSwitchHonitba())
+    {
+        <form method="post" action="honitba/prepnout" class="honitba-picker">
+            <AntiforgeryToken />
+            <label for="honitba-select">Honitba</label>
+            <select id="honitba-select" name="id" onchange="this.form.submit()">
+                @foreach (var t in directory.All())
+                {
+                    <option value="@t.Id" selected="@(t.Id == Tenant.Current.Id)">@t.Name</option>
+                }
+            </select>
+        </form>
+    }
+</AuthorizeView>
+
+@code {
+    private IHonitbaDirectory? directory;
+
+    protected override void OnInitialized() => directory = Services.GetService<IHonitbaDirectory>();
+}

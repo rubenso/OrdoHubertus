@@ -53,32 +53,74 @@ public sealed class AppClaimsFactory : UserClaimsPrincipalFactory<AppUser>
 /// <summary>
 /// Při každém požadavku doplní roli a jméno podle člena v databázi, takže změna role
 /// (nebo smazání člena) platí hned pro nové požadavky a nové tokeny.
+/// Hospodář, předseda a administrátor mají v cookie zvolenou honitbu; pak se TenantId a MemberId nahradí
+/// údaji z té honitby (domovská honitba zůstává v claimech Home*). Mobilní token se nemění.
 /// </summary>
 public sealed class MemberClaimsTransformation : IClaimsTransformation
 {
-    private readonly IDbContextFactory<AppDbContext> _factory;
+    private static readonly HashSet<string> Rebuilt = new()
+    {
+        ClaimTypes.Role, ClaimTypes.Name, OrdoClaims.TenantId, OrdoClaims.MemberId,
+        OrdoClaims.HomeTenantId, OrdoClaims.HomeMemberId, OrdoClaims.CanSwitchHonitba,
+    };
 
-    public MemberClaimsTransformation(IDbContextFactory<AppDbContext> factory) => _factory = factory;
+    private readonly IDbContextFactory<AppDbContext> _factory;
+    private readonly IHttpContextAccessor _http;
+
+    public MemberClaimsTransformation(IDbContextFactory<AppDbContext> factory, IHttpContextAccessor http)
+    {
+        _factory = factory;
+        _http = http;
+    }
 
     public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
         if (principal.Identity is not { IsAuthenticated: true } src) return principal;
 
         var identity = new ClaimsIdentity(src.AuthenticationType, ClaimTypes.Name, ClaimTypes.Role);
-        foreach (var c in principal.Claims.Where(c => c.Type != ClaimTypes.Role && c.Type != ClaimTypes.Name))
+        foreach (var c in principal.Claims.Where(c => !Rebuilt.Contains(c.Type)))
             identity.AddClaim(c);
 
+        var homeTenantId = principal.GetHomeTenantId();
+        var homeMemberId = principal.GetHomeMemberId();
+        var tenantId = homeTenantId;
+        var memberId = homeMemberId;
         var name = principal.FindFirst(ClaimTypes.Email)?.Value ?? principal.Identity.Name;
-        if (principal.GetMemberId() is { } memberId)
+        var canSwitch = false;
+
+        if (homeMemberId is { } home)
         {
             await using var db = await _factory.CreateDbContextAsync();
-            var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == memberId);
+            var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == home);
             if (member is not null)
             {
+                canSwitch = Policies.IsManage(member.Role);
+
+                // Zvolená honitba z cookie platí jen pro web (ne pro mobilní token) a jen pro oprávněné.
+                if (canSwitch && src.AuthenticationType == IdentityConstants.ApplicationScheme
+                    && Guid.TryParse(_http.HttpContext?.Request.Cookies[HonitbaSwitch.CookieName], out var chosen) && chosen != homeTenantId)
+                {
+                    var email = member.Email ?? principal.FindFirst(ClaimTypes.Email)?.Value;
+                    var other = email is null ? null
+                        : await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.TenantId == chosen && m.Email == email);
+                    if (other is not null)
+                    {
+                        tenantId = chosen;
+                        memberId = other.Id;
+                        member = other;
+                    }
+                }
+
                 identity.AddClaim(new Claim(ClaimTypes.Role, member.Role.ToString()));
                 if (!string.IsNullOrWhiteSpace(member.FullName)) name = member.FullName;
             }
         }
+
+        if (tenantId is { } t) identity.AddClaim(new Claim(OrdoClaims.TenantId, t.ToString()));
+        if (memberId is { } m) identity.AddClaim(new Claim(OrdoClaims.MemberId, m.ToString()));
+        if (homeTenantId is { } ht) identity.AddClaim(new Claim(OrdoClaims.HomeTenantId, ht.ToString()));
+        if (homeMemberId is { } hm) identity.AddClaim(new Claim(OrdoClaims.HomeMemberId, hm.ToString()));
+        if (canSwitch) identity.AddClaim(new Claim(OrdoClaims.CanSwitchHonitba, "1"));
 
         identity.AddClaim(new Claim(ClaimTypes.Name, name ?? ""));
         return new ClaimsPrincipal(identity);
