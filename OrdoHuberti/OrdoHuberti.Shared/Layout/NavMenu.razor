@@ -86,7 +86,7 @@
         @if (!Auth.SupportsInlineLogin)
         {
             <AuthorizeView Policy="@Policies.Manage">
-                <NavGroup Title="Administrace" Icon="🛠️" Paths="@(["administrace"])">
+                <NavGroup Title="Hospodaření" Icon="🛠️" Paths="@(["administrace"])">
                     <NavGroup Title="Zákon o myslivosti" Icon="📜" Paths="@(["administrace/doby-lovu"])">
                         <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Doby lovu</NavLink>
                     </NavGroup>

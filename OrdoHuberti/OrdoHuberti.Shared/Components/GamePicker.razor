@@ -1,7 +1,7 @@
 @* Dva výběry za sebou: druh zvěře a jeho kategorie (pohlaví nebo věk). Vkládá se přímo do MudGrid. *@
 <MudItem xs="12" md="@Md">
     <MudSelect T="string" Label="@SpeciesLabel" Value="species" ValueChanged="SpeciesChanged" Variant="Variant.Outlined" Margin="Margin.Dense"
-               Disabled="Disabled" AnchorOrigin="Origin.BottomCenter" HelperText="@(Lookup.SpeciesNames(Value).Count == 0 ? "Zvěř zařaďte v Administraci › Doby lovu." : null)">
+               Disabled="Disabled" AnchorOrigin="Origin.BottomCenter" HelperText="@(Lookup.SpeciesNames(Value).Count == 0 ? "Zvěř zařaďte v Hospodaření › Doby lovu." : null)">
         @foreach (var s in Lookup.SpeciesNames(Value))
         {
             <MudSelectItem T="string" Value="s">@s</MudSelectItem>
