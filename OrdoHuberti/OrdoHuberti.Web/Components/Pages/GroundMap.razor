@@ -1,5 +1,5 @@
 ﻿@page "/honitba/mapa"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OrdoHuberti.Shared.Models.Policies.FullMember)]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OrdoHuberti.Shared.Models.Policies.MapView)]
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Authorization
 @using OrdoHuberti.Web.Services
@@ -17,7 +17,7 @@
 
 <PageTitle>Mapa honitby</PageTitle>
 <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Mapa honitby</MudText>
-<MudLink Href="honitba" Class="mb-3 d-inline-block">← Zpět na honitbu</MudLink>
+<MudLink Href="@(settings?.CanRecord == false ? "" : "honitba")" Class="mb-3 d-inline-block">@(settings?.CanRecord == false ? "← Zpět na přehled" : "← Zpět na honitbu")</MudLink>
 @if (message is not null)
 {
     <MudAlert Severity="@(isError ? Severity.Error : Severity.Success)" Class="mb-3">@message</MudAlert>
@@ -38,8 +38,11 @@
     </MudToggleGroup>
     <div class="d-flex flex-wrap gap-2 mb-3">
         <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.MyLocation" Disabled="@(!mapReady || locating)" OnClick="Locate">@(locating ? "Zjišťuji polohu…" : "Moje poloha")</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Harvest)">Zapsat úlovek na mapě</MudButton>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(!mapReady || locating)" OnClick="() => OpenHere(PickKind.Harvest)">Úlovek na mé poloze</MudButton>
+        @if (settings.CanRecord)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Harvest)">Zapsat úlovek na mapě</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(!mapReady || locating)" OnClick="() => OpenHere(PickKind.Harvest)">Úlovek na mé poloze</MudButton>
+        }
         @if (settings.CanManage)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Success" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Point)">Přidat bod na mapě</MudButton>
@@ -59,7 +62,7 @@
         <MudText Class="mb-2">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</MudText>
     }
     <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">Modré značky jsou body zájmu, oranžová kolečka jsou úlovky letos. Zelené tečky jsou členové, kteří sdílejí polohu (aktualizace každou minutu).</MudText>
+    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanRecord ? "Modré značky jsou body zájmu, oranžová kolečka jsou úlovky letos. Zelené tečky jsou členové, kteří sdílejí polohu (aktualizace každou minutu)." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat.")</MudText>
     @if (harvestDialog)
     {
         <HarvestDialog Members="memberList" CanManage="settings.CanManage" MyId="myId" Position="dialogPosition" OnSaved="HarvestSaved" OnClose="CloseDialogs" />
@@ -115,7 +118,7 @@
             myId = user.GetMemberId();
             settings = await Maps.GetAsync(user);
             if (settings is null) { isError = true; message = "Honitba nebyla nalezena."; }
-            else memberList = await MemberList.GetAllAsync();
+            else if (settings.CanRecord) memberList = await MemberList.GetAllAsync();
         }
         catch (UnauthorizedAccessException)
         {
@@ -136,11 +139,14 @@
             await module.InvokeVoidAsync("setBase", mapId, "plain");
             hasStatic = await module.InvokeAsync<bool>("hasStatic", settings.UhulCode);
             mapReady = true;
-            await RefreshPointsAsync();
-            await RefreshHarvestsAsync();
-            await RefreshLocationsAsync();
-            locationCts = new CancellationTokenSource();
-            _ = LocationLoopAsync(locationCts.Token);
+            if (settings.CanRecord)
+            {
+                await RefreshPointsAsync();
+                await RefreshHarvestsAsync();
+                await RefreshLocationsAsync();
+                locationCts = new CancellationTokenSource();
+                _ = LocationLoopAsync(locationCts.Token);
+            }
         }
         catch (JSException)
         {

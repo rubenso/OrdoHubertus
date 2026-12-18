@@ -64,7 +64,14 @@
         <MudTd DataLabel="Zbrojní průkaz"><span class="@ExpiryClass(context.FirearmLicenseValidTo)">@Format(context.FirearmLicenseValidTo)</span></MudTd>
         <MudTd DataLabel="Lovecký lístek"><span class="@ExpiryClass(context.HuntingTicketValidTo)">@Format(context.HuntingTicketValidTo)</span></MudTd>
         <MudTd DataLabel="Příspěvek">
-            <MudChip T="string" Size="Size.Small" Color="@(context.FeePaid ? Color.Success : Color.Error)">@(context.FeePaid ? "zaplaceno" : "dluh")</MudChip>
+            @if (Policies.PaysFee(context.Role))
+            {
+                <MudChip T="string" Size="Size.Small" Color="@(context.FeePaid ? Color.Success : Color.Error)">@(context.FeePaid ? "zaplaceno" : "dluh")</MudChip>
+            }
+            else
+            {
+                <MudText Color="Color.Secondary" Typo="Typo.caption">neplatí</MudText>
+            }
         </MudTd>
         <MudTd DataLabel="Brigády (h)">@context.BrigadeHours</MudTd>
         @if (canManage && accountAdmin is not null)
@@ -117,7 +124,10 @@
                 <MudItem xs="12" md="4"><DateFieldN Label="Zbrojní průkaz platí do" @bind-Value="model.FirearmLicenseValidTo" /></MudItem>
                 <MudItem xs="12" md="4"><DateFieldN Label="Lovecký lístek platí do" @bind-Value="model.HuntingTicketValidTo" /></MudItem>
                 <MudItem xs="12" md="4"><MudNumericField Culture="OrdoTheme.Czech" T="decimal" @bind-Value="model.BrigadeHours" Label="Hodiny brigád" Min="0" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.FeePaid" Label="Příspěvek zaplacen" /></MudItem>
+                @if (Policies.PaysFee(model.Role))
+                {
+                    <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.FeePaid" Label="Příspěvek zaplacen" /></MudItem>
+                }
                 @if (!editingIsNew && CanSetAdminFlag(model))
                 {
                     <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.IsAdmin" Label="Admin (zálohy, správa účtů)" /></MudItem>

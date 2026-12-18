@@ -83,15 +83,27 @@
             </QuickCard>
         </MudItem>
     </AuthorizeView>
-    <AuthorizeView Policy="@Policies.FullMember">
+    <AuthorizeView Policy="@Policies.MapView">
         <MudItem xs="12" md="6" xl="4">
-            <QuickCard Icon="🗺️" Title="Honitba"
-                       Description="@("Body zájmu (posedy, krmeliště, solítka) s navigací" + (Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby") + ".")">
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</MudButton>
-                <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="honitba?pridat=1">Přidat bod</MudButton>
-                </AuthorizeView>
-            </QuickCard>
+            <AuthorizeView Policy="@Policies.FullMember" Context="full">
+                <Authorized>
+                    <QuickCard Icon="🗺️" Title="Honitba"
+                               Description="@("Body zájmu (posedy, krmeliště, solítka) s navigací" + (Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby") + ".")">
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</MudButton>
+                        <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="honitba?pridat=1">Přidat bod</MudButton>
+                        </AuthorizeView>
+                    </QuickCard>
+                </Authorized>
+                <NotAuthorized>
+                    @if (!Auth.SupportsInlineLogin)
+                    {
+                        <QuickCard Icon="🗺️" Title="Honitba" Description="Mapa s hranicí honitby (jen prohlížení).">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="honitba/mapa">Otevřít mapu</MudButton>
+                        </QuickCard>
+                    }
+                </NotAuthorized>
+            </AuthorizeView>
         </MudItem>
     </AuthorizeView>
 </MudGrid>
@@ -197,7 +209,7 @@
             if (!staff && m.Id != myId) continue;
             if (m.FirearmLicenseValidTo is { } z && z <= limit) warnings.Add($"{m.FullName}: zbrojní průkaz platí do {z:d. M. yyyy}");
             if (m.HuntingTicketValidTo is { } l && l <= limit) warnings.Add($"{m.FullName}: lovecký lístek platí do {l:d. M. yyyy}");
-            if (!m.FeePaid) warnings.Add($"{m.FullName}: nezaplacený členský příspěvek");
+            if (!m.FeePaid && Policies.PaysFee(m.Role)) warnings.Add($"{m.FullName}: nezaplacený členský příspěvek");
         }
     }
 }

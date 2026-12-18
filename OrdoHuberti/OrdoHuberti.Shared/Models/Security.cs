@@ -29,6 +29,7 @@ public static class Policies
 
     /// <summary>Všichni kromě hostů: vidí honitbu a lovecký deník a zapisují úlovky.</summary>
     public const string FullMember = "FullMember";
+    public const string MapView = "MapView";
 
     /// <summary>Administrátor: příznak u člena, hospodář nebo role Administrátor.</summary>
     public const string Admin = "Admin";
@@ -44,6 +45,12 @@ public static class Policies
     public static bool IsManage(MemberRole r) => ManageRoles.Contains(r);
     public static bool IsStaff(MemberRole r) => StaffRoles.Contains(r);
     public static bool IsFullMember(MemberRole r) => FullMemberRoles.Contains(r);
+
+    /// <summary>Host, honec a adept členský příspěvek neplatí.</summary>
+    public static bool PaysFee(MemberRole r) => IsFullMember(r);
+
+    /// <summary>Mapu honitby (jen prohlížení) vidí i honci a adepti.</summary>
+    public static bool IsMapViewer(MemberRole r) => IsFullMember(r) || r is MemberRole.Beater or MemberRole.Candidate;
     public static bool IsHospodar(MemberRole r) => HospodarRoles.Contains(r);
 
     /// <summary>Hospodář je administrátor vždy; ostatní funkce jen s příznakem.</summary>
@@ -54,6 +61,7 @@ public static class Policies
         o.AddPolicy(Manage, p => p.RequireAuthenticatedUser().RequireRole(ManageRoles.Select(r => r.ToString())));
         o.AddPolicy(Staff, p => p.RequireAuthenticatedUser().RequireRole(StaffRoles.Select(r => r.ToString())));
         o.AddPolicy(FullMember, p => p.RequireAuthenticatedUser().RequireRole(FullMemberRoles.Select(r => r.ToString())));
+        o.AddPolicy(MapView, p => p.RequireAuthenticatedUser().RequireRole(FullMemberRoles.Append(MemberRole.Beater).Append(MemberRole.Candidate).Select(r => r.ToString())));
         o.AddPolicy(Admin, p => p.RequireAuthenticatedUser().RequireAssertion(c => c.User.IsAdministrator()));
         o.AddPolicy(Hospodar, p => p.RequireAuthenticatedUser().RequireRole(HospodarRoles.Select(r => r.ToString())));
     }

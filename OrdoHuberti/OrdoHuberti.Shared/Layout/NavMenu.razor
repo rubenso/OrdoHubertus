@@ -39,14 +39,13 @@
                 </AuthorizeView>
                 @if (!Auth.SupportsInlineLogin)
                 {
-                    <NavLink class="nav-link" href="honitba/mapa">Mapa honitby</NavLink>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <NavLink class="nav-link" href="honitba/mapa">Mapa honitby</NavLink>
+                    </AuthorizeView>
                     <NavLink class="nav-link" href="krmeni" Match="NavLinkMatch.All">Krmení a solení</NavLink>
                     <NavLink class="nav-link" href="stavy-zvere" Match="NavLinkMatch.All">Stavy zvěře</NavLink>
                     <NavLink class="nav-link" href="uhyn" Match="NavLinkMatch.All">Uhynulá zvěř</NavLink>
                     <NavLink class="nav-link" href="skody" Match="NavLinkMatch.All">Škody zvěří</NavLink>
-                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                        <NavLink class="nav-link" href="honitba/nastaveni">Nastavení honitby</NavLink>
-                    </AuthorizeView>
                 }
             </NavGroup>
         </AuthorizeView>
@@ -75,12 +74,13 @@
         {
             <AuthorizeView Policy="@Policies.Manage">
                 <NavGroup Title="Hospodaření" Icon="🛠️" Paths="@(["administrace", "zaloha"])">
-                    <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky"])">
+                    <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky", "honitba/nastaveni"])">
                         <NavLink class="nav-link" href="nastenka" Match="NavLinkMatch.All">Nástěnka</NavLink>
                         <NavLink class="nav-link" href="dokumenty" Match="NavLinkMatch.All">Dokumenty</NavLink>
                         <NavLink class="nav-link" href="brigady" Match="NavLinkMatch.All">Brigády</NavLink>
                         <NavLink class="nav-link" href="pokladna" Match="NavLinkMatch.All">Pokladna</NavLink>
                         <NavLink class="nav-link" href="povolenky" Match="NavLinkMatch.All">Povolenky hostů</NavLink>
+                        <NavLink class="nav-link" href="honitba/nastaveni">Nastavení honitby</NavLink>
                     </NavGroup>
                     <NavGroup Title="Zákon o myslivosti" Icon="📜" Paths="@(["administrace/doby-lovu"])">
                         <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Doby lovu</NavLink>
