@@ -54,6 +54,9 @@ public interface IWelcomeMailer
 
     /// <summary>Pošle členovi odkaz na aplikaci, přihlašovací e-mail a heslo. Vrací chybu, nebo null.</summary>
     Task<string?> SendAsync(string toEmail, string fullName, string loginEmail, string password, string appUrl);
+
+    /// <summary>Pošle libovolnou zprávu. Vrací chybu, nebo null.</summary>
+    Task<string?> SendMessageAsync(string toEmail, string subject, string body);
 }
 
 public record BackupInfo(string Name, DateTime CreatedUtc, long SizeBytes);

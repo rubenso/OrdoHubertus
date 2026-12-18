@@ -29,7 +29,16 @@ public sealed class WelcomeMailer : IWelcomeMailer
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_o.Host) && !string.IsNullOrWhiteSpace(_o.From);
 
-    public async Task<string?> SendAsync(string toEmail, string fullName, string loginEmail, string password, string appUrl)
+    public Task<string?> SendAsync(string toEmail, string fullName, string loginEmail, string password, string appUrl) =>
+        SendMessageAsync(toEmail, "Přístup do aplikace OrdoHuberti",
+            $"Dobrý den, {fullName},{Environment.NewLine}{Environment.NewLine}" +
+            $"byl vám vytvořen přístup do aplikace OrdoHuberti.{Environment.NewLine}{Environment.NewLine}" +
+            $"Adresa: {appUrl}{Environment.NewLine}" +
+            $"Přihlašovací e-mail: {loginEmail}{Environment.NewLine}" +
+            $"Heslo: {password}{Environment.NewLine}{Environment.NewLine}" +
+            $"Heslo si po přihlášení prosím změňte.{Environment.NewLine}");
+
+    public async Task<string?> SendMessageAsync(string toEmail, string subject, string body)
     {
         if (!IsConfigured) return "Odesílání e-mailů není na serveru nastavené.";
         try
@@ -37,14 +46,8 @@ public sealed class WelcomeMailer : IWelcomeMailer
             using var msg = new MailMessage
             {
                 From = new MailAddress(_o.From!, _o.FromName),
-                Subject = "Přístup do aplikace OrdoHuberti",
-                Body =
-                    $"Dobrý den, {fullName},{Environment.NewLine}{Environment.NewLine}" +
-                    $"byl vám vytvořen přístup do aplikace OrdoHuberti.{Environment.NewLine}{Environment.NewLine}" +
-                    $"Adresa: {appUrl}{Environment.NewLine}" +
-                    $"Přihlašovací e-mail: {loginEmail}{Environment.NewLine}" +
-                    $"Heslo: {password}{Environment.NewLine}{Environment.NewLine}" +
-                    $"Heslo si po přihlášení prosím změňte.{Environment.NewLine}",
+                Subject = subject,
+                Body = body,
             };
             msg.To.Add(new MailAddress(toEmail));
             using var smtp = new SmtpClient(_o.Host!, _o.Port) { EnableSsl = _o.EnableSsl };
@@ -54,7 +57,7 @@ public sealed class WelcomeMailer : IWelcomeMailer
         }
         catch (Exception e) when (e is SmtpException or FormatException or InvalidOperationException)
         {
-            _log.LogWarning(e, "Odeslání e-mailu s přístupem selhalo.");
+            _log.LogWarning(e, "Odeslání e-mailu selhalo.");
             return "E-mail se nepodařilo odeslat: " + e.Message;
         }
     }

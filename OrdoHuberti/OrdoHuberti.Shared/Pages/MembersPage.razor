@@ -21,7 +21,7 @@
     }
 </div>
 
-@if (error is not null && editing is null && accountFor is null)
+@if (error is not null && editing is null && accountFor is null && mailTo is null)
 {
     <MudAlert Severity="Severity.Error" Class="mb-3">@error</MudAlert>
 }
@@ -78,6 +78,10 @@
             </MudTd>
         }
         <MudTd Class="text-nowrap" Style="text-align:right">
+            @if (canManage && mailer?.IsConfigured == true && !string.IsNullOrWhiteSpace(context.Email))
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Email" Size="Size.Small" Color="Color.Primary" title="Odeslat e-mail" aria-label="Odeslat e-mail" OnClick="() => OpenMail(context)" />
+            }
             @if (canManage && CanEdit(context))
             {
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" title="Upravit" aria-label="Upravit" OnClick="() => OpenEdit(context)" />
@@ -131,6 +135,25 @@
     </Modal>
 }
 
+@if (mailTo is not null)
+{
+    <Modal Title="@($"E-mail pro {mailTo.FullName}")" OnClose="CloseMail">
+        <MudGrid Spacing="2">
+            <MudItem xs="12"><MudTextField Value="mailTo.Email" Label="Komu" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="mailSubject" Label="Předmět" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="mailBody" Label="Zpráva" Lines="8" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="5000" /></MudItem>
+        </MudGrid>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
+        }
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <MudButton Variant="Variant.Outlined" OnClick="@(() => CloseMail())">Zrušit</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send" Disabled="mailSending" OnClick="SendMail">Odeslat</MudButton>
+        </div>
+    </Modal>
+}
+
 @if (accountFor is not null)
 {
     <Modal Title="@($"Účet pro {accountFor.FullName}")" OnClose="CloseAccount">
@@ -156,6 +179,11 @@
     private IReadOnlyList<Member> members = Array.Empty<Member>();
     private Dictionary<Guid, string> accounts = new();
     private IAccountAdmin? accountAdmin;
+    private IWelcomeMailer? mailer;
+    private Member? mailTo;
+    private string mailSubject = "";
+    private string mailBody = "";
+    private bool mailSending;
     private Member? accountFor;
     private Member? editing;
     private bool editingIsNew;
@@ -184,6 +212,7 @@
         isAdmin = user?.IsAdministrator() == true;
         myId = user?.GetMemberId();
         accountAdmin = Services.GetService<IAccountAdmin>();
+        mailer = Services.GetService<IWelcomeMailer>();
         await Reload();
     }
 
@@ -287,6 +316,33 @@
         if (AddFlag == "1") Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
     }
 
+    private void OpenMail(Member m)
+    {
+        mailTo = m;
+        mailSubject = "";
+        mailBody = "";
+        error = null;
+    }
+
+    private void CloseMail()
+    {
+        mailTo = null;
+        error = null;
+    }
+
+    private async Task SendMail()
+    {
+        if (mailTo is null || mailer is null || !canManage || string.IsNullOrWhiteSpace(mailTo.Email)) return;
+        if (string.IsNullOrWhiteSpace(mailSubject)) { error = "Zadejte předmět."; return; }
+        if (string.IsNullOrWhiteSpace(mailBody)) { error = "Napište zprávu."; return; }
+        mailSending = true;
+        error = await mailer.SendMessageAsync(mailTo.Email.Trim(), mailSubject.Trim(), mailBody);
+        mailSending = false;
+        if (error is not null) return;
+        Snackbar.Add($"E-mail byl odeslán na {mailTo.Email}.", Severity.Success);
+        mailTo = null;
+    }
+
     private void CloseAccount()
     {
         accountFor = null;
@@ -321,7 +377,6 @@
     // Po vytvoření účtu nabídne odeslání přístupových údajů členovi, má-li vyplněný e-mail.
     private async Task OfferWelcomeMailAsync(Member member, string login, string password)
     {
-        var mailer = Services.GetService<IWelcomeMailer>();
         if (mailer is null || string.IsNullOrWhiteSpace(member.Email)) return;
         if (!mailer.IsConfigured)
         {
