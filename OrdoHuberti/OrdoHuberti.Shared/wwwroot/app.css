@@ -131,6 +131,59 @@ h1:focus {
     border-left: 4px solid #6a994e;
 }
 
+/* Nástìnka na pøehledu: text plyne zprava doleva jako titulky v televizi. */
+.news-ticker {
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #fff;
+    border-left: 4px solid #6a994e;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+    color: inherit;
+    text-decoration: none;
+}
+
+.news-ticker-label {
+    flex: none;
+    padding: .55rem .9rem;
+    font-weight: 600;
+    background: #e9f1e0;
+    white-space: nowrap;
+}
+
+.news-ticker-viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+}
+
+.news-ticker-text {
+    display: inline-block;
+    padding-left: 100%;
+    white-space: nowrap;
+    animation: news-ticker-scroll 30s linear infinite;
+}
+
+.news-ticker:hover .news-ticker-text {
+    animation-play-state: paused;
+}
+
+@keyframes news-ticker-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .news-ticker-text {
+        animation: none;
+        padding-left: .75rem;
+        white-space: normal;
+    }
+}
+
 .hunt-list {
     columns: 2 11rem;
     column-gap: 1.25rem;

@@ -7,11 +7,22 @@
 @inject IAuthService Auth
 @inject IGameCatalogService Catalog
 @inject IGroundService Ground
+@inject IServiceProvider Services
 
 <PageTitle>Přehled</PageTitle>
 
 <MudText Typo="Typo.h4" HtmlTag="h1">@Tenant.Current.Name</MudText>
 <MudText Color="Color.Secondary" Class="mb-3">Přehled hospodáře</MudText>
+
+@if (ticker.Length > 0)
+{
+    <a class="news-ticker mb-3" href="nastenka" title="Otevřít Nástěnku" aria-label="Nástěnka: @ticker">
+        <span class="news-ticker-label">📌 Nástěnka</span>
+        <span class="news-ticker-viewport">
+            <span class="news-ticker-text" style="animation-duration:@tickerSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)s">@ticker</span>
+        </span>
+    </a>
+}
 
 <MudGrid Spacing="3" Class="mb-4">
     <MudItem xs="12" lg="8">
@@ -141,6 +152,8 @@
     private GameLookup lookup = GameLookup.Empty;
     private GroundType groundType = GroundType.Free;
     private DateTime huntDate = DateTime.Today;
+    private string ticker = "";
+    private double tickerSeconds = 30;
 
     private string HuntTitle => huntDate.Date == DateTime.Today
         ? "Co smíš dnes lovit v naší honitbě"
@@ -164,6 +177,18 @@
         progress = await Harvest.GetPlanProgressAsync(year);
         lookup = await Catalog.GetAsync();
         groundType = (await Ground.GetGroundAsync())?.Type ?? GroundType.Free;
+
+        // Nástěnka je jen ve webové aplikaci.
+        if (!Auth.SupportsInlineLogin && Services.GetService<ICrudService<Announcement>>() is { } board)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var active = (await board.GetAllAsync())
+                .Where(a => a.PublishedOn <= today && (a.ExpiresOn is null || a.ExpiresOn >= today))
+                .OrderByDescending(a => a.Pinned).ThenByDescending(a => a.PublishedOn)
+                .Select(a => string.IsNullOrWhiteSpace(a.Body) ? a.Title : $"{a.Title}: {string.Join(' ', a.Body.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))}");
+            ticker = string.Join("   •   ", active);
+            tickerSeconds = Math.Max(20, ticker.Length * 0.2);
+        }
 
         var limit = DateOnly.FromDateTime(DateTime.Today).AddDays(60);
         foreach (var m in await Members.GetAllAsync())

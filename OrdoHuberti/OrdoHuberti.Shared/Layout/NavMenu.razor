@@ -24,21 +24,6 @@
                     <a class="nav-link" href="akce?pridat=1">Nová akce</a>
                 </AuthorizeView>
             </NavGroup>
-
-            @if (!Auth.SupportsInlineLogin)
-            {
-                <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky"])">
-                    <NavLink class="nav-link" href="nastenka" Match="NavLinkMatch.All">Nástěnka</NavLink>
-                    <AuthorizeView Policy="@Policies.FullMember" Context="member">
-                        <NavLink class="nav-link" href="dokumenty" Match="NavLinkMatch.All">Dokumenty</NavLink>
-                        <NavLink class="nav-link" href="brigady" Match="NavLinkMatch.All">Brigády</NavLink>
-                    </AuthorizeView>
-                    <AuthorizeView Policy="@Policies.Staff" Context="staff">
-                        <NavLink class="nav-link" href="pokladna" Match="NavLinkMatch.All">Pokladna</NavLink>
-                        <NavLink class="nav-link" href="povolenky" Match="NavLinkMatch.All">Povolenky hostů</NavLink>
-                    </AuthorizeView>
-                </NavGroup>
-            }
         </AuthorizeView>
 
         <AuthorizeView Policy="@Policies.FullMember">
@@ -95,6 +80,20 @@
                         <NavLink class="nav-link" href="administrace/zver-nenormovana" Match="NavLinkMatch.All">Nenormovaná @if (Transfer.Nenormovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Nenormovana</span>}</NavLink>
                     </NavGroup>
                     <NavLink class="nav-link" href="administrace/ciselniky" Match="NavLinkMatch.All">Číselníky</NavLink>
+                </NavGroup>
+            </AuthorizeView>
+
+            <AuthorizeView>
+                <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky"])">
+                    <NavLink class="nav-link" href="nastenka" Match="NavLinkMatch.All">Nástěnka</NavLink>
+                    <AuthorizeView Policy="@Policies.FullMember" Context="member">
+                        <NavLink class="nav-link" href="dokumenty" Match="NavLinkMatch.All">Dokumenty</NavLink>
+                        <NavLink class="nav-link" href="brigady" Match="NavLinkMatch.All">Brigády</NavLink>
+                    </AuthorizeView>
+                    <AuthorizeView Policy="@Policies.Staff" Context="staff">
+                        <NavLink class="nav-link" href="pokladna" Match="NavLinkMatch.All">Pokladna</NavLink>
+                        <NavLink class="nav-link" href="povolenky" Match="NavLinkMatch.All">Povolenky hostů</NavLink>
+                    </AuthorizeView>
                 </NavGroup>
             </AuthorizeView>
         }
