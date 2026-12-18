@@ -4,7 +4,7 @@
 
 <PageTitle>Doby lovu</PageTitle>
 
-<MudText Typo="Typo.h3" Class="mb-1">Kategorie</MudText>
+<MudText Typo="Typo.h3" Class="mb-1">@selected</MudText>
 <MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap mb-2" aria-label="Kategorie zvěře">
     @foreach (var group in GameGroups.All)
     {
