@@ -4,7 +4,6 @@
 
 <PageTitle>Doby lovu</PageTitle>
 
-<MudText Typo="Typo.h3" Class="mb-1">@selected</MudText>
 <MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap mb-2" aria-label="Kategorie zvěře">
     @foreach (var group in GameGroups.All)
     {
@@ -12,7 +11,7 @@
     }
 </MudRadioGroup>
 
-<CrudPage @ref="crud" T="GameSeason" Title="Doby lovu" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); jen ty se pak nabízejí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
+<CrudPage @ref="crud" T="GameSeason" Title="@($"Doby lovu - {selected}")" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); jen ty se pak nabízejí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason { Category = selected }" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
     <Header>
