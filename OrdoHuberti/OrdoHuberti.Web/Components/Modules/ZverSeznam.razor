@@ -55,7 +55,8 @@ else
     {
         items = (await Seasons.GetAllAsync())
             .Where(s => Normovana ? s.IsNormovana : s.IsNenormovana)
-            .OrderBy(s => s.Category)
+            .OrderBy(s => GameGroups.Order(s.Category))
+            .ThenBy(s => s.Category)
             .ThenBy(s => s.SpeciesName)
             .ThenBy(s => s.AgeSexCategory)
             .ToList();

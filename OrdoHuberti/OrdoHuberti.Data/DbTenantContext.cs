@@ -150,13 +150,12 @@ public static class DatabaseSeeder
         Plan(Game("Srnec obecný", "srna"), 8);
         Plan(Game("Prase divoké", "samec"), 10);
         Plan(Game("Prase divoké", "samice"), 10);
-        Plan(Game("Liška obecná", "samec"), 3);
-        Plan(Game("Liška obecná", "samice"), 3);
+        Plan(Game("Liška obecná", "všechny"), 6);
 
         db.Records.AddRange(
             new HarvestRecord { TenantId = t, Date = today.AddDays(-12), GameId = Game("Srnec obecný", "srnec, III. věková třída"), MemberId = jan.Id, WeightKg = 17.5m, Place = "Posed U potoka" },
             new HarvestRecord { TenantId = t, Date = today.AddDays(-5), GameId = Game("Prase divoké", "samec"), MemberId = petr.Id, WeightKg = 62m, Place = "Remíz" },
-            new HarvestRecord { TenantId = t, Date = today.AddDays(-2), GameId = Game("Liška obecná", "samice"), MemberId = jan.Id });
+            new HarvestRecord { TenantId = t, Date = today.AddDays(-2), GameId = Game("Liška obecná", "všechny"), MemberId = jan.Id });
 
         db.Points.AddRange(
             new PointOfInterest { TenantId = t, Name = "Posed U potoka", Type = PointType.HighSeat, Latitude = 49.7512, Longitude = 15.3341 },

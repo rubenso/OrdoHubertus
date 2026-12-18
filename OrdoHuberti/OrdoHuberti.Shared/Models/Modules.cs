@@ -164,6 +164,25 @@ public class GameSeason : TenantEntity
     public bool IsNenormovana { get; set; }
 }
 
+/// <summary>Skupiny zvěře v seznamu Doby lovu.</summary>
+public static class GameGroups
+{
+    /// <summary>Jediná skupina, která se dělí podle pohlaví a věku.</summary>
+    public const string Sparkata = "Spárkatá zvěř";
+    /// <summary>Drobná zvěř srstnatá a pernatá; pohlaví se neliší, pokud mají stejnou dobu lovu.</summary>
+    public const string Drobna = "Drobná zvěř";
+    public const string Skodici = "Zvěř myslivosti škodící";
+
+    public static readonly string[] All = [Sparkata, Drobna, Skodici];
+
+    /// <summary>Pořadí skupin; neznámé skupiny jdou nakonec.</summary>
+    public static int Order(string? group)
+    {
+        var i = Array.IndexOf(All, group);
+        return i < 0 ? All.Length : i;
+    }
+}
+
 /// <summary>Přepsaný název položky číselníku. Kind = název výčtu, Code = hodnota výčtu; bez záznamu platí výchozí název.</summary>
 public class LookupLabel : TenantEntity
 {

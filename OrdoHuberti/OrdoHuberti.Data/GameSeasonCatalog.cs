@@ -6,15 +6,15 @@ namespace OrdoHuberti.Data;
 
 /// <summary>
 /// Výchozí seznam zvěře s dobami lovu podle Zákona o myslivosti (§ 1, § 2a, § 3) pro spolek, který ho ještě nemá.
-/// Spárkatá zvěř se člení na pohlaví a věkové třídy, ostatní zvěř (drobná, pernatá, šelmy, nepůvodní) jen na pohlaví.
+/// Spárkatá zvěř se člení na pohlaví a věkové třídy. Drobná zvěř (srstnatá i pernatá) a zvěř myslivosti škodící mají jeden řádek pro oba pohlaví,
+/// pokud mají stejnou dobu lovu; jinak samostatné řádky.
 /// </summary>
 internal static class GameSeasonCatalog
 {
-    private const string Sparkata = "Spárkatá zvěř";
-    private const string Drobna = "Drobná zvěř srstnatá";
-    private const string Selmy = "Šelmy";
-    private const string Pernata = "Pernatá zvěř";
-    private const string Nepuvodni = "Nepůvodní a invazní druhy";
+    private const string Sparkata = GameGroups.Sparkata;
+    private const string Drobna = GameGroups.Drobna;
+    private const string Skodici = GameGroups.Skodici;
+    private const string Vsechny = "všechny";
 
     private const string ZverDo2 = "zvěř do 2 let věku";
     private static readonly string[] AgeClasses = ["I. věková třída", "II. věková třída", "III. věková třída"];
@@ -45,12 +45,8 @@ internal static class GameSeasonCatalog
             rows.Add(new(Sparkata, species, ZverDo2, young));
         }
 
-        // Ostatní zvěř se při návrhu lovu rozlišuje jen podle pohlaví.
-        void Sexes(string category, string species, Season s, string male = "samec", string female = "samice")
-        {
-            rows.Add(new(category, species, male, s));
-            rows.Add(new(category, species, female, s));
-        }
+        // Stejná doba lovu pro oba pohlaví: jeden řádek.
+        void Both(string category, string species, Season s) => rows.Add(new(category, species, Vsechny, s));
 
         void SexesDiff(string category, string species, string male, Season m, string female, Season f)
         {
@@ -75,34 +71,34 @@ internal static class GameSeasonCatalog
         Hoofed("Jelenec běloocasý", "jelen", "laň", S(9, 1, 12, 31, "Dle § 1; v oboře celoročně"), S(9, 1, 12, 31, "Dle § 1; v oboře celoročně"), S(9, 1, 12, 31, "Kolouch; dle § 1, v oboře celoročně"));
         Hoofed("Koza bezoárová", "kozel", "koza", S(9, 1, 12, 31, "Dle § 1; v oboře celoročně"), S(9, 1, 12, 31, "Dle § 1; v oboře celoročně"), S(9, 1, 12, 31, "Kuzle; dle § 1, v oboře celoročně"));
 
-        Sexes(Drobna, "Zajíc polní", S(11, 1, 12, 31, "S dravcem 1. 9.–31. 12., odchytem 1. 1.–31. 1., v oplocených vinicích celoročně"));
-        Sexes(Drobna, "Králík divoký", S(9, 1, 12, 31, "V oplocených vinicích celoročně (vyhláška č. 64/2025 Sb.)"));
-        Sexes(Drobna, "Ondatra pižmová", S(11, 1, 2, 28, "Do konce února (v přestupném roce 29. 2.)"));
+        Both(Drobna, "Zajíc polní", S(11, 1, 12, 31, "S dravcem 1. 9.–31. 12., odchytem 1. 1.–31. 1., v oplocených vinicích celoročně"));
+        Both(Drobna, "Králík divoký", S(9, 1, 12, 31, "V oplocených vinicích celoročně (vyhláška č. 64/2025 Sb.)"));
+        Both(Drobna, "Ondatra pižmová", S(11, 1, 2, 28, "Do konce února (v přestupném roce 29. 2.)"));
 
-        Sexes(Selmy, "Liška obecná", S(7, 1, 2, 28, Selmovy));
-        Sexes(Selmy, "Kuna lesní", S(11, 1, 2, 28, Selmovy));
-        Sexes(Selmy, "Kuna skalní", S(11, 1, 2, 28, Selmovy));
-        Sexes(Selmy, "Jezevec lesní", S(9, 1, 11, 30, "V oblastech chovu tetřeva, tetřívka, jeřábka a koroptve celoročně"));
+        Both(Skodici, "Liška obecná", S(7, 1, 2, 28, Selmovy));
+        Both(Skodici, "Kuna lesní", S(11, 1, 2, 28, Selmovy));
+        Both(Skodici, "Kuna skalní", S(11, 1, 2, 28, Selmovy));
+        Both(Skodici, "Jezevec lesní", S(9, 1, 11, 30, "V oblastech chovu tetřeva, tetřívka, jeřábka a koroptve celoročně"));
 
-        SexesDiff(Pernata, "Bažant obecný", "kohout", S(10, 16, 1, 31, "V bažantnici celoročně; s dravcem 1. 9.–31. 1., odchytem 1. 1.–31. 3."), "slepice", S(1, 1, 12, 31, Bazantnice));
-        SexesDiff(Pernata, "Bažant královský", "kohout", S(10, 16, 3, 15, "V bažantnici kohout i slepice celoročně"), "slepice", S(1, 1, 12, 31, Bazantnice));
-        Sexes(Pernata, "Orebice rudá", S(9, 1, 2, 28, "Do konce února; v bažantnici (i s dravcem) celoročně"), "kohout", "slepice");
-        Sexes(Pernata, "Krocan divoký", S(10, 1, 12, 31, "Krocan navíc 15. 3.–15. 4.; v bažantnici celoročně"), "krocan", "krůta");
-        Sexes(Pernata, "Perlička obecná", S(10, 16, 12, 31, "V bažantnici celoročně"));
-        Sexes(Pernata, "Kachna divoká", S(9, 1, 11, 30, Prvni), "kačer", "kachna");
-        Sexes(Pernata, "Husa polní", S(8, 16, 1, 15, "Pouze na společných lovech (dle § 3)"));
-        Sexes(Pernata, "Husa velká", S(8, 16, 1, 15, "Pouze na společných lovech (dle § 3)"));
-        Sexes(Pernata, "Husa běločelá", S(8, 16, 1, 15, "Pouze na společných lovech (dle § 3)"));
-        Sexes(Pernata, "Holub hřivnáč", S(8, 1, 10, 31, Prvni));
-        Sexes(Pernata, "Hrdlička zahradní", S(10, 16, 2, 15, Prvni));
-        Sexes(Pernata, "Straka obecná", S(7, 1, 2, 28, "Do konce února"));
-        Sexes(Pernata, "Vrána obecná", S(7, 1, 2, 28, "Do konce února"));
+        SexesDiff(Drobna, "Bažant obecný", "kohout", S(10, 16, 1, 31, "V bažantnici celoročně; s dravcem 1. 9.–31. 1., odchytem 1. 1.–31. 3."), "slepice", S(1, 1, 12, 31, Bazantnice));
+        SexesDiff(Drobna, "Bažant královský", "kohout", S(10, 16, 3, 15, "V bažantnici kohout i slepice celoročně"), "slepice", S(1, 1, 12, 31, Bazantnice));
+        Both(Drobna, "Orebice rudá", S(9, 1, 2, 28, "Do konce února; v bažantnici (i s dravcem) celoročně"));
+        Both(Drobna, "Krocan divoký", S(10, 1, 12, 31, "Krocan navíc 15. 3.–15. 4.; v bažantnici celoročně"));
+        Both(Drobna, "Perlička obecná", S(10, 16, 12, 31, "V bažantnici celoročně"));
+        Both(Drobna, "Kachna divoká", S(9, 1, 11, 30, Prvni));
+        Both(Drobna, "Husa polní", S(8, 16, 1, 15, "Pouze na společných lovech (dle § 3)"));
+        Both(Drobna, "Husa velká", S(8, 16, 1, 15, "Pouze na společných lovech (dle § 3)"));
+        Both(Drobna, "Husa běločelá", S(8, 16, 1, 15, "Pouze na společných lovech (dle § 3)"));
+        Both(Drobna, "Holub hřivnáč", S(8, 1, 10, 31, Prvni));
+        Both(Drobna, "Hrdlička zahradní", S(10, 16, 2, 15, Prvni));
+        Both(Drobna, "Straka obecná", S(7, 1, 2, 28, "Do konce února"));
+        Both(Drobna, "Vrána obecná", S(7, 1, 2, 28, "Do konce února"));
 
-        Sexes(Nepuvodni, "Mýval severní", S(1, 1, 12, 31, Regulace));
-        Sexes(Nepuvodni, "Psík mývalovitý", S(1, 1, 12, 31, Regulace));
-        Sexes(Nepuvodni, "Norek americký", S(1, 1, 12, 31, Regulace));
-        Sexes(Nepuvodni, "Nutrie říční", S(1, 1, 12, 31, Regulace));
-        Sexes(Nepuvodni, "Husice nilská", S(1, 1, 12, 31, Regulace));
+        Both(Skodici, "Mýval severní", S(1, 1, 12, 31, Regulace));
+        Both(Skodici, "Psík mývalovitý", S(1, 1, 12, 31, Regulace));
+        Both(Skodici, "Norek americký", S(1, 1, 12, 31, Regulace));
+        Both(Skodici, "Nutrie říční", S(1, 1, 12, 31, Regulace));
+        Both(Skodici, "Husice nilská", S(1, 1, 12, 31, Regulace));
 
         return [.. rows];
     }

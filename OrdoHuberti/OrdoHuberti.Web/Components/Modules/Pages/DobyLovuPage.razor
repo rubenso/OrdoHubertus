@@ -4,6 +4,15 @@
 
 <PageTitle>Doby lovu</PageTitle>
 
+<div class="d-flex flex-wrap align-center gap-4 mb-2" role="group" aria-label="Zobrazené skupiny zvěře">
+    <MudText Typo="Typo.subtitle2">Zobrazit:</MudText>
+    @foreach (var group in GameGroups.All)
+    {
+        var g = group;
+        <MudCheckBox T="bool" Value="visible.Contains(g)" ValueChanged="v => ToggleGroup(g, v)" Label="@g" Dense="true" Color="Color.Primary" />
+    }
+</div>
+
 <CrudPage @ref="crud" T="GameSeason" Title="Doby lovu" Description="Seznam zvěře společnosti s dobami lovu podle Zákona o myslivosti. Zaškrtnutím zvěře se zařadí všechny její kategorie (pohlaví a věk); jen ty se pak nabízejí ve výběrech v aplikaci. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou."
           AddText="Nová doba lovu" EditText="Upravit dobu lovu" EmptyText="Zatím nejsou zadané žádné doby lovu."
           Create="() => new GameSeason()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Manage">
@@ -31,7 +40,12 @@
     </Row>
     <Form Context="s">
         <MudItem xs="12" md="6">
-            <MudTextField T="string" Label="Skupina (dle zákona)" @bind-Value="s.Category" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudSelect T="string" Label="Skupina" @bind-Value="s.Category" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var g in GameGroups.All)
+                {
+                    <MudSelectItem T="string" Value="g">@g</MudSelectItem>
+                }
+            </MudSelect>
         </MudItem>
         <MudItem xs="12" md="6">
             <MudTextField T="string" Label="Zvěř (druh)" @bind-Value="s.SpeciesName" Variant="Variant.Outlined" Margin="Margin.Dense" />
@@ -66,12 +80,23 @@
 @code {
     private CrudPage<GameSeason>? crud;
 
-    private static IEnumerable<GameSeason> Sort(IEnumerable<GameSeason> all) =>
-        all.OrderBy(s => s.Category).ThenBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
+    // Spárkatá zvěř je výchozí; ostatní skupiny se zobrazí zaškrtnutím.
+    private readonly HashSet<string> visible = [GameGroups.Sparkata];
+
+    private async Task ToggleGroup(string group, bool on)
+    {
+        if (on) visible.Add(group); else visible.Remove(group);
+        if (crud is not null) await crud.ReloadAsync();
+    }
+
+    // Ručně zadané skupiny mimo výchozí tři se zobrazují vždy.
+    private IEnumerable<GameSeason> Sort(IEnumerable<GameSeason> all) =>
+        all.Where(s => !GameGroups.All.Contains(s.Category) || visible.Contains(s.Category))
+           .OrderBy(s => GameGroups.Order(s.Category)).ThenBy(s => s.Category).ThenBy(s => s.SpeciesName).ThenBy(s => s.AgeSexCategory);
 
     // Zaškrtnutí platí pro celou zvěř: stejné zařazení dostanou všechny její kategorie.
     // Zvěř bez doby lovu nemůže být normovaná; zaškrtnutí ji zařadí do nenormované.
-    private static bool HasSeason(GameSeason s) => s.SeasonText.Length > 0;
+    private static bool HasSeason(GameSeason s) => s.FromDay is not null && s.FromMonth is not null && s.ToDay is not null && s.ToMonth is not null;
 
     private Task SetNormovana(GameSeason s, bool value) => SetForSpecies(s, value, normovana: HasSeason(s));
 
