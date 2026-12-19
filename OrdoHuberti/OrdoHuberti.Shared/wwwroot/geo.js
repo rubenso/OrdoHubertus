@@ -21,3 +21,9 @@ export function setFlag(key, value) {
     if (value) localStorage.setItem(key, '1');
     else localStorage.removeItem(key);
 }
+
+// Zvolený interval obnovení (sekundy); sdílí ho přepínač sdílení polohy i mapa.
+export function getRefreshSeconds() {
+    const n = parseInt(localStorage.getItem('ordo.refreshSeconds') || '', 10);
+    return [5, 10, 30, 60].includes(n) ? n : 10;
+}

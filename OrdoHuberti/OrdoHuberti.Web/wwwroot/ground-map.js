@@ -79,6 +79,40 @@ function addFullscreenControl(map) {
     control.addTo(map);
 }
 
+export function getRefreshSeconds() {
+    const n = parseInt(localStorage.getItem('ordo.refreshSeconds') || '', 10);
+    return [5, 10, 30, 60].includes(n) ? n : 10;
+}
+
+// Volitelný interval obnovení poloh (vlevo vedle tlačítka celé obrazovky); volba se pamatuje v prohlížeči.
+export function addRefreshControl(id, seconds) {
+    const state = maps.get(id);
+    const control = L.control({ position: 'topright' });
+    control.onAdd = () => {
+        const wrap = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        wrap.style.clear = 'none';
+        const select = L.DomUtil.create('select', '', wrap);
+        select.title = 'Jak často se obnovují polohy';
+        select.setAttribute('aria-label', select.title);
+        select.style.cssText = 'height:30px;border:0;background:#fff;font-size:13px;padding:0 4px;cursor:pointer';
+        for (const s of [5, 10, 30, 60]) {
+            const option = document.createElement('option');
+            option.value = String(s);
+            option.textContent = 'Obnova ' + s + ' s';
+            if (s === seconds) option.selected = true;
+            select.append(option);
+        }
+        L.DomEvent.disableClickPropagation(wrap);
+        L.DomEvent.on(select, 'change', () => {
+            const value = parseInt(select.value, 10);
+            localStorage.setItem('ordo.refreshSeconds', String(value));
+            state.callback.invokeMethodAsync('RefreshSecondsChanged', value);
+        });
+        return wrap;
+    };
+    control.addTo(state.map);
+}
+
 // Statický snímek po změně velikosti okna: na celou obrazovku vyplní celé pozadí (bez bílých okrajů), v normálním okně se vrátí celý.
 function refitStatic(map, full) {
     const state = [...maps.values()].find(s => s.map === map);

@@ -91,6 +91,7 @@ builder.Services.AddScoped<GroundMapService>();
 builder.Services.AddSingleton<ChatNotifier>();
 builder.Services.AddScoped<ChatService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
+builder.Services.AddScoped<LocationPrefs>();
 builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddScoped<IServerBackup, ServerBackup>();
 builder.Services.AddHostedService<BackupWorker>();

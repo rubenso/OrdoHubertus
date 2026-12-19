@@ -17,6 +17,7 @@
 @inject ChatService Chat
 @inject ChatNotifier ChatEvents
 @inject ITenantContext Tenant
+@inject LocationPrefs Prefs
 
 <PageTitle>Mapa honitby</PageTitle>
 <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Mapa honitby@(string.IsNullOrWhiteSpace(Tenant.Current.Name) ? "" : " – " + Tenant.Current.Name.ToUpper(new System.Globalization.CultureInfo("cs-CZ")))</MudText>
@@ -79,7 +80,7 @@
     <MudGrid>
         <MudItem xs="12" md="@(settings.CanChat ? 8 : 12)">
             <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanChat ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace každých pár sekund); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace každých pár sekund).")</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanChat ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě).")</MudText>
         </MudItem>
         @if (settings.CanChat)
         {
@@ -205,6 +206,8 @@
             await module.InvokeVoidAsync("showOfficialLayers", mapId);
             await module.InvokeVoidAsync("setBase", mapId, "plain");
             hasStatic = await module.InvokeAsync<bool>("hasStatic", settings.UhulCode);
+            Prefs.Set(await module.InvokeAsync<int>("getRefreshSeconds"));
+            await module.InvokeVoidAsync("addRefreshControl", mapId, Prefs.Seconds);
             mapReady = true;
             // Má-li honitba statický snímek, je to výchozí podklad.
             if (hasStatic)
@@ -430,13 +433,23 @@
         return InvokeAsync(StateHasChanged);
     }
 
+    [JSInvokable]
+    public async Task RefreshSecondsChanged(int seconds)
+    {
+        Prefs.Set(seconds);
+        try { await RefreshLocationsAsync(); } catch (JSException) { }
+    }
+
     private async Task LocationLoopAsync(CancellationToken ct)
     {
-        using var timer = new PeriodicTimer(LiveLocation.RefreshInterval);
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        var elapsed = 0;
         try
         {
             while (await timer.WaitForNextTickAsync(ct))
             {
+                if (++elapsed < Prefs.Seconds) continue;
+                elapsed = 0;
                 try { await InvokeAsync(RefreshLocationsAsync); }
                 catch (JSException) { }
             }
