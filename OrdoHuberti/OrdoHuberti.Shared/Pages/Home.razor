@@ -177,9 +177,16 @@
         : $"Co smíš lovit dne {huntDate:d. M. yyyy} v naší honitbě";
 
     // Pokud hospodář zvěř do Normovaná/Nenormovaná zatím nezzařadil, přehled ukáže všechnu zvěř z katalogu.
-    // Vlevo spárkatá zvěř a liška, ostatní vpravo.
+    // Vlevo spárkatá zvěř a liška, ostatní vpravo. Pernatá drobná zvěř se loví na společných honech, proto se nezobrazuje (kromě husy a kachny divoké).
+    private static readonly string[] FeatheredPrefixes =
+        { "Bažant", "Orebice", "Krocan", "Perlička", "Holub", "Hrdlička", "Straka", "Vrána", "Koroptev", "Tetřev", "Jeřábek" };
+
+    private static bool HideFeathered(GameSeason g) =>
+        g.Category == GameGroups.Drobna
+        && FeatheredPrefixes.Any(p => g.SpeciesName.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
     private IReadOnlyList<(string Species, string Categories, bool Left)> inSeason => (lookup.Selectable.Count > 0 ? lookup.Selectable : lookup.AllRows)
-        .Where(g => g.IsInSeason(DateOnly.FromDateTime(huntDate), groundType))
+        .Where(g => !HideFeathered(g) && g.IsInSeason(DateOnly.FromDateTime(huntDate), groundType))
         .GroupBy(g => g.SpeciesName)
         .Select(g => (g.Key, string.Join(", ", g.Select(x => x.CategoryText)
             .Where(c => c.Length > 0 && !c.Equals("všechny", StringComparison.OrdinalIgnoreCase)).Distinct()),
