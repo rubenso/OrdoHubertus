@@ -37,12 +37,19 @@
 
     /// <summary>Upravovaná akce; null = nová. Dialog pracuje s kopií (účast se při úpravě nemění).</summary>
     [Parameter] public HuntEvent? Item { get; set; }
+
+    /// <summary>Předvyplnění nové akce (např. od Diany); u úpravy se nepoužije.</summary>
+    [Parameter] public HuntEvent? Template { get; set; }
     [Parameter] public EventCallback OnSaved { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     protected override void OnInitialized()
     {
         isNew = Item is null;
+        if (Item is null && Template is { } t)
+        {
+            model = new HuntEvent { Title = t.Title, Type = t.Type, Start = t.Start, Location = t.Location };
+        }
         if (Item is { } e)
         {
             model = new HuntEvent

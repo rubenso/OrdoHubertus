@@ -95,6 +95,14 @@
             </AuthorizeView>
         }
     </nav>
+
+    @* Diana je zatím jen ve webové aplikaci a jen pro přihlášené. *@
+    @if (!Auth.SupportsInlineLogin)
+    {
+        <AuthorizeView>
+            <DianaPanel />
+        </AuthorizeView>
+    }
 </div>
 
 @code {

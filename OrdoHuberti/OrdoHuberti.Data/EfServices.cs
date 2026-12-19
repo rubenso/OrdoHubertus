@@ -58,13 +58,17 @@ internal sealed class EfMemberService : EfServiceBase, IMemberService
         m.FullName = member.FullName.Trim();
         m.Email = string.IsNullOrWhiteSpace(member.Email) ? null : member.Email.Trim();
         m.Phone = string.IsNullOrWhiteSpace(member.Phone) ? null : member.Phone.Trim();
+        m.FirearmLicenseNumber = Trim(member.FirearmLicenseNumber);
         m.FirearmLicenseValidTo = member.FirearmLicenseValidTo;
+        m.HuntingTicketNumber = Trim(member.HuntingTicketNumber);
         m.HuntingTicketValidTo = member.HuntingTicketValidTo;
         m.FeePaid = member.FeePaid;
         m.BrigadeHours = member.BrigadeHours;
         m.Hunts = member.Hunts;
         await db.SaveChangesAsync();
     }
+
+    private static string? Trim(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     public async Task SetRoleAsync(Guid id, MemberRole role)
     {

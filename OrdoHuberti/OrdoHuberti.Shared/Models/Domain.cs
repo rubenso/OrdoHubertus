@@ -74,7 +74,9 @@ public class Member : TenantEntity
     /// <summary>Člen loví (je lovec). Úplný člen, který neloví, vidí mapu jen pro čtení a nezapisuje úlovky; členský příspěvek platí dál.</summary>
     public bool Hunts { get; set; } = true;
 
+    public string? FirearmLicenseNumber { get; set; }
     public DateOnly? FirearmLicenseValidTo { get; set; }
+    public string? HuntingTicketNumber { get; set; }
     public DateOnly? HuntingTicketValidTo { get; set; }
     public bool FeePaid { get; set; }
     public decimal BrigadeHours { get; set; }

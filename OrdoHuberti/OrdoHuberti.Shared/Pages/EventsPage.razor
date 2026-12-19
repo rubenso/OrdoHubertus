@@ -56,12 +56,17 @@
 
 @if (dialogOpen && canManage)
 {
-    <EventDialog Item="editing" OnSaved="Saved" OnClose="CloseDialog" />
+    <EventDialog Item="editing" Template="prefill" OnSaved="Saved" OnClose="CloseDialog" />
 }
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [SupplyParameterFromQuery(Name = "pridat")] private string? AddFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "nazev")] private string? PrefillTitle { get; set; }
+    [SupplyParameterFromQuery(Name = "typ")] private string? PrefillType { get; set; }
+    [SupplyParameterFromQuery(Name = "misto")] private string? PrefillPlace { get; set; }
+    [SupplyParameterFromQuery(Name = "zacatek")] private string? PrefillStart { get; set; }
+    private HuntEvent? prefill;
 
     private IReadOnlyList<HuntEvent> events = Array.Empty<HuntEvent>();
     private IReadOnlyList<Member> members = Array.Empty<Member>();
@@ -83,7 +88,21 @@
 
     protected override void OnParametersSet()
     {
-        if (canManage && AddFlag == "1" && !dialogOpen) OpenNew();
+        if (canManage && AddFlag == "1" && !dialogOpen)
+        {
+            prefill = BuildPrefill();
+            OpenNew();
+        }
+    }
+
+    // Předvyplnění z adresy (např. od asistentky Diany); bez parametrů se otevře prázdný formulář.
+    private HuntEvent? BuildPrefill()
+    {
+        if (PrefillTitle is null && PrefillType is null && PrefillPlace is null && PrefillStart is null) return null;
+        var e = new HuntEvent { Title = PrefillTitle?.Trim() ?? "", Location = PrefillPlace?.Trim() };
+        if (Enum.TryParse<EventType>(PrefillType, true, out var type) && Enum.IsDefined(type)) e.Type = type;
+        if (DateTime.TryParseExact(PrefillStart, "yyyy-MM-dd'T'HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var start)) e.Start = start;
+        return e;
     }
 
     private async Task Reload()
@@ -100,6 +119,7 @@
 
     private void OpenEdit(HuntEvent e)
     {
+        prefill = null;
         editing = e;
         dialogOpen = true;
     }
@@ -107,17 +127,21 @@
     private void CloseDialog()
     {
         dialogOpen = false;
+        prefill = null;
         ClearAddFlag();
     }
 
     private void ClearAddFlag()
     {
-        if (AddFlag == "1") Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
+        if (AddFlag != "1") return;
+        var cleared = new Dictionary<string, object?> { ["pridat"] = null, ["nazev"] = null, ["typ"] = null, ["misto"] = null, ["zacatek"] = null };
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(cleared), replace: true);
     }
 
     private async Task Saved()
     {
         dialogOpen = false;
+        prefill = null;
         ClearAddFlag();
         await Reload();
     }

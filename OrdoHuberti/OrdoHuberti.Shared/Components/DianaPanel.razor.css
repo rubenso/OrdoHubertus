@@ -1,0 +1,95 @@
+.diana {
+    margin: auto .75rem .75rem;
+    padding: .9rem .75rem;
+    border-radius: .75rem;
+    /* Plynulý přechod ze zelené (avatar, jméno) do světlé (zadání), aby bílé pole nebilo do očí. */
+    background: linear-gradient(180deg, #1f4a38 0%, #1f4a38 30%, #5f8a73 48%, #c9d9cd 68%, #edf2ec 100%);
+    border: 1px solid rgba(212, 175, 55, .35);
+    text-align: center;
+    color: #e8efe9;
+    flex-shrink: 0;
+}
+
+.diana-avatar {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto .4rem;
+}
+
+    .diana-avatar img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
+    }
+
+.diana-fallback {
+    display: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 600;
+    background: #2a6f4f;
+    border: 2px solid #d4af37;
+}
+
+.diana-name {
+    font-weight: 600;
+    font-size: 1.05rem;
+}
+
+.diana-sub {
+    font-size: .75rem;
+    opacity: .75;
+    margin-bottom: .6rem;
+}
+
+.diana ::deep .diana-form {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    width: 100%;
+}
+
+.diana ::deep .diana-form textarea {
+    resize: vertical;
+    font-size: .8rem;
+    background: rgba(255, 255, 255, .85);
+    border: 1px solid #b9c9bd;
+    color: #1a2a20;
+}
+
+.diana ::deep .diana-send {
+    display: block;
+    width: 100%;
+    background: #2a6f4f;
+    color: #fff;
+    font-weight: 600;
+    border: 0;
+}
+
+    .diana ::deep .diana-send:hover:not(:disabled) {
+        background: #235c42;
+    }
+
+    .diana ::deep .diana-send:disabled {
+        opacity: .55;
+    }
+
+.diana-asked {
+    font-style: italic;
+    opacity: .7;
+    margin-bottom: .2rem;
+}
+
+.diana-note {
+    margin-top: .6rem;
+    font-size: .8rem;
+    text-align: left;
+    word-break: break-word;
+    color: #1a2a20;
+}

@@ -104,5 +104,13 @@
         /* Allow sidebar to scroll for tall menus */
         height: calc(100vh - 3.5rem);
         overflow-y: auto;
+
+        /* Diana se přichytí ke dnu panelu (margin-top: auto); u dlouhého menu se posouvá pod něj. */
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nav-scrollable ::deep > * {
+        flex-shrink: 0;
     }
 }

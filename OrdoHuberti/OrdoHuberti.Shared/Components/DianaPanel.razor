@@ -1,0 +1,58 @@
+@* Diana: asistentka pod menu. Podle role přesměruje, předvyplní formulář nebo vysvětlí (pravidlově, bez externí AI). *@
+<div class="diana">
+    <div class="diana-avatar">
+        <img src="img/diana.png" alt="Diana" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <span class="diana-fallback" aria-hidden="true">D</span>
+    </div>
+    <div class="diana-name">Diana</div>
+    <div class="diana-sub">Váš asistent v aplikaci</div>
+
+    <EditForm Model="this" OnSubmit="Send" FormName="diana" class="diana-form">
+        <textarea class="form-control form-control-sm" rows="3" maxlength="1000" placeholder="Napište přání nebo instrukci…"
+                  @bind="wish" @bind:event="oninput" @onkeydown="OnKey"></textarea>
+        <button type="submit" class="btn btn-sm diana-send" disabled="@string.IsNullOrWhiteSpace(wish)">Odeslat Dianě</button>
+    </EditForm>
+
+    @if (reply is not null)
+    {
+        <div class="diana-note" role="status">
+            <div class="diana-asked">@asked</div>
+            @reply.Message
+            @if (reply.Url is not null && !reply.Go)
+            {
+                <div class="mt-1"><a href="@reply.Url">@(reply.LinkText ?? "Otevřít")</a></div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Inject] private AuthenticationStateProvider AuthProvider { get; set; } = default!;
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private string wish = "";
+    private string asked = "";
+    private DianaReply? reply;
+
+    private async Task Send()
+    {
+        if (string.IsNullOrWhiteSpace(wish)) return;
+        var user = (await AuthProvider.GetAuthenticationStateAsync()).User;
+        asked = wish.Trim();
+        wish = "";
+
+        if (user.GetRole() is not { } role)
+        {
+            reply = new DianaReply("Nemáte přiřazenou roli ve spolku, takže vám zatím nemohu pomoci.");
+            return;
+        }
+
+        reply = DianaAssistant.Interpret(asked, role, DateTime.Now);
+        if (reply.Go && reply.Url is not null) Nav.NavigateTo(reply.Url);
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e is { Key: "Enter", CtrlKey: true }) await Send();
+    }
+}

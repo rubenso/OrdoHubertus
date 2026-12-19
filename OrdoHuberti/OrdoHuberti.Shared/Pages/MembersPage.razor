@@ -46,7 +46,7 @@
             @if (canManage && CanEdit(context))
             {
                 <MudSelect T="MemberRole" Value="context.Role" ValueChanged="r => ChangeRole(context, r)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:9rem">
-                    @foreach (var r in AssignableRoles)
+                    @foreach (var r in RoleOptions(context.Role))
                     {
                         <MudSelectItem T="MemberRole" Value="r">@r.Cz()</MudSelectItem>
                     }
@@ -65,8 +65,14 @@
                 <MudChip T="string" Size="Size.Small" Color="Color.Default">neloví</MudChip>
             }
         </MudTd>
-        <MudTd DataLabel="Zbrojní průkaz"><span class="@ExpiryClass(context.FirearmLicenseValidTo)">@Format(context.FirearmLicenseValidTo)</span></MudTd>
-        <MudTd DataLabel="Lovecký lístek"><span class="@ExpiryClass(context.HuntingTicketValidTo)">@Format(context.HuntingTicketValidTo)</span></MudTd>
+        <MudTd DataLabel="Zbrojní průkaz">
+            <span class="@ExpiryClass(context.FirearmLicenseValidTo)">@Format(context.FirearmLicenseValidTo)</span>
+            @if (!string.IsNullOrWhiteSpace(context.FirearmLicenseNumber)) { <MudText Typo="Typo.caption" Color="Color.Secondary">č. @context.FirearmLicenseNumber</MudText> }
+        </MudTd>
+        <MudTd DataLabel="Lovecký lístek">
+            <span class="@ExpiryClass(context.HuntingTicketValidTo)">@Format(context.HuntingTicketValidTo)</span>
+            @if (!string.IsNullOrWhiteSpace(context.HuntingTicketNumber)) { <MudText Typo="Typo.caption" Color="Color.Secondary">č. @context.HuntingTicketNumber</MudText> }
+        </MudTd>
         <MudTd DataLabel="Příspěvek">
             @if (Policies.PaysFee(context.Role))
             {
@@ -114,18 +120,17 @@
                 <MudItem xs="12" md="4"><MudTextField @bind-Value="model.FullName" Label="Jméno a příjmení" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
                 <MudItem xs="12" md="4"><MudTextField @bind-Value="model.Email" Label="E-mail" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
                 <MudItem xs="12" md="4"><PhoneField @bind-Value="model.Phone" /></MudItem>
-                @if (editingIsNew)
-                {
-                    <MudItem xs="12" md="4">
-                        <MudSelect T="MemberRole" @bind-Value="model.Role" Label="Role" Variant="Variant.Outlined" Margin="Margin.Dense">
-                            @foreach (var r in AssignableRoles)
-                            {
-                                <MudSelectItem T="MemberRole" Value="r">@r.Cz()</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                }
+                <MudItem xs="12" md="4">
+                    <MudSelect T="MemberRole" @bind-Value="model.Role" Label="Role" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        @foreach (var r in RoleOptions(model.Role))
+                        {
+                            <MudSelectItem T="MemberRole" Value="r">@r.Cz()</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.FirearmLicenseNumber" Label="Číslo zbrojního průkazu" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="50" /></MudItem>
                 <MudItem xs="12" md="4"><DateFieldN Label="Zbrojní průkaz platí do" @bind-Value="model.FirearmLicenseValidTo" /></MudItem>
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.HuntingTicketNumber" Label="Číslo loveckého lístku" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="50" /></MudItem>
                 <MudItem xs="12" md="4"><DateFieldN Label="Lovecký lístek platí do" @bind-Value="model.HuntingTicketValidTo" /></MudItem>
                 <MudItem xs="12" md="4"><MudNumericField Culture="OrdoTheme.Czech" T="decimal" @bind-Value="model.BrigadeHours" Label="Hodiny brigád" Min="0" Step="0.5m" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                 @if (Policies.PaysFee(model.Role))
@@ -197,6 +202,8 @@
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [SupplyParameterFromQuery(Name = "pridat")] private string? AddFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "jmeno")] private string? PrefillName { get; set; }
+    [SupplyParameterFromQuery(Name = "email")] private string? PrefillEmail { get; set; }
 
     private IReadOnlyList<Member> members = Array.Empty<Member>();
     private Dictionary<Guid, string> accounts = new();
@@ -220,6 +227,10 @@
     private IEnumerable<MemberRole> AssignableRoles =>
         Enum.GetValues<MemberRole>().Where(r => isAdmin || !Policies.IsHospodar(r));
 
+    // Nabídka rolí vždy obsahuje i aktuální roli člena (např. hospodáře u předsedy), aby výběr nebyl prázdný.
+    private IEnumerable<MemberRole> RoleOptions(MemberRole current) =>
+        AssignableRoles.Contains(current) ? AssignableRoles : AssignableRoles.Append(current);
+
     // Kdo není administrátor, nesmí měnit administrátory (role Administrátor nebo příznak Admin).
     private bool CanEdit(Member m) => isAdmin || (m.Role != MemberRole.Admin && !m.IsAdmin);
 
@@ -240,7 +251,7 @@
 
     protected override void OnParametersSet()
     {
-        if (canManage && AddFlag == "1" && editing is null) OpenNew();
+        if (canManage && AddFlag == "1" && editing is null) OpenNew(PrefillName, PrefillEmail);
     }
 
     private async Task Reload()
@@ -256,12 +267,14 @@
         }
     }
 
-    private void OpenNew()
+    private void OpenNew() => OpenNew(null, null);
+
+    private void OpenNew(string? name, string? email)
     {
         error = null;
         editingIsNew = true;
         editingName = "";
-        editing = new Member();
+        editing = new Member { FullName = name?.Trim() ?? "", Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim() };
     }
 
     private async Task Remove(Member target)
@@ -289,6 +302,7 @@
         editing = new Member
         {
             Id = m.Id, FullName = m.FullName, Email = m.Email, Phone = m.Phone,
+            FirearmLicenseNumber = m.FirearmLicenseNumber, HuntingTicketNumber = m.HuntingTicketNumber,
             FirearmLicenseValidTo = m.FirearmLicenseValidTo, HuntingTicketValidTo = m.HuntingTicketValidTo,
             FeePaid = m.FeePaid, BrigadeHours = m.BrigadeHours, Role = m.Role, IsAdmin = m.IsAdmin, Hunts = m.Hunts,
         };
@@ -314,6 +328,8 @@
             {
                 await Members.UpdateAsync(editing);
                 var current = members.FirstOrDefault(x => x.Id == editing.Id);
+                if (current is not null && current.Role != editing.Role && (isAdmin || !Policies.IsHospodar(editing.Role)))
+                    await Members.SetRoleAsync(editing.Id, editing.Role);
                 if (current is not null && CanSetAdminFlag(current) && current.IsAdmin != editing.IsAdmin)
                     await Members.SetAdminAsync(editing.Id, editing.IsAdmin);
             }
@@ -335,7 +351,9 @@
 
     private void ClearAddFlag()
     {
-        if (AddFlag == "1") Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
+        if (AddFlag != "1") return;
+        var cleared = new Dictionary<string, object?> { ["pridat"] = null, ["jmeno"] = null, ["email"] = null };
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(cleared), replace: true);
     }
 
     private void OpenMail(Member m)

@@ -947,12 +947,18 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<bool>("FeePaid")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("FirearmLicenseNumber")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("FirearmLicenseValidTo")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HuntingTicketNumber")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("HuntingTicketValidTo")
