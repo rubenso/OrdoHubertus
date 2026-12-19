@@ -65,7 +65,7 @@ builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o
 builder.Services.ConfigureApplicationCookie(o =>
 {
     o.LoginPath = "/login";
-    o.AccessDeniedPath = "/not-found";
+    o.AccessDeniedPath = "/";
     o.ExpireTimeSpan = TimeSpan.FromDays(14);
     o.SlidingExpiration = true;
 });

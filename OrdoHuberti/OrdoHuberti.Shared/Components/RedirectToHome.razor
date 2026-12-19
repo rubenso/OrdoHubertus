@@ -1,0 +1,6 @@
+@inject NavigationManager Nav
+
+@code {
+    // Přihlášený uživatel bez oprávnění k dané stránce skončí na Přehledu (úvodní stránka).
+    protected override void OnInitialized() => Nav.NavigateTo("", replace: true);
+}
