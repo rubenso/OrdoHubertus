@@ -14,7 +14,7 @@ Aplikace používá SQLite (EF Core, migrace se aplikují při startu). Všechny
 
 ## Stávající tabulky
 
-`Tenants`, `Grounds` (honitba), `Members` (sloupec `IsAdmin` = příznak administrátora, migrace `AddMemberIsAdmin`), `Events` + `EventAttendances`, `PlanItems` (odlovový plán), `Records` (úlovky), `Points` (body zájmu).
+`Tenants`, `Grounds` (honitba), `Members` (sloupec `IsAdmin` = příznak administrátora, migrace `AddMemberIsAdmin`; sloupec `Hunts` = člen loví, výchozí ano, migrace `AddMemberHunts`), `Events` + `EventAttendances`, `PlanItems` (odlovový plán), `Records` (úlovky), `Points` (body zájmu).
 
 ## Nové moduly (webová aplikace)
 
