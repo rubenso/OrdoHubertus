@@ -38,7 +38,7 @@
             </div>
             @if (inSeason.Count == 0)
             {
-                <MudText Color="Color.Secondary">K tomuto datu není v době lovu žádná zvěř.</MudText>
+                <MudText Color="Color.Secondary">K tomuto datu není v době lovu žádná zvěř ze seznamů Normovaná/Nenormovaná.</MudText>
             }
             else
             {
@@ -176,8 +176,7 @@
         ? "Co smíš dnes lovit v naší honitbě"
         : $"Co smíš lovit dne {huntDate:d. M. yyyy} v naší honitbě";
 
-    // Pokud hospodář zvěř do Normovaná/Nenormovaná zatím nezzařadil, přehled ukáže všechnu zvěř z katalogu.
-    // Vlevo spárkatá zvěř a liška, ostatní vpravo. Pernatá drobná zvěř se loví na společných honech, proto se nezobrazuje (kromě husy a kachny divoké).
+    // Jen zvěř zařazená do Normovaná/Nenormovaná (ne celý katalog dob lovu). Vlevo spárkatá zvěř a liška, ostatní vpravo. Pernatá drobná zvěř se loví na společných honech, proto se nezobrazuje (kromě husy a kachny divoké).
     private static readonly string[] FeatheredPrefixes =
         { "Bažant", "Orebice", "Krocan", "Perlička", "Holub", "Hrdlička", "Straka", "Vrána", "Koroptev", "Tetřev", "Jeřábek" };
 
@@ -185,7 +184,7 @@
         g.Category == GameGroups.Drobna
         && FeatheredPrefixes.Any(p => g.SpeciesName.StartsWith(p, StringComparison.OrdinalIgnoreCase));
 
-    private IReadOnlyList<(string Species, string Categories, bool Left)> inSeason => (lookup.Selectable.Count > 0 ? lookup.Selectable : lookup.AllRows)
+    private IReadOnlyList<(string Species, string Categories, bool Left)> inSeason => lookup.Selectable
         .Where(g => !HideFeathered(g) && g.IsInSeason(DateOnly.FromDateTime(huntDate), groundType))
         .GroupBy(g => g.SpeciesName)
         .Select(g => (g.Key, string.Join(", ", g.Select(x => x.CategoryText)
