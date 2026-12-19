@@ -17,8 +17,8 @@ public sealed record SharedPosition(Guid MemberId, string Name, double Latitude,
 public static class LiveLocation
 {
     /// <summary>Jak často telefon posílá polohu a mapa ji obnovuje.</summary>
-    public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
 
     /// <summary>Po této době bez aktualizace se poloha na mapě nezobrazuje.</summary>
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(45);
 }
