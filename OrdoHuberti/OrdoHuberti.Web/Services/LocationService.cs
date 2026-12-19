@@ -5,7 +5,7 @@ using OrdoHuberti.Shared.Services;
 
 namespace OrdoHuberti.Web.Services;
 
-/// <summary>Sdílení polohy z prohlížeče. Ukládá jen poslední polohu každého člena, historie se neuchovává.</summary>
+/// <summary>Sdílení polohy z prohlížeče. Ukládá poslední polohu každého člena a krátkou trasu (2 dny).</summary>
 public sealed class LocationService : ILocationService
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
@@ -39,7 +39,38 @@ public sealed class LocationService : ILocationService
         row.Longitude = longitude;
         row.Accuracy = accuracy;
         row.UpdatedAt = DateTime.UtcNow;
+
+        // Do trasy se bod přidá jen po posunu nebo po delší době, aby tabulka nerostla zbytečně.
+        var last = await db.LocationTrackPoints.AsNoTracking()
+            .Where(x => x.TenantId == tid && x.MemberId == memberId)
+            .OrderByDescending(x => x.At).FirstOrDefaultAsync();
+        if (last is null || row.UpdatedAt - last.At > TimeSpan.FromMinutes(5) || DistanceMeters(last.Latitude, last.Longitude, latitude, longitude) > 15)
+        {
+            db.LocationTrackPoints.Add(new LocationTrackPoint { TenantId = tid, MemberId = memberId, Latitude = latitude, Longitude = longitude, At = row.UpdatedAt });
+            var cutoff = row.UpdatedAt.AddDays(-2);
+            await db.LocationTrackPoints.Where(x => x.TenantId == tid && x.MemberId == memberId && x.At < cutoff).ExecuteDeleteAsync();
+        }
         await db.SaveChangesAsync();
+    }
+
+    private static double DistanceMeters(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double R = 6371000;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLon = (lon2 - lon1) * Math.PI / 180;
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return 2 * R * Math.Asin(Math.Min(1, Math.Sqrt(a)));
+    }
+
+    public async Task<IReadOnlyList<TrackPoint>> GetTrackAsync(Guid memberId, DateTime sinceUtc)
+    {
+        var tid = _tenant.Current.Id;
+        await using var db = await _factory.CreateDbContextAsync();
+        var rows = await db.LocationTrackPoints.AsNoTracking()
+            .Where(x => x.TenantId == tid && x.MemberId == memberId && x.At >= sinceUtc)
+            .OrderBy(x => x.At).Select(x => new { x.Latitude, x.Longitude, x.At }).ToListAsync();
+        return rows.Select(x => new TrackPoint(x.Latitude, x.Longitude, x.At)).ToList();
     }
 
     public async Task StopAsync(Guid memberId)

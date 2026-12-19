@@ -71,6 +71,8 @@ public interface ILocationService
     Task ShareAsync(Guid memberId, double latitude, double longitude, double accuracy);
     Task StopAsync(Guid memberId);
     Task<IReadOnlyList<SharedPosition>> GetActiveAsync();
+    /// <summary>Trasa člena od zadaného okamžiku (UTC), nejstarší bod první.</summary>
+    Task<IReadOnlyList<TrackPoint>> GetTrackAsync(Guid memberId, DateTime sinceUtc);
 }
 
 public interface IGroundService

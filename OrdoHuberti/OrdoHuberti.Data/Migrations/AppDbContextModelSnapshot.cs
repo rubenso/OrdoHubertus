@@ -128,6 +128,39 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("Brigades");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.ChatMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FromMemberId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCommand")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ToMemberId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "SentAt");
+
+                    b.ToTable("ChatMessages");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.DamageClaim", b =>
                 {
                     b.Property<Guid>("Id")
@@ -828,6 +861,34 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("Ledger");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.LocationTrackPoint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "MemberId", "At");
+
+                    b.ToTable("LocationTrackPoints");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.LookupLabel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1053,6 +1114,15 @@ namespace OrdoHuberti.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.ChatMessage", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.DamageClaim", b =>
                 {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
@@ -1216,6 +1286,15 @@ namespace OrdoHuberti.Data.Migrations
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.LocationTrackPoint", b =>
+                {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

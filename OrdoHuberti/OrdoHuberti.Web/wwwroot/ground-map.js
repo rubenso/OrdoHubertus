@@ -54,7 +54,7 @@ function addFullscreenControl(map) {
             button.textContent = full ? '\u2715' : '\u26F6';
             button.title = full ? 'Zavřít celou obrazovku' : 'Celá obrazovka';
             button.setAttribute('aria-label', button.title);
-            setTimeout(() => map.invalidateSize(), 150);
+            setTimeout(() => { map.invalidateSize(); refitStatic(map, full); }, 150);
         };
         const onChange = () => {
             if (!container.isConnected) { document.removeEventListener('fullscreenchange', onChange); return; }
@@ -76,6 +76,22 @@ function addFullscreenControl(map) {
         return wrap;
     };
     control.addTo(map);
+}
+
+// Statický snímek po změně velikosti okna: na celou obrazovku vyplní celé pozadí (bez bílých okrajů), v normálním okně se vrátí celý.
+function refitStatic(map, full) {
+    const state = [...maps.values()].find(s => s.map === map);
+    if (!state || !state.staticBounds) return;
+    const bounds = state.staticBounds;
+    const snap = map.options.zoomSnap;
+    map.options.zoomSnap = 0;
+    map.setMaxBounds(null);
+    map.setMinZoom(2);
+    const zoom = map.getBoundsZoom(bounds, full);
+    map.setView(bounds.getCenter(), zoom, { animate: false });
+    map.options.zoomSnap = snap;
+    map.setMinZoom(Math.min(10, Math.floor(zoom)));
+    map.setMaxBounds(full ? bounds : bounds.pad(0.15));
 }
 
 // Podklad: 'plain' = jen bílá plocha s hranicemi (jako Orientační mapa portálu), 'aerial' = letecký snímek ČÚZK, 'osm' = OpenStreetMap.
@@ -221,16 +237,65 @@ export function showLocations(id, positions) {
     state.locationLayer.clearLayers();
     for (const p of positions) {
         if (typeof p.latitude !== 'number' || typeof p.longitude !== 'number') continue;
-        const tip = document.createElement('span');
-        tip.textContent = `${p.name} – ${p.minutesAgo < 1 ? 'právě teď' : 'před ' + p.minutesAgo + ' min'}`;
+        const when = p.minutesAgo < 1 ? 'právě teď' : 'před ' + p.minutesAgo + ' min';
         const icon = L.divIcon({
             className: 'live-pos',
-            html: '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#2e7d32;border:2px solid #fff;box-shadow:0 0 0 2px #2e7d32;"></span>',
-            iconSize: [18, 18],
-            iconAnchor: [9, 9],
+            html: '<span class="hunter-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="#1f5c1a" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8z"/></svg></span>',
+            iconSize: [24, 24],
+            iconAnchor: [12, 12],
         });
-        L.marker([p.latitude, p.longitude], { icon, keyboard: false }).bindTooltip(tip).addTo(state.locationLayer);
+        const marker = L.marker([p.latitude, p.longitude], { icon, title: p.name });
+        marker.bindTooltip(`${p.name} – ${when}`);
+        if (p.memberId) {
+            const popup = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = p.name;
+            const note = document.createElement('div');
+            note.textContent = when;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'map-popup-button';
+            button.textContent = 'Napsat zprávu';
+            button.addEventListener('click', () => {
+                marker.closePopup();
+                state.callback.invokeMethodAsync('ComposeTo', p.memberId, p.name);
+            });
+            popup.append(title, note, button);
+            marker.bindPopup(popup);
+        }
+        marker.addTo(state.locationLayer);
     }
+}
+
+// Vlastní trasa přihlášeného uživatele; points je pole [lat, lon].
+export function showTrack(id, points) {
+    const state = maps.get(id);
+    if (state.trackLayer) { state.trackLayer.remove(); state.trackLayer = null; }
+    if (!points || points.length === 0) return;
+    const group = L.layerGroup().addTo(state.map);
+    if (points.length > 1) L.polyline(points, { color: '#1565c0', weight: 4, opacity: 0.85 }).addTo(group);
+    L.circleMarker(points[0], { radius: 5, color: '#1565c0', fillColor: '#fff', fillOpacity: 1, weight: 2 }).bindTooltip('Začátek trasy').addTo(group);
+    L.circleMarker(points[points.length - 1], { radius: 6, color: '#fff', fillColor: '#1565c0', fillOpacity: 1, weight: 2 }).bindTooltip('Moje poslední poloha').addTo(group);
+    state.trackLayer = group;
+}
+
+const placeStyles = {
+    HighSeat: { color: '#6d4c41', svg: '<path d="M6 3h12v6H6zM8 9v12M16 9v12M8 13h8M8 17h8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>' },
+    Feeder: { color: '#2e7d32', svg: '<path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linejoin="round"/>' },
+    SaltLick: { color: '#546e7a', svg: '<path d="M12 3l8 5v8l-8 5-8-5V8z" fill="#fff"/><path d="M12 3v18M4 8l8 5 8-5" stroke="#546e7a" stroke-width="1.2" fill="none"/>' },
+    GameField: { color: '#9e8a1a', svg: '<path d="M12 21V8M12 8c-3 0-4-2-4-4 3 0 4 2 4 4zM12 8c3 0 4-2 4-4-3 0-4 2-4 4zM12 14c-3 0-4-2-4-4 3 0 4 2 4 4zM12 14c3 0 4-2 4-4-3 0-4 2-4 4z" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>' },
+    Other: { color: '#1565c0', svg: '<circle cx="12" cy="10" r="3.5" fill="#fff"/><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z" stroke="#fff" stroke-width="1.8" fill="none"/>' },
+};
+
+function placeIcon(kind) {
+    const s = placeStyles[kind] || placeStyles.Other;
+    return L.divIcon({
+        className: 'place-pos',
+        html: `<span class="place-icon" style="background:${s.color}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${s.svg}</svg></span>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+        popupAnchor: [0, -14],
+    });
 }
 
 export function startDrawing(id) {
@@ -273,7 +338,7 @@ export function showPoints(id, points) {
         link.rel = 'noopener';
         link.textContent = 'Navigovat';
         popup.append(title, document.createElement('br'), link);
-        L.marker([p.latitude, p.longitude], { title: p.name }).bindPopup(popup).addTo(state.pointsLayer);
+        L.marker([p.latitude, p.longitude], { title: p.name, icon: placeIcon(p.kind) }).bindPopup(popup).addTo(state.pointsLayer);
     }
 }
 

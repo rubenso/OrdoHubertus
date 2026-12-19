@@ -86,6 +86,8 @@ builder.Services.AddSingleton<IWelcomeMailer, WelcomeMailer>();
 builder.Services.AddScoped<ListTransferNotifier>();
 builder.Services.AddScoped<GroundProfileService>();
 builder.Services.AddScoped<GroundMapService>();
+builder.Services.AddSingleton<ChatNotifier>();
+builder.Services.AddScoped<ChatService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddScoped<IServerBackup, ServerBackup>();

@@ -14,9 +14,12 @@
 @inject IGameCatalogService Catalog
 @inject IMemberService MemberList
 @inject IJSRuntime JS
+@inject ChatService Chat
+@inject ChatNotifier ChatEvents
+@inject ITenantContext Tenant
 
 <PageTitle>Mapa honitby</PageTitle>
-<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Mapa honitby</MudText>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Mapa honitby@(string.IsNullOrWhiteSpace(Tenant.Current.Name) ? "" : " – " + Tenant.Current.Name.ToUpper(new System.Globalization.CultureInfo("cs-CZ")))</MudText>
 <MudLink Href="@(settings?.CanRecord == false ? "" : "honitba")" Class="mb-3 d-inline-block">@(settings?.CanRecord == false ? "← Zpět na přehled" : "← Zpět na honitbu")</MudLink>
 @if (message is not null)
 {
@@ -27,14 +30,14 @@
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-1">@settings.Name</MudText>
     <MudText Class="mb-2">Mapa ukazuje hranice katastrálních území (ČÚZK, fialově) a hranici honitby (ÚHÚL, červeně); tyto služby obdrží vaši IP adresu a zobrazenou oblast. Podklad OpenStreetMap je volitelný a platí pro něj totéž.</MudText>
     <MudToggleGroup T="string" Value="baseKind" ValueChanged="SetBase" Disabled="@(!mapReady)" SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary" Class="mb-3">
-        <MudToggleItem Value="@("plain")" Text="Mapa s hranicemi" />
-        <MudToggleItem Value="@("aerial")" Text="Letecký snímek" />
-        <MudToggleItem Value="@("osm")" Text="OpenStreetMap" />
         @if (hasStatic)
         {
             <MudToggleItem Value="@("static-plain")" Text="Statický snímek – mapa" />
             <MudToggleItem Value="@("static-aerial")" Text="Statický snímek – letecký" />
         }
+        <MudToggleItem Value="@("plain")" Text="Mapa s hranicemi" />
+        <MudToggleItem Value="@("aerial")" Text="Letecký snímek" />
+        <MudToggleItem Value="@("osm")" Text="OpenStreetMap" />
     </MudToggleGroup>
     <div class="d-flex flex-wrap gap-2 mb-3">
         <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.MyLocation" Disabled="@(!mapReady || locating)" OnClick="Locate">@(locating ? "Zjišťuji polohu…" : "Moje poloha")</MudButton>
@@ -52,7 +55,15 @@
         {
             <MudButton Variant="Variant.Outlined" OnClick="CancelPick">Zrušit výběr</MudButton>
         }
+        @if (settings.CanRecord)
+        {
+            <MudCheckBox T="bool" Value="showTrack" ValueChanged="SetShowTrack" Label="Ukazovat moji trasu" Color="Color.Primary" Disabled="@(!mapReady)" />
+        }
     </div>
+    @if (settings.CanRecord && lastCommand is not null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-3"><strong>PŘÍKAZ</strong> (@ChatService.ToLocal(lastCommand.SentAt).ToString("H:mm"), @lastCommand.FromName): @lastCommand.Text</MudAlert>
+    }
     @if (picking is not null)
     {
         <MudAlert Severity="Severity.Info" Class="mb-3">Kliknutím do mapy vyberte místo @(picking == PickKind.Harvest ? "úlovku" : "nového bodu").</MudAlert>
@@ -61,8 +72,57 @@
     {
         <MudText Class="mb-2">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</MudText>
     }
-    <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanRecord ? "Modré značky jsou body zájmu, oranžová kolečka jsou úlovky letos. Zelené tečky jsou členové, kteří sdílejí polohu (aktualizace každou minutu)." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat.")</MudText>
+    <MudGrid>
+        <MudItem xs="12" md="@(settings.CanRecord ? 8 : 12)">
+            <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanRecord ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace každou minutu); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat.")</MudText>
+        </MudItem>
+        @if (settings.CanRecord)
+        {
+            <MudItem xs="12" md="4">
+                <MudText Typo="Typo.h6" HtmlTag="h3" Class="mb-1">Zprávy dnes</MudText>
+                <div class="chat-log" id="chat-log" aria-live="polite">
+                    @if (chat.Count == 0)
+                    {
+                        <MudText Color="Color.Secondary">Dnes zatím žádné zprávy.</MudText>
+                    }
+                    @foreach (var c in chat)
+                    {
+                        <div class="chat-line @(c.IsCommand ? "chat-command" : c.FromMemberId == myId ? "chat-mine" : "")">
+                            <small>@ChatService.ToLocal(c.SentAt).ToString("H:mm") · @(c.IsCommand ? "PŘÍKAZ od " + c.FromName : c.FromMemberId == myId ? "Já → " + (c.ToName ?? "všem") : c.FromName + (c.ToMemberId is null ? " → všem" : " → mně"))</small>
+                            @c.Text
+                        </div>
+                    }
+                </div>
+                <MudTextField T="string" @bind-Value="chatText" Label="Zpráva všem" MaxLength="ChatService.MaxLength" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" OnKeyDown="ChatKey" />
+                <div class="d-flex flex-wrap gap-2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(sending || string.IsNullOrWhiteSpace(chatText))" OnClick="() => SendAll(false)">Odeslat všem</MudButton>
+                    @if (settings.CanManage)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="@(sending || string.IsNullOrWhiteSpace(chatText))" OnClick="() => SendAll(true)">Příkaz</MudButton>
+                    }
+                </div>
+                @if (chatError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@chatError</MudAlert>
+                }
+            </MudItem>
+        }
+    </MudGrid>
+    @if (composeTo is not null)
+    {
+        <Modal Title="@("Zpráva pro " + composeTo.Value.Name)" OnClose="CloseCompose">
+            <MudTextField T="string" @bind-Value="composeText" Label="Text zprávy" MaxLength="ChatService.MaxLength" Lines="3" Immediate="true" Variant="Variant.Outlined" AutoFocus="true" />
+            @if (chatError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@chatError</MudAlert>
+            }
+            <div class="d-flex gap-2 mt-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(sending || string.IsNullOrWhiteSpace(composeText))" OnClick="SendDirect">Odeslat</MudButton>
+                <MudButton Variant="Variant.Outlined" OnClick="CloseCompose">Zrušit</MudButton>
+            </div>
+        </Modal>
+    }
     @if (harvestDialog)
     {
         <HarvestDialog Members="memberList" CanManage="settings.CanManage" MyId="myId" Position="dialogPosition" OnSaved="HarvestSaved" OnClose="CloseDialogs" />
@@ -109,6 +169,15 @@
     private IReadOnlyList<Member> memberList = Array.Empty<Member>();
     private Guid? myId;
     private CancellationTokenSource? locationCts;
+    private bool showTrack;
+    private IReadOnlyList<ChatLine> chat = Array.Empty<ChatLine>();
+    private ChatLine? lastCommand;
+    private string? chatText;
+    private string? chatError;
+    private bool sending;
+    private (Guid Id, string Name)? composeTo;
+    private string? composeText;
+    private bool chatSubscribed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -139,13 +208,23 @@
             await module.InvokeVoidAsync("setBase", mapId, "plain");
             hasStatic = await module.InvokeAsync<bool>("hasStatic", settings.UhulCode);
             mapReady = true;
+            // Má-li honitba statický snímek, je to výchozí podklad.
+            if (hasStatic)
+            {
+                baseKind = "static-plain";
+                await module.InvokeAsync<bool>("showStatic", mapId, settings.UhulCode, "plain");
+            }
             if (settings.CanRecord)
             {
                 await RefreshPointsAsync();
                 await RefreshHarvestsAsync();
                 await RefreshLocationsAsync();
+                await RefreshChatAsync();
+                ChatEvents.Posted += OnChatPosted;
+                chatSubscribed = true;
                 locationCts = new CancellationTokenSource();
                 _ = LocationLoopAsync(locationCts.Token);
+                _ = ChatLoopAsync(locationCts.Token);
             }
         }
         catch (JSException)
@@ -206,7 +285,7 @@
         if (module is null || mapId is null) return;
         var points = (await Ground.GetPointsAsync())
             .Where(p => !p.IsDeleted)
-            .Select(p => new { p.Name, Type = p.Type.Cz(), p.Latitude, p.Longitude })
+            .Select(p => new { p.Name, Type = p.Type.Cz(), Kind = p.Type.ToString(), p.Latitude, p.Longitude })
             .ToList();
         await module.InvokeVoidAsync("showPoints", mapId, points);
     }
@@ -233,9 +312,12 @@
     {
         if (module is null || mapId is null) return;
         var now = DateTime.UtcNow;
+        var fullMembers = memberList.Where(m => Policies.IsFullMember(m.Role)).Select(m => m.Id).ToHashSet();
         var positions = (await Locations.GetActiveAsync())
+            .Where(p => p.MemberId != myId && fullMembers.Contains(p.MemberId))
             .Select(p => new
             {
+                p.MemberId,
                 p.Name,
                 p.Latitude,
                 p.Longitude,
@@ -243,6 +325,111 @@
             })
             .ToList();
         await module.InvokeVoidAsync("showLocations", mapId, positions);
+        await RefreshTrackAsync();
+    }
+
+    private async Task RefreshTrackAsync()
+    {
+        if (module is null || mapId is null || myId is not { } me) return;
+        var points = showTrack
+            ? (await Locations.GetTrackAsync(me, ChatService.TodayStartUtc())).Select(t => new[] { t.Latitude, t.Longitude }).ToList()
+            : new List<double[]>();
+        await module.InvokeVoidAsync("showTrack", mapId, points);
+    }
+
+    private async Task SetShowTrack(bool value)
+    {
+        showTrack = value;
+        try { await RefreshTrackAsync(); } catch (JSException) { }
+    }
+
+    private async Task RefreshChatAsync()
+    {
+        try
+        {
+            chat = await Chat.GetTodayAsync((await AuthState).User);
+            lastCommand = chat.LastOrDefault(c => c.IsCommand);
+        }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private void OnChatPosted(Guid tenantId)
+    {
+        if (tenantId != Tenant.Current.Id) return;
+        _ = InvokeAsync(async () =>
+        {
+            try { await RefreshChatAsync(); StateHasChanged(); }
+            catch (ObjectDisposedException) { }
+        });
+    }
+
+    private async Task ChatLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                await InvokeAsync(async () => { await RefreshChatAsync(); StateHasChanged(); });
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    private async Task ChatKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !sending && !string.IsNullOrWhiteSpace(chatText)) await SendAll(false);
+    }
+
+    private async Task SendAll(bool command)
+    {
+        sending = true;
+        chatError = null;
+        try
+        {
+            await Chat.SendAsync((await AuthState).User, null, chatText ?? "", command);
+            chatText = null;
+            await RefreshChatAsync();
+        }
+        catch (ValidationException e) { chatError = e.Message; }
+        catch (UnauthorizedAccessException) { chatError = "Zprávu nemůžete odeslat."; }
+        finally { sending = false; }
+    }
+
+    private async Task SendDirect()
+    {
+        if (composeTo is not { } to) return;
+        sending = true;
+        chatError = null;
+        try
+        {
+            await Chat.SendAsync((await AuthState).User, to.Id, composeText ?? "", false);
+            composeTo = null;
+            composeText = null;
+            await RefreshChatAsync();
+        }
+        catch (ValidationException e) { chatError = e.Message; }
+        catch (KeyNotFoundException e) { chatError = e.Message; }
+        catch (UnauthorizedAccessException) { chatError = "Zprávu nemůžete odeslat."; }
+        finally { sending = false; }
+    }
+
+    private void CloseCompose()
+    {
+        composeTo = null;
+        composeText = null;
+        chatError = null;
+    }
+
+    [JSInvokable]
+    public Task ComposeTo(string memberId, string name)
+    {
+        if (Guid.TryParse(memberId, out var id) && id != myId)
+        {
+            composeTo = (id, name);
+            composeText = null;
+            chatError = null;
+        }
+        return InvokeAsync(StateHasChanged);
     }
 
     private async Task LocationLoopAsync(CancellationToken ct)
@@ -367,6 +554,7 @@
     public async ValueTask DisposeAsync()
     {
         locationCts?.Cancel();
+        if (chatSubscribed) ChatEvents.Posted -= OnChatPosted;
         if (module is not null)
         {
             try

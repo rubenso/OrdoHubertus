@@ -15,7 +15,7 @@
 }
 
 .ground-map.ground-map-full {
-    position: fixed;
+    position: fixed !important; /* Leaflet nastavuje position: relative pøímo na prvek */
     inset: 0;
     z-index: 2000;
     height: 100vh;

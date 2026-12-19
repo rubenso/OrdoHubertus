@@ -1,4 +1,4 @@
-html, body {
+ï»¿html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     --maui-status-bar-safe-area-background: #183d2e;
     color: #263a30;
@@ -131,7 +131,7 @@ h1:focus {
     border-left: 4px solid #6a994e;
 }
 
-/* Nástìnka na pøehledu: text plyne zprava doleva jako titulky v televizi. */
+/* Nï¿½stï¿½nka na pï¿½ehledu: text plyne zprava doleva jako titulky v televizi. */
 .news-ticker {
     display: flex;
     align-items: stretch;
@@ -203,3 +203,13 @@ h1:focus {
     z-index: 1055;
     overflow-y: auto;
 }
+
+/* Ikony na mapÄ› honitby (vytvÃ¡Å™ejÃ­ se v ground-map.js) */
+.hunter-icon { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #8bd17c; border: 2px solid #fff; box-shadow: 0 0 0 1px #4c9a3f, 0 1px 4px rgba(0,0,0,.4); }
+.place-icon { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.map-popup-button { margin-top: 6px; padding: 4px 10px; border: 0; border-radius: 4px; background: #265a3e; color: #fff; cursor: pointer; font: inherit; }
+.chat-log { max-height: min(60vh, 550px); min-height: 200px; overflow-y: auto; border: 1px solid #9aaca1; border-radius: .35rem; padding: .5rem; background: #fff; }
+.chat-line { margin-bottom: .4rem; padding: .25rem .5rem; border-radius: .25rem; background: #eef3ef; word-break: break-word; }
+.chat-line.chat-mine { background: #dcebdf; }
+.chat-line.chat-command { background: #c62828; color: #fff; font-weight: 600; }
+.chat-line small { opacity: .75; display: block; }

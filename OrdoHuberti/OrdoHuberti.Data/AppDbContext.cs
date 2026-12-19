@@ -59,6 +59,8 @@ public class AppDbContext : DbContext
     public DbSet<GameSeason> GameSeasons => Set<GameSeason>();
     public DbSet<LookupLabel> LookupLabels => Set<LookupLabel>();
     public DbSet<MemberLocation> MemberLocations => Set<MemberLocation>();
+    public DbSet<LocationTrackPoint> LocationTrackPoints => Set<LocationTrackPoint>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
 
     public bool ClientMode => _settings.ClientMode;
@@ -152,6 +154,24 @@ public class AppDbContext : DbContext
         b.Entity<LookupLabel>().Property(x => x.Kind).HasMaxLength(100);
         b.Entity<LookupLabel>().Property(x => x.Label).HasMaxLength(200);
         b.Entity<LookupLabel>().HasIndex(x => new { x.TenantId, x.Kind, x.Code }).IsUnique();
+
+        // Trasa a zprávy z honu; nesynchronizují se.
+        b.Entity<LocationTrackPoint>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.TenantId, x.MemberId, x.At });
+            e.Property(x => x.At).HasConversion(UtcConverter);
+        });
+
+        b.Entity<ChatMessage>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.TenantId, x.SentAt });
+            e.Property(x => x.Text).HasMaxLength(500);
+            e.Property(x => x.SentAt).HasConversion(UtcConverter);
+        });
 
         // Poslední poloha člena na mapě honitby; nesynchronizuje se a nemá časové razítko verze.
         b.Entity<MemberLocation>(e =>
