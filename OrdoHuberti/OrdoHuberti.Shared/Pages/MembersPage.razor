@@ -113,7 +113,7 @@
             <MudGrid Spacing="2">
                 <MudItem xs="12" md="4"><MudTextField @bind-Value="model.FullName" Label="Jméno a příjmení" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
                 <MudItem xs="12" md="4"><MudTextField @bind-Value="model.Email" Label="E-mail" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
-                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.Phone" Label="Telefon" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="50" /></MudItem>
+                <MudItem xs="12" md="4"><PhoneField @bind-Value="model.Phone" /></MudItem>
                 @if (editingIsNew)
                 {
                     <MudItem xs="12" md="4">

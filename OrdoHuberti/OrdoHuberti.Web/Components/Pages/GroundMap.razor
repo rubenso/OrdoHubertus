@@ -60,6 +60,10 @@
             <MudCheckBox T="bool" Value="showTrack" ValueChanged="SetShowTrack" Label="Ukazovat moji trasu" Color="Color.Primary" Disabled="@(!mapReady)" />
         }
     </div>
+    @if (here is { DistanceM: > 0 } outside)
+    {
+        <MudText Color="Color.Error" Class="mb-3">Nejste v honitbě, ale @FormatDistance(outside.DistanceM!.Value) od ní.</MudText>
+    }
     @if (settings.CanChat && lastCommand is not null)
     {
         <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-3"><strong>PŘÍKAZ</strong> (@ChatService.ToLocal(lastCommand.SentAt).ToString("H:mm"), @lastCommand.FromName): @lastCommand.Text</MudAlert>
@@ -510,6 +514,9 @@
         finally { locating = false; }
     }
 
+    private static string FormatDistance(double m) =>
+        m < 1000 ? $"{Math.Round(m):0} m" : $"{(m / 1000).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("cs-CZ"))} km";
+
     private static string FormatCoordinates(Position p) =>
         FormattableString.Invariant($"{p.Latitude:0.00000}, {p.Longitude:0.00000}");
 
@@ -566,6 +573,7 @@
         public double Latitude { get; set; }
         public double Longitude { get; set; }
         public double Accuracy { get; set; }
+        public double? DistanceM { get; set; }
     }
 
     private sealed class MapView

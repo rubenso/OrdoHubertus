@@ -1,9 +1,9 @@
 @inject IGroundService Ground
 @inject IWeatherService Weather
 
-<MudPaper Elevation="1" Class="weather-card pa-4 h-100" aria-label="Počasí v honitbě">
+<MudPaper Elevation="1" Class="weather-card pa-3 h-100" aria-label="Počasí v honitbě">
     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
-        <MudText Typo="Typo.h6" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
+        <MudText Typo="Typo.subtitle1" Class="fw-semibold" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
         @if (place is not null)
         {
             <MudText Typo="Typo.caption" Color="Color.Secondary">@place</MudText>
@@ -29,7 +29,8 @@
             var today = report.Days.FirstOrDefault();
             // Místní čas honitby z předpovědi; server může běžet v jiném časovém pásmu.
             var from = report.LocalNow.Date.AddHours(report.LocalNow.Hour);
-            var hoursToday = report.Hours.Where(h => h.Time >= from && h.Time.Date == from.Date).ToList();
+            // Dalších 24 hodin od aktuální hodiny, i přes půlnoc.
+            var nextHours = report.Hours.Where(h => h.Time >= from && h.Time < from.AddHours(24)).ToList();
             var tomorrow = report.Days.FirstOrDefault(d => d.Date == DateOnly.FromDateTime(from.Date.AddDays(1)));
             var moon = WeatherText.Moon(DateOnly.FromDateTime(from.Date));
             <div class="row g-3 align-items-center">
@@ -53,23 +54,27 @@
                         {
                             <div><dt>Slunce</dt><dd>🌅 @sr.ToString("H:mm") – 🌇 @ss.ToString("H:mm")</dd></div>
                         }
-                        <div><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
+                        <div class="text-nowrap"><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
                     </dl>
                 </div>
             </div>
 
             <div class="mt-3">
-                <div class="fw-semibold mb-1">Dnes po hodinách</div>
+                <div class="fw-semibold mb-1">Dalších 24 hodin <small class="text-muted fw-normal">(kliknutím na hodinu zobrazíte podrobnosti)</small></div>
                 <div class="weather-hours">
-                    @foreach (var h in hoursToday)
+                    @foreach (var h in nextHours)
                     {
                         var (hIcon, hText) = WeatherText.Describe(h.Code, h.IsDay);
-                        <div class="weather-hour" title="@($"{hText}, vítr {Math.Round(h.WindKmh)} km/h")">
+                        <button type="button" class="weather-hour" aria-label="@($"{h.Time:H:mm}, {hText}, {Math.Round(h.TempC)} °C")" @onclick="() => detail = h">
+                            @if (h.Time.Hour == 0)
+                            {
+                                <small class="text-muted d-block">@DayName(DateOnly.FromDateTime(h.Time))</small>
+                            }
                             <div class="fw-semibold">@h.Time.ToString("H:mm")</div>
                             <div class="weather-hour-icon" aria-hidden="true">@hIcon</div>
                             <div>@Math.Round(h.TempC)°</div>
                             <small class="text-muted d-block">💧 @h.PrecipProbPct %</small>
-                        </div>
+                        </button>
                     }
                 </div>
             </div>
@@ -88,6 +93,25 @@
     }
 </MudPaper>
 
+@if (detail is { } dh)
+{
+    var (dIcon2, dText2) = WeatherText.Describe(dh.Code, dh.IsDay);
+    <Modal Title="@($"{DayName(DateOnly.FromDateTime(dh.Time))}, {dh.Time:H:mm}")" OnClose="CloseDetail">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="weather-icon" aria-hidden="true">@dIcon2</span>
+            <div>
+                <div class="weather-temp">@Math.Round(dh.TempC)&nbsp;°C</div>
+                <div>@dText2</div>
+            </div>
+        </div>
+        <dl class="weather-facts mb-0">
+            <div><dt>Vítr</dt><dd>@Math.Round(dh.WindKmh) km/h</dd></div>
+            <div><dt>Pravděpodobnost srážek</dt><dd>@dh.PrecipProbPct %</dd></div>
+            <div><dt>Srážky</dt><dd>@dh.PrecipMm.ToString("0.#") mm</dd></div>
+        </dl>
+    </Modal>
+}
+
 @code {
     private static readonly string[] DayNames = { "Ne", "Po", "Út", "St", "Čt", "Pá", "So" };
 
@@ -95,6 +119,9 @@
     private (double Lat, double Lon)? position;
     private string? place;
     private WeatherReport? report;
+    private WeatherHour? detail;
+
+    private void CloseDetail() => detail = null;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

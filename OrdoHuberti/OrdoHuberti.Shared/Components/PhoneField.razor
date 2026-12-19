@@ -1,0 +1,62 @@
+@* Telefon: výběr mezinárodní předvolby + číslo. Ukládá se jako jeden text, např. "+421 900 123 456". *@
+<div class="d-flex gap-2">
+    <MudSelect T="string" Value="prefix" ValueChanged="PrefixChanged" Label="Předvolba" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 9.5rem; flex: 0 0 9.5rem;">
+        @foreach (var p in Prefixes)
+        {
+            <MudSelectItem T="string" Value="@p.Code">@p.Name @p.Code</MudSelectItem>
+        }
+        <MudSelectItem T="string" Value="@string.Empty">jiná / bez</MudSelectItem>
+    </MudSelect>
+    <MudTextField T="string" Value="number" ValueChanged="NumberChanged" Label="@Label" InputType="InputType.Telephone" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="30" />
+</div>
+
+@code {
+    // Pořadí: Slovensko, Polsko, Rakousko, Německo; česká předvolba je poslední, aby se stávající česká čísla nepřepisovala.
+    private static readonly (string Code, string Name)[] Prefixes =
+        { ("+421", "SK"), ("+48", "PL"), ("+43", "AT"), ("+49", "DE"), ("+420", "CZ") };
+
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Telefon";
+
+    private string prefix = Prefixes[0].Code;
+    private string number = "";
+
+    protected override void OnParametersSet()
+    {
+        var v = (Value ?? "").Trim();
+        if (v.Length == 0) { number = ""; return; }
+
+        var match = Prefixes.FirstOrDefault(p => v.StartsWith(p.Code, StringComparison.Ordinal));
+        if (match.Code is not null)
+        {
+            prefix = match.Code;
+            number = v[match.Code.Length..].Trim();
+        }
+        else
+        {
+            // Číslo bez známé předvolby zůstane beze změny.
+            prefix = "";
+            number = v;
+        }
+    }
+
+    private Task PrefixChanged(string p)
+    {
+        prefix = p ?? "";
+        return Emit();
+    }
+
+    private Task NumberChanged(string n)
+    {
+        number = n ?? "";
+        return Emit();
+    }
+
+    private Task Emit()
+    {
+        var n = number.Trim();
+        var result = n.Length == 0 ? null : prefix.Length == 0 ? n : $"{prefix} {n}";
+        return ValueChanged.InvokeAsync(result);
+    }
+}

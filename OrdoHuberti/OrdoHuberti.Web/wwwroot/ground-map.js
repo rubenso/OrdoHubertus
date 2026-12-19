@@ -321,7 +321,11 @@ export function showBoundary(id, boundary) {
     state.drawing = false;
     state.points = [];
     state.outline.clearLayers();
-    if (boundary) L.geoJSON(JSON.parse(boundary), { style: { color: '#155d89', fillColor: '#265a3e', fillOpacity: 0.18 } }).addTo(state.outline);
+    state.boundary = null;
+    if (boundary) {
+        state.boundary = JSON.parse(boundary);
+        L.geoJSON(state.boundary, { style: { color: '#155d89', fillColor: '#265a3e', fillOpacity: 0.18 } }).addTo(state.outline);
+    }
 }
 
 export function showPoints(id, points) {
@@ -343,6 +347,41 @@ export function showPoints(id, points) {
     }
 }
 
+function polygonsOf(g) {
+    if (!g) return [];
+    if (g.type === 'FeatureCollection') return g.features.flatMap(polygonsOf);
+    if (g.type === 'Feature') return polygonsOf(g.geometry);
+    if (g.type === 'Polygon') return [g.coordinates];
+    if (g.type === 'MultiPolygon') return g.coordinates;
+    return [];
+}
+
+function inRing(ring, lng, lat) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+}
+
+// Vrací null (hranice není nastavená), 0 (uvnitř) nebo vzdálenost k hranici v metrech. Obrys uvnitř polygonu je výřez (obora) = mimo honitbu.
+function distanceToBoundary(boundary, lat, lng) {
+    const polys = polygonsOf(boundary);
+    if (!polys.length) return null;
+    if (polys.some(p => inRing(p[0], lng, lat) && !p.slice(1).some(h => inRing(h, lng, lat)))) return 0;
+    const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    let best = Infinity;
+    for (const p of polys) for (const ring of p) for (let i = 1; i < ring.length; i++) {
+        const ax = (ring[i - 1][0] - lng) * kx, ay = (ring[i - 1][1] - lat) * ky;
+        const bx = (ring[i][0] - lng) * kx, by = (ring[i][1] - lat) * ky;
+        const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+        const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+        best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+    return Number.isFinite(best) ? best : null;
+}
+
 export function locate(id) {
     const state = maps.get(id);
     return new Promise((resolve, reject) => {
@@ -352,7 +391,7 @@ export function locate(id) {
             if (state.me) state.me.remove();
             state.me = L.circle([latitude, longitude], { radius: accuracy, color: '#d9534f', weight: 2 }).addTo(state.map);
             state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 16));
-            resolve({ latitude, longitude, accuracy });
+            resolve({ latitude, longitude, accuracy, distanceM: distanceToBoundary(state.boundary, latitude, longitude) });
         }, err => reject(new Error(err.message)), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
     });
 }
