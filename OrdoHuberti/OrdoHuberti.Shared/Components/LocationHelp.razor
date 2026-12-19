@@ -12,7 +12,7 @@
             }
             else
             {
-                <text>Poloha je příliš nepřesná (asi @prefs.IssueAccuracy.ToString("0") m) – pravděpodobně je povolená jen přibližná poloha nebo je vypnuté GPS.</text>
+                <text>Poloha je příliš nepřesná (asi @prefs.IssueAccuracy.ToString("0") m) – pravděpodobně je @Device povolená jen přibližná poloha nebo je vypnuté GPS.</text>
             }
         </strong>
         @if (platform == "android")
@@ -44,6 +44,13 @@
     private LocationPrefs? prefs;
     private IJSObjectReference? module;
     private string platform = "other";
+
+    private string Device => platform switch
+    {
+        "ios" => "ve vašem iPhonu (iPadu)",
+        "android" => "ve vašem telefonu s Androidem",
+        _ => "ve vašem zařízení",
+    };
 
     protected override void OnInitialized()
     {
