@@ -1,11 +1,11 @@
-# Stav projektu
+﻿# Stav projektu
 
 Poslední nasazený stav: commit `95e9f3c` na `main`, nasazeno na Azure (`https://ordohubertus-5980.azurewebsites.net`).
 
 ## Hotovo
 
 - Členové, akce, úlovky, body zájmu, honitba a mapa, export CSV, menu a přehled (MudBlazor).
-- Počasí v honitbě a sdílení polohy na mapě (jen web, obnova každou minutu).
+- Počasí v honitbě a sdílení polohy na mapě (jen web; každý uživatel si volí obnovu 5/10/30/60 s v ovladači vedle tlačítka celé obrazovky, výchozí 10 s, volba se pamatuje v prohlížeči).
 - Více honiteb (jen web): nad menu je přepínač honiteb, vidí ho jen hospodář, předseda a administrátor. Každá honitba má vlastní data. Zatím jsou tři pevné: MS Karvánek (dřív Třebějice), MS Naděje Komárov (dřív Komárov) a MS Hájek Vlastiboř (úřední název „Zaluží - Vlastiboř“, ÚHÚL 3110110049, SVS CZ 31D06329, 1393 ha). Při startu se staré názvy přejmenují; úřední název honitby (Ground) zůstává. Přidávání z aplikace přijde později. Zvolená honitba se pamatuje v cookie `oh_honitba`. V cizí honitbě se uživateli automaticky založí vlastní člen (stejný e-mail a role).
 - Údaje honitby (kód ÚHÚL, kód SVS, výměra, kraj, okres, ORP, poznámka) a výchozí poloha mapy se doplní při startu honitbám bez kódu ÚHÚL: Komárov (604 ha), Třebějice (1301 ha, „Třebějice, Závsí, Lžín, Dírná“) a Vlastiboř (1393 ha) z údajů Mysliveckého portálu. Mapa Vlastiboře byla původně vygenerovaná pro sousední honitbu Hlavatce; opraveno (bod ověřen přes WMS GetFeatureInfo, střed mapy v DB se při startu přepíše, pokud zůstal původní). Duplicitní honitby stejného názvu se při startu odstraní (zůstane nejstarší). Hranice honitby (GeoJSON) zatím nejsou; Třebějice mají v hranici prázdné místo po oboře Rokle, která do honitby nepatří.
 - Mapa honitby (web, obě honitby): vrstvy jako na Mysliveckém portálu se berou přímo z WMS – hranice katastrálních území (ČÚZK, vrstva `prehledka_kat_uz`) a hranice honiteb (ÚHÚL/NLI, `Honitby_hranice`, červeně). Podklad se přepíná: „Mapa s hranicemi“ (bílá plocha, výchozí), „Letecký snímek“ (ČÚZK ortofoto) a OpenStreetMap. Pohyb mapy je omezen na výsek kolem uloženého středu honitby (min. přiblížení 11). Střed Komárova je opraven na střed celé honitby (49,2540; 14,5936; zoom 14), pokud nebyl změněn ručně.
@@ -30,7 +30,7 @@ Poslední nasazený stav: commit `95e9f3c` na `main`, nasazeno na Azure (`https:
 - Řazení vzestupně a sestupně ve všech tabulkách.
 - Další moduly webu: Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky, Krmení, Stavy zvěře, Uhynulá zvěř, Škody.
 - Menu (web): Hospodaření (vidí hospodář, předseda, admin) obsahuje jako první vnořenou skupinu Spolek (Nástěnka, Dokumenty, Brigády, Pokladna, Povolenky, Nastavení honitby), dále Zákon o myslivosti, Zvěř, Číselníky a jako poslední Záloha. V mobilní aplikaci zůstává Záloha samostatně. Odkaz Mapa honitby je v menu jen pro hospodáře, předsedu a admina; ostatní se na mapu dostanou z přehledu. Nástěnka je na přehledu jako běžící titulky (platná oznámení, připnutá první; po najetí myší se zastaví, klik otevře Nástěnku); jen web.
-- Honec, Adept a Host vidí Mapu honitby jen pro čtení (změna podkladu, zoom a tlačítko „Moje poloha“; bez bodů, úlovků, poloh členů, tras a zpráv; politika `MapView` i `IsMapViewer` obsahují i roli Host). Host, Honec a Adept neplatí členský příspěvek (ve Členech je uvedeno neplatí, bez upozornění na dluh).
+- Honec, Adept a Host vidí Mapu honitby jen pro čtení (změna podkladu, zoom a tlačítko „Moje poloha“; bez bodů, úlovků, tras a zpráv; polohy sdílejících členů (body) vidí i oni; politika `MapView` i `IsMapViewer` obsahují i roli Host). Host, Honec a Adept neplatí členský příspěvek (ve Členech je uvedeno neplatí, bez upozornění na dluh).
 - Členové: u zbrojního průkazu a loveckého lístku je kromě platnosti i číslo (nepovinné, v dialogu Upravit, pod datem v tabulce a v CSV exportu). Roli lze změnit v tabulce i v dialogu Upravit (hospodář, předseda, admin; roli Hospodář/Administrátor přiděluje jen administrátor, administrátory upravuje jen administrátor).
 
 ## Rozpracované a k ověření
@@ -43,7 +43,7 @@ Poslední nasazený stav: commit `95e9f3c` na `main`, nasazeno na Azure (`https:
 - **Migrace `GameFromSeasonList` a `RegroupGameSeasons`:** mažou úlovky, plán, stavy a úhyn zvěře (testovací data); katalog se založí znovu.
 - **Věkové třídy:** názvy „I./II./III. věková třída“ jsou bez let, roky nebyly ověřeny. Hospodář je může přejmenovat alternativním názvem.
 - **MAUI klient:** projekt se sestaví, seznam zvěře dostává přes sync jen pro čtení, ale synchronizace na zařízení není ověřená.
-- **Sdílení polohy:** funguje jen při otevřené stránce a zapnuté obrazovce telefonu.
+- **Sdílení polohy:** funguje jen při otevřené stránce a zapnuté obrazovce telefonu. Polohy aktivních sdílejících (starší než 90 s se skryjí) vidí všichni přihlášení. Při zakázaném oprávnění se zobrazí červené upozornění, přepínač zůstane zapnutý a sdílení se po povolení obnoví samo. Nasazení nové verze (restart serveru) sdílení přeruší do načtení stránky; po přeinstalaci nebo vymazání dat prohlížeče je nutné přepínač zapnout znovu (příznak je v localStorage). Přesnost je hlášena prohlížečem (cca km = odhad podle sítě, ne GPS).
 
 ## Další kroky
 
