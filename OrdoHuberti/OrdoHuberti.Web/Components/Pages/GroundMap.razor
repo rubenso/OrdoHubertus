@@ -139,8 +139,7 @@
             <MudButton Variant="Variant.Outlined" Disabled="@(!mapReady)" OnClick="ClearBoundary">Odstranit hranici</MudButton>
         </div>
         
-        <MudTextField T="string" @bind-Value="settings.BoundaryGeoJson" Label="Hranice GeoJSON (volitelná)" Lines="4" Variant="Variant.Outlined" Class="mb-2" />
-        <MudText Color="Color.Secondary" Class="mb-2">Lze také vložit GeoJSON Polygon (vnější obrys, další obrysy jsou výřezy, např. obora). Po uložení se zobrazí na mapě.</MudText>
+        @* Pole pro ruční úpravu GeoJSON je zatím skryté; hranice se kreslí na mapě a ukládá se beze změny. *@
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady || saving)" OnClick="Save">@(saving ? "Ukládám…" : "Uložit mapu")</MudButton>
     }
     else if (string.IsNullOrEmpty(settings.BoundaryGeoJson))
