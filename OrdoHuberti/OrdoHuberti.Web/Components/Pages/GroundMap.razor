@@ -1,4 +1,4 @@
-﻿@page "/honitba/mapa"
+@page "/honitba/mapa"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OrdoHuberti.Shared.Models.Policies.MapView)]
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Authorization
@@ -133,13 +133,8 @@
     }
     @if (settings.CanManage)
     {
-        <MudText Class="mt-3 mb-2">Posuňte mapu a nastavte přiblížení. Pro hranici klikněte na „Kreslit hranici“ a pak na jednotlivé vrcholy. Uložení zachová aktuální výřez mapy.</MudText>
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(!mapReady)" OnClick="StartDrawing">Kreslit hranici</MudButton>
-            <MudButton Variant="Variant.Outlined" Disabled="@(!mapReady)" OnClick="ClearBoundary">Odstranit hranici</MudButton>
-        </div>
-        
-        @* Pole pro ruční úpravu GeoJSON je zatím skryté; hranice se kreslí na mapě a ukládá se beze změny. *@
+        <MudText Class="mt-3 mb-2">Posuňte mapu a nastavte přiblížení. Uložení zachová aktuální výřez mapy.</MudText>
+        @* Kreslení a odstranění hranice (tlačítka Kreslit/Odstranit hranici) a pole GeoJSON jsou zatím skryté. *@
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady || saving)" OnClick="Save">@(saving ? "Ukládám…" : "Uložit mapu")</MudButton>
     }
     else if (string.IsNullOrEmpty(settings.BoundaryGeoJson))
