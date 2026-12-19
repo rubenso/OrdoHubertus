@@ -3,7 +3,8 @@ let nextId = 0;
 
 export function create(elementId, latitude, longitude, zoom, boundary, callback) {
     if (!window.L) throw new Error('Leaflet is unavailable');
-    const map = L.map(elementId, { minZoom: 2, maxZoom: 19, worldCopyJump: true }).setView([latitude, longitude], zoom);
+    // Plynulejší zoom: kolečko po menších krocích (výchozí je celý stupeň na jedno zacvaknutí).
+    const map = L.map(elementId, { minZoom: 2, maxZoom: 19, worldCopyJump: true, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 150, wheelDebounceTime: 20 }).setView([latitude, longitude], zoom);
     // U honitby s uloženým středem se mapa omezí na výsek kolem ní.
     if (zoom >= 10) {
         map.setMinZoom(11);
@@ -359,7 +360,7 @@ export function locate(id) {
 export function getView(id) {
     const state = maps.get(id);
     const center = state.map.getCenter();
-    return { latitude: center.lat, longitude: L.Util.wrapNum(center.lng, [-180, 180], true), zoom: state.map.getZoom() };
+    return { latitude: center.lat, longitude: L.Util.wrapNum(center.lng, [-180, 180], true), zoom: Math.round(state.map.getZoom()) };
 }
 
 export function dispose(id) {
