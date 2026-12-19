@@ -27,7 +27,10 @@ public sealed class WelcomeMailer : IWelcomeMailer
         _log = log;
     }
 
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(_o.Host) && !string.IsNullOrWhiteSpace(_o.From);
+    // Odesílatel se bere z Email:From, jinak z přihlašovacího jména SMTP (u Gmailu je to stejná adresa).
+    private string? Sender => !string.IsNullOrWhiteSpace(_o.From) ? _o.From.Trim() : _o.User?.Trim();
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(_o.Host) && !string.IsNullOrWhiteSpace(Sender);
 
     public Task<string?> SendAsync(string toEmail, string fullName, string loginEmail, string password, string appUrl) =>
         SendMessageAsync(toEmail, "Přístup do aplikace OrdoHuberti",
@@ -45,13 +48,13 @@ public sealed class WelcomeMailer : IWelcomeMailer
         {
             using var msg = new MailMessage
             {
-                From = new MailAddress(_o.From!, _o.FromName),
+                From = new MailAddress(Sender!, _o.FromName),
                 Subject = subject,
                 Body = body,
             };
             msg.To.Add(new MailAddress(toEmail));
             using var smtp = new SmtpClient(_o.Host!, _o.Port) { EnableSsl = _o.EnableSsl };
-            if (!string.IsNullOrWhiteSpace(_o.User)) smtp.Credentials = new NetworkCredential(_o.User, _o.Password);
+            if (!string.IsNullOrWhiteSpace(_o.User)) smtp.Credentials = new NetworkCredential(_o.User, _o.Password?.Replace(" ", ""));
             await smtp.SendMailAsync(msg);
             return null;
         }
