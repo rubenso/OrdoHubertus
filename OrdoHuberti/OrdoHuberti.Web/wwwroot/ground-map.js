@@ -426,7 +426,7 @@ export function locate(id) {
             state.me = L.circle([latitude, longitude], { radius: accuracy, color: '#d9534f', weight: 2 }).addTo(state.map);
             state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 16));
             resolve({ latitude, longitude, accuracy, distanceM: distanceToBoundary(state.boundary, latitude, longitude) });
-        }, err => reject(new Error(err.message)), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+        }, err => reject(new Error(err.code === 1 ? 'denied' : err.message)), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
     });
 }
 

@@ -77,6 +77,7 @@
     {
         <MudText Class="mb-2">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</MudText>
     }
+    <LocationHelp />
     <MudGrid>
         <MudItem xs="12" md="@(settings.CanChat ? 8 : 12)">
             <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
@@ -180,6 +181,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Prefs.RetryRequested += OnRetryRequested;
         try
         {
             var user = (await AuthState).User;
@@ -517,14 +519,29 @@
             here = await module.InvokeAsync<Position>("locate", mapId);
             isError = false;
             message = null;
+            Prefs.SetIssue(here.Accuracy > LiveLocation.ImpreciseAboveM ? "imprecise" : null, here.Accuracy);
         }
-        catch (JSException)
+        catch (JSException ex)
         {
             here = null;
             isError = true;
-            message = "Polohu se nepodařilo zjistit. Povolte v prohlížeči přístup k poloze (vyžaduje HTTPS) a zkuste to znovu.";
+            if (ex.Message.Contains("denied"))
+            {
+                Prefs.SetIssue("denied");
+                message = null;
+            }
+            else
+            {
+                message = "Polohu se nepodařilo zjistit. Zkuste to znovu (vyžaduje HTTPS a zapnuté určování polohy).";
+            }
         }
         finally { locating = false; }
+    }
+
+    // Sdílení polohy si opakování řeší samo; bez sdílení se při návratu na stránku znovu zjistí poloha.
+    private void OnRetryRequested()
+    {
+        if (!Prefs.Sharing) _ = InvokeAsync(Locate);
     }
 
     private static string FormatDistance(double m) =>
@@ -568,6 +585,7 @@
     public async ValueTask DisposeAsync()
     {
         locationCts?.Cancel();
+        Prefs.RetryRequested -= OnRetryRequested;
         if (chatSubscribed) ChatEvents.Posted -= OnChatPosted;
         if (module is not null)
         {

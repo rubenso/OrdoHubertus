@@ -17,6 +17,7 @@
     private ILocationService? service;
     private LocationPrefs? prefs;
     private IJSObjectReference? module;
+    private DotNetObjectReference<LocationShareToggle>? self;
     private CancellationTokenSource? loopCts;
     private bool sharing;
     private string? message;
@@ -29,6 +30,22 @@
     {
         service = Services.GetService<ILocationService>();
         prefs = Services.GetService<LocationPrefs>();
+        if (prefs is not null) prefs.RetryRequested += OnRetryRequested;
+    }
+
+    private void OnRetryRequested() => _ = InvokeAsync(async () =>
+    {
+        if (!sharing) return;
+        try { await SendOnceAsync(); StateHasChanged(); }
+        catch (JSDisconnectedException) { }
+    });
+
+    /// <summary>Uživatel se vrátil na stránku (např. z nastavení systému) nebo se změnilo oprávnění.</summary>
+    [JSInvokable]
+    public Task OnReturned()
+    {
+        if (prefs?.Issue is not null) prefs.RequestRetry();
+        return Task.CompletedTask;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -38,6 +55,9 @@
         {
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/OrdoHuberti.Shared/geo.js");
             prefs?.Set(await module.InvokeAsync<int>("getRefreshSeconds"));
+            self = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("watchReturn", self);
+            if (await module.InvokeAsync<string>("getPermissionState") == "denied") prefs?.SetIssue("denied");
             if (await module.InvokeAsync<bool>("getFlag", FlagKey))
                 await StartAsync();
         }
@@ -50,6 +70,7 @@
     {
         if (service is null || module is null || MemberId is null || loopCts is not null) return;
         sharing = true;
+        if (prefs is not null) prefs.Sharing = true;
         if (!await SendOnceAsync())
         {
             await StopAsync();
@@ -64,6 +85,11 @@
     {
         sharing = false;
         message = null;
+        if (prefs is not null)
+        {
+            prefs.Sharing = false;
+            prefs.SetIssue(null);
+        }
         loopCts?.Cancel();
         loopCts = null;
         if (service is not null && MemberId is { } id)
@@ -95,9 +121,11 @@
                 "unsupported" => "Prohlížeč nepodporuje zjištění polohy.",
                 _ => "Polohu se nepodařilo zjistit, zkusím to znovu.",
             };
+            if (fix.Error == "denied") prefs?.SetIssue("denied");
             // Sdílení zůstane zapnuté a zkouší se znovu; jen nepodporovaný prohlížeč ho vypne.
             return fix.Error != "unsupported";
         }
+        prefs?.SetIssue(fix.Accuracy > LiveLocation.ImpreciseAboveM ? "imprecise" : null, fix.Accuracy);
         try
         {
             await service.ShareAsync(id, fix.Lat!.Value, fix.Lon!.Value, fix.Accuracy);
@@ -138,11 +166,15 @@
     {
         loopCts?.Cancel();
         loopCts = null;
+        if (prefs is not null) prefs.RetryRequested -= OnRetryRequested;
         if (module is not null)
         {
+            try { await module.InvokeVoidAsync("unwatchReturn"); }
+            catch (JSDisconnectedException) { }
             try { await module.DisposeAsync(); }
             catch (JSDisconnectedException) { }
         }
+        self?.Dispose();
     }
 
     private sealed class PositionResult

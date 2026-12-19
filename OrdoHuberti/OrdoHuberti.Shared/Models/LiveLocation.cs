@@ -22,6 +22,9 @@ public static class LiveLocation
 
     /// <summary>Po této době bez aktualizace se poloha na mapě nezobrazuje (musí být delší než nejdelší interval + čekání na GPS).</summary>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(90);
+
+    /// <summary>Přesnost horší než tato hodnota (m) znamená pravděpodobně jen přibližnou polohu.</summary>
+    public const double ImpreciseAboveM = 100;
 }
 
 /// <summary>Zvolený interval obnovení (odesílání polohy i obnova mapy) pro jednoho uživatele; ukládá se v prohlížeči.</summary>
@@ -33,4 +36,24 @@ public sealed class LocationPrefs
     {
         if (LiveLocation.IntervalOptions.Contains(seconds)) Seconds = seconds;
     }
+
+    /// <summary>Zda právě běží sdílení polohy (nastavuje přepínač).</summary>
+    public bool Sharing { get; set; }
+
+    /// <summary>Zjištěný problém s polohou: "denied" (zakázáno), "imprecise" (jen přibližná) nebo null.</summary>
+    public string? Issue { get; private set; }
+    public double IssueAccuracy { get; private set; }
+
+    public event Action? IssueChanged;
+    public event Action? RetryRequested;
+
+    public void SetIssue(string? issue, double accuracy = 0)
+    {
+        if (Issue == issue && IssueAccuracy == accuracy) return;
+        Issue = issue;
+        IssueAccuracy = accuracy;
+        IssueChanged?.Invoke();
+    }
+
+    public void RequestRetry() => RetryRequested?.Invoke();
 }

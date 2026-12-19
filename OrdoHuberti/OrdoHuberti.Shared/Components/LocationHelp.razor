@@ -1,0 +1,79 @@
+@implements IAsyncDisposable
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+@if (prefs?.Issue is { } issue)
+{
+    <div class="location-help text-danger mb-3" role="alert">
+        <strong>
+            @if (issue == "denied")
+            {
+                <text>Poloha je zakázána nebo vypnutá.</text>
+            }
+            else
+            {
+                <text>Poloha je příliš nepřesná (asi @prefs.IssueAccuracy.ToString("0") m) – pravděpodobně je povolená jen přibližná poloha nebo je vypnuté GPS.</text>
+            }
+        </strong>
+        @if (platform == "android")
+        {
+            <ol class="mb-1">
+                <li>Zapněte polohu v systému: <em>Nastavení → Poloha → Zapnuto</em> (u přesnosti zvolte vysokou / přesnou polohu).</li>
+                <li>V Chrome klepněte na ikonu vedle adresy → <em>Oprávnění → Poloha → Povolit</em> a zapněte <em>Použít přesnou polohu</em>. Případně <em>Nastavení → Aplikace → Chrome → Oprávnění → Poloha</em> → Povolit a Přesná.</li>
+                <li>Vraťte se sem; poloha se načte znovu sama, nebo klepněte na Zkusit znovu.</li>
+            </ol>
+        }
+        else if (platform == "ios")
+        {
+            <ol class="mb-1">
+                <li>Zapněte polohu v systému: <em>Nastavení → Soukromí a zabezpečení → Polohové služby → Zapnuto</em>.</li>
+                <li>V položce prohlížeče (Safari nebo Chrome) v týchž Polohových službách zvolte <em>Při používání aplikace</em> a zapněte <em>Přesná poloha</em>.</li>
+                <li>V Safari také klepněte na <em>aA</em> v adresním řádku → <em>Nastavení webu → Poloha → Povolit</em>.</li>
+                <li>Vraťte se sem; poloha se načte znovu sama, nebo klepněte na Zkusit znovu.</li>
+            </ol>
+        }
+        else
+        {
+            <div class="mb-1">Povolte přístup k poloze v prohlížeči (ikona vedle adresy → Poloha → Povolit) a zapněte služby určování polohy v systému. Zkuste to znovu.</div>
+        }
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" OnClick="Retry">Zkusit znovu</MudButton>
+    </div>
+}
+
+@code {
+    private LocationPrefs? prefs;
+    private IJSObjectReference? module;
+    private string platform = "other";
+
+    protected override void OnInitialized()
+    {
+        prefs = Services.GetService<LocationPrefs>();
+        if (prefs is not null) prefs.IssueChanged += OnIssueChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || prefs is null) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/OrdoHuberti.Shared/geo.js");
+            platform = await module.InvokeAsync<string>("getPlatform");
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void OnIssueChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void Retry() => prefs?.RequestRetry();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (prefs is not null) prefs.IssueChanged -= OnIssueChanged;
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+    }
+}
