@@ -192,9 +192,13 @@ h1:focus {
     }
 }
 
-.hunt-list {
-    columns: 2 11rem;
+.hunt-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
     column-gap: 1.25rem;
+}
+
+.hunt-list {
     margin: 0;
     padding-left: 1.1rem;
 }

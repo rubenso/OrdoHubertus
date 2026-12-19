@@ -42,12 +42,17 @@
             }
             else
             {
-                <ul class="hunt-list">
-                    @foreach (var s in inSeason)
+                <div class="hunt-columns">
+                    @foreach (var column in new[] { inSeason.Where(s => s.Left), inSeason.Where(s => !s.Left) })
                     {
-                        <li><strong>@s.Species</strong>@(string.IsNullOrEmpty(s.Categories) ? "" : " – " + s.Categories)</li>
+                        <ul class="hunt-list">
+                            @foreach (var s in column)
+                            {
+                                <li><strong>@s.Species</strong>@(string.IsNullOrEmpty(s.Categories) ? "" : " – " + s.Categories)</li>
+                            }
+                        </ul>
                     }
-                </ul>
+                </div>
             }
         </MudPaper>
     </MudItem>
@@ -172,11 +177,13 @@
         : $"Co smíš lovit dne {huntDate:d. M. yyyy} v naší honitbě";
 
     // Pokud hospodář zvěř do Normovaná/Nenormovaná zatím nezzařadil, přehled ukáže všechnu zvěř z katalogu.
-    private IReadOnlyList<(string Species, string Categories)> inSeason => (lookup.Selectable.Count > 0 ? lookup.Selectable : lookup.AllRows)
+    // Vlevo spárkatá zvěř a liška, ostatní vpravo.
+    private IReadOnlyList<(string Species, string Categories, bool Left)> inSeason => (lookup.Selectable.Count > 0 ? lookup.Selectable : lookup.AllRows)
         .Where(g => g.IsInSeason(DateOnly.FromDateTime(huntDate), groundType))
         .GroupBy(g => g.SpeciesName)
         .Select(g => (g.Key, string.Join(", ", g.Select(x => x.CategoryText)
-            .Where(c => c.Length > 0 && !c.Equals("všechny", StringComparison.OrdinalIgnoreCase)).Distinct())))
+            .Where(c => c.Length > 0 && !c.Equals("všechny", StringComparison.OrdinalIgnoreCase)).Distinct()),
+            g.Any(x => x.Category == GameGroups.Sparkata) || g.Key.StartsWith("Liška", StringComparison.OrdinalIgnoreCase)))
         .ToList();
 
     protected override async Task OnInitializedAsync()
