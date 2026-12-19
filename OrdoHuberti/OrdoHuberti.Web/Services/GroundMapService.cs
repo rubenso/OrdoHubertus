@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -18,8 +18,10 @@ public sealed class GroundMapSettings
     public string? BoundaryGeoJson { get; set; }
     public string? UhulCode { get; set; }
     public bool CanManage { get; set; }
-    /// <summary>Úplný člen může zapisovat úlovky a vidět členy; honec a adept mapu jen prohlíží.</summary>
+    /// <summary>Úplný člen, který loví, může zapisovat úlovky a vidět členy a trasy; honec, adept a člen, který neloví, mapu jen prohlíží.</summary>
     public bool CanRecord { get; set; }
+    /// <summary>Zprávy při honu vidí všichni úplní členové (i hospodář, který sám nelovi).</summary>
+    public bool CanChat { get; set; }
 }
 
 public sealed class GroundMapService
@@ -33,25 +35,29 @@ public sealed class GroundMapService
         _tenant = tenant;
     }
 
-    private async Task<MemberRole> GetRoleAsync(AppDbContext db, ClaimsPrincipal principal, bool readOnlyAllowed = false)
+    private async Task<MemberRole> GetRoleAsync(AppDbContext db, ClaimsPrincipal principal, bool readOnlyAllowed = false) =>
+        (await GetMemberAsync(db, principal, readOnlyAllowed)).Role;
+
+    private async Task<Member> GetMemberAsync(AppDbContext db, ClaimsPrincipal principal, bool readOnlyAllowed = false)
     {
         var tid = _tenant.Current.Id;
         if (tid == Guid.Empty || principal.Identity?.IsAuthenticated != true || principal.GetTenantId() != tid || principal.GetMemberId() is not { } memberId)
             throw new UnauthorizedAccessException();
         var member = await db.Members.AsNoTracking().SingleOrDefaultAsync(m => m.Id == memberId && m.TenantId == tid);
         if (member is null || !(readOnlyAllowed ? Policies.IsMapViewer(member.Role) : Policies.IsFullMember(member.Role))) throw new UnauthorizedAccessException();
-        return member.Role;
+        return member;
     }
 
     public async Task<GroundMapSettings?> GetAsync(ClaimsPrincipal principal)
     {
         await using var db = await _factory.CreateDbContextAsync();
-        var role = await GetRoleAsync(db, principal, readOnlyAllowed: true);
+        var member = await GetMemberAsync(db, principal, readOnlyAllowed: true);
+        var role = member.Role;
         var ground = await db.Grounds.AsNoTracking().Where(g => g.TenantId == _tenant.Current.Id).OrderBy(g => g.Name).FirstOrDefaultAsync();
         return ground is null ? null : new GroundMapSettings
         {
             Id = ground.Id, Name = ground.Name, Latitude = ground.MapLatitude, Longitude = ground.MapLongitude,
-            Zoom = ground.MapZoom, BoundaryGeoJson = ground.BoundaryGeoJson, UhulCode = ground.UhulCode, CanManage = Policies.IsManage(role), CanRecord = Policies.IsFullMember(role)
+            Zoom = ground.MapZoom, BoundaryGeoJson = ground.BoundaryGeoJson, UhulCode = ground.UhulCode, CanManage = Policies.IsManage(role), CanRecord = Policies.IsFullMember(role) && member.Hunts, CanChat = Policies.IsFullMember(role)
         };
     }
 

@@ -62,6 +62,7 @@ internal sealed class EfMemberService : EfServiceBase, IMemberService
         m.HuntingTicketValidTo = member.HuntingTicketValidTo;
         m.FeePaid = member.FeePaid;
         m.BrigadeHours = member.BrigadeHours;
+        m.Hunts = member.Hunts;
         await db.SaveChangesAsync();
     }
 

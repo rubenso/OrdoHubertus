@@ -71,6 +71,9 @@ public class Member : TenantEntity
     /// <summary>Příznak administrátora (zálohy, správa účtů) nezávislý na funkci v honitbě. Hospodář je administrátor vždy.</summary>
     public bool IsAdmin { get; set; }
 
+    /// <summary>Člen loví (je lovec). Úplný člen, který neloví, vidí mapu jen pro čtení a nezapisuje úlovky; členský příspěvek platí dál.</summary>
+    public bool Hunts { get; set; } = true;
+
     public DateOnly? FirearmLicenseValidTo { get; set; }
     public DateOnly? HuntingTicketValidTo { get; set; }
     public bool FeePaid { get; set; }

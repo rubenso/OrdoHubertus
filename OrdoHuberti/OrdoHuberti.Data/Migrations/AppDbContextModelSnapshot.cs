@@ -958,6 +958,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<DateOnly?>("HuntingTicketValidTo")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Hunts")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("INTEGER");
 

@@ -37,5 +37,7 @@
 
     // Přihlašovací stránka je statická, aby mohla nastavit cookie; zbytek aplikace je interaktivní.
     private IComponentRenderMode? PageRenderMode =>
-        HttpContext.Request.Path.StartsWithSegments("/login") ? null : InteractiveServer;
+        StaticPaths.Any(p => HttpContext.Request.Path.StartsWithSegments(p)) ? null : InteractiveServer;
+
+    private static readonly string[] StaticPaths = ["/login", "/zapomenute-heslo", "/nastavit-heslo"];
 }

@@ -60,6 +60,10 @@
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Info">Admin</MudChip>
             }
+            @if (!context.Hunts && Policies.IsFullMember(context.Role))
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Default">neloví</MudChip>
+            }
         </MudTd>
         <MudTd DataLabel="Zbrojní průkaz"><span class="@ExpiryClass(context.FirearmLicenseValidTo)">@Format(context.FirearmLicenseValidTo)</span></MudTd>
         <MudTd DataLabel="Lovecký lístek"><span class="@ExpiryClass(context.HuntingTicketValidTo)">@Format(context.HuntingTicketValidTo)</span></MudTd>
@@ -128,6 +132,10 @@
                 {
                     <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.FeePaid" Label="Příspěvek zaplacen" /></MudItem>
                 }
+                @if (Policies.IsFullMember(model.Role))
+                {
+                    <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.Hunts" Label="Loví (mapa, úlovky, zprávy při honu)" /></MudItem>
+                }
                 @if (!editingIsNew && CanSetAdminFlag(model))
                 {
                     <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="model.IsAdmin" Label="Admin (zálohy, správa účtů)" /></MudItem>
@@ -177,6 +185,10 @@
         }
         <div class="d-flex justify-content-end gap-2 mt-3">
             <MudButton Variant="Variant.Outlined" OnClick="@(() => CloseAccount())">Zrušit</MudButton>
+            @if (mailer?.IsConfigured == true)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SendPasswordLink">Poslat odkaz na nastavení hesla</MudButton>
+            }
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAccount">Uložit</MudButton>
         </div>
     </Modal>
@@ -278,7 +290,7 @@
         {
             Id = m.Id, FullName = m.FullName, Email = m.Email, Phone = m.Phone,
             FirearmLicenseValidTo = m.FirearmLicenseValidTo, HuntingTicketValidTo = m.HuntingTicketValidTo,
-            FeePaid = m.FeePaid, BrigadeHours = m.BrigadeHours, Role = m.Role, IsAdmin = m.IsAdmin,
+            FeePaid = m.FeePaid, BrigadeHours = m.BrigadeHours, Role = m.Role, IsAdmin = m.IsAdmin, Hunts = m.Hunts,
         };
     }
 
@@ -387,6 +399,19 @@
             await Reload();
             if (isNewAccount) await OfferWelcomeMailAsync(member, login, password);
         }
+    }
+
+    private async Task SendPasswordLink()
+    {
+        if (accountFor is null || accountAdmin is null || !canManage) return;
+        var member = accountFor;
+        var login = accountEmail.Trim();
+        error = await accountAdmin.SendPasswordLinkAsync(member.Id, login, Nav.BaseUri);
+        if (error is not null) return;
+        accountFor = null;
+        accountPassword = "";
+        await Reload();
+        Snackbar.Add($"Odkaz na nastavení hesla byl odeslán na {login}.", Severity.Success);
     }
 
     // Po vytvoření účtu nabídne odeslání přístupových údajů členovi, má-li vyplněný e-mail.

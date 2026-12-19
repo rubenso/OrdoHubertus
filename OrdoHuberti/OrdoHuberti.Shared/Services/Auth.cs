@@ -44,6 +44,9 @@ public interface IAccountAdmin
 
     /// <summary>Vytvoří účet k členovi, případně nastaví nové heslo. Vrací chybu, nebo null.</summary>
     Task<string?> SetAccountAsync(Guid memberId, string email, string password);
+
+    /// <summary>Založí účet (pokud chybí), případně upraví e-mail, a pošle e-mailem odkaz na nastavení hesla. Vrací chybu, nebo null.</summary>
+    Task<string?> SendPasswordLinkAsync(Guid memberId, string email, string appUrl);
 }
 
 /// <summary>Odeslání přístupových údajů novému uživateli e-mailem (jen webový server).</summary>

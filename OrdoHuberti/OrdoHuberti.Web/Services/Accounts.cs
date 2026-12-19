@@ -70,7 +70,7 @@ public static class AccountSeeder
         return member.Id;
     }
 
-    private static string GeneratePassword()
+    internal static string GeneratePassword()
     {
         const string letters = "abcdefghjkmnpqrstuvwxyz";
         const string all = letters + "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -89,13 +89,40 @@ public sealed class AccountAdmin : IAccountAdmin
     private readonly AuthenticationStateProvider _auth;
     private readonly ITenantContext _tenant;
     private readonly IDbContextFactory<AppDbContext> _factory;
+    private readonly PasswordLinks _links;
 
-    public AccountAdmin(IServiceScopeFactory scopes, AuthenticationStateProvider auth, ITenantContext tenant, IDbContextFactory<AppDbContext> factory)
+    public AccountAdmin(IServiceScopeFactory scopes, AuthenticationStateProvider auth, ITenantContext tenant, IDbContextFactory<AppDbContext> factory, PasswordLinks links)
     {
         _scopes = scopes;
         _auth = auth;
         _tenant = tenant;
         _factory = factory;
+        _links = links;
+    }
+
+    public async Task<string?> SendPasswordLinkAsync(Guid memberId, string email, string appUrl)
+    {
+        var role = await CallerRoleAsync();
+        if (role is null || !Policies.IsManage(role.Value)) return "Nemáte oprávnění spravovat účty.";
+        if (!_links.IsConfigured) return "Odesílání e-mailů není na serveru nastavené.";
+
+        email = email.Trim();
+        var current = await FindAccountEmailAsync(memberId);
+        var isNew = current is null;
+        if (current is null || !string.Equals(current, email, StringComparison.OrdinalIgnoreCase))
+        {
+            // Účet vznikne (nebo změní e-mail) s náhodným heslem, které nikdo nezná; člen si nastaví vlastní přes odkaz.
+            var error = await SetAccountAsync(memberId, email, AccountSeeder.GeneratePassword());
+            if (error is not null) return error;
+        }
+        return await _links.SendAsync(email, appUrl, isNew);
+    }
+
+    private async Task<string?> FindAccountEmailAsync(Guid memberId)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        return (await users.Users.FirstOrDefaultAsync(u => u.MemberId == memberId))?.Email;
     }
 
     public async Task<string?> GetAccountEmailAsync(Guid memberId)

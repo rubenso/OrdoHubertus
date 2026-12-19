@@ -185,7 +185,7 @@ public sealed class SyncServer
                 {
                     cur.FullName = inc.FullName; cur.Email = inc.Email; cur.Phone = inc.Phone; cur.Role = inc.Role;
                     cur.FirearmLicenseValidTo = inc.FirearmLicenseValidTo; cur.HuntingTicketValidTo = inc.HuntingTicketValidTo;
-                    cur.FeePaid = inc.FeePaid; cur.BrigadeHours = inc.BrigadeHours;
+                    cur.FeePaid = inc.FeePaid; cur.BrigadeHours = inc.BrigadeHours; cur.Hunts = inc.Hunts;
                     cur.IsDeleted = inc.IsDeleted;
                     cur.UpdatedAt = _now;
                 }

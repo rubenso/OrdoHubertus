@@ -20,7 +20,7 @@
 
 <PageTitle>Mapa honitby</PageTitle>
 <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Mapa honitby@(string.IsNullOrWhiteSpace(Tenant.Current.Name) ? "" : " – " + Tenant.Current.Name.ToUpper(new System.Globalization.CultureInfo("cs-CZ")))</MudText>
-<MudLink Href="@(settings?.CanRecord == false ? "" : "honitba")" Class="mb-3 d-inline-block">@(settings?.CanRecord == false ? "← Zpět na přehled" : "← Zpět na honitbu")</MudLink>
+<MudLink Href="@(settings?.CanChat == false ? "" : "honitba")" Class="mb-3 d-inline-block">@(settings?.CanChat == false ? "← Zpět na přehled" : "← Zpět na honitbu")</MudLink>
 @if (message is not null)
 {
     <MudAlert Severity="@(isError ? Severity.Error : Severity.Success)" Class="mb-3">@message</MudAlert>
@@ -60,7 +60,7 @@
             <MudCheckBox T="bool" Value="showTrack" ValueChanged="SetShowTrack" Label="Ukazovat moji trasu" Color="Color.Primary" Disabled="@(!mapReady)" />
         }
     </div>
-    @if (settings.CanRecord && lastCommand is not null)
+    @if (settings.CanChat && lastCommand is not null)
     {
         <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-3"><strong>PŘÍKAZ</strong> (@ChatService.ToLocal(lastCommand.SentAt).ToString("H:mm"), @lastCommand.FromName): @lastCommand.Text</MudAlert>
     }
@@ -73,11 +73,11 @@
         <MudText Class="mb-2">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</MudText>
     }
     <MudGrid>
-        <MudItem xs="12" md="@(settings.CanRecord ? 8 : 12)">
+        <MudItem xs="12" md="@(settings.CanChat ? 8 : 12)">
             <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanRecord ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace každou minutu); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat.")</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanChat ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace každou minutu); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat.")</MudText>
         </MudItem>
-        @if (settings.CanRecord)
+        @if (settings.CanChat)
         {
             <MudItem xs="12" md="4">
                 <MudText Typo="Typo.h6" HtmlTag="h3" Class="mb-1">Zprávy dnes</MudText>
@@ -187,7 +187,7 @@
             myId = user.GetMemberId();
             settings = await Maps.GetAsync(user);
             if (settings is null) { isError = true; message = "Honitba nebyla nalezena."; }
-            else if (settings.CanRecord) memberList = await MemberList.GetAllAsync();
+            else if (settings.CanChat) memberList = await MemberList.GetAllAsync();
         }
         catch (UnauthorizedAccessException)
         {
@@ -214,7 +214,7 @@
                 baseKind = "static-plain";
                 await module.InvokeAsync<bool>("showStatic", mapId, settings.UhulCode, "plain");
             }
-            if (settings.CanRecord)
+            if (settings.CanChat)
             {
                 await RefreshPointsAsync();
                 await RefreshHarvestsAsync();
@@ -312,7 +312,7 @@
     {
         if (module is null || mapId is null) return;
         var now = DateTime.UtcNow;
-        var fullMembers = memberList.Where(m => Policies.IsFullMember(m.Role)).Select(m => m.Id).ToHashSet();
+        var fullMembers = memberList.Where(m => Policies.IsFullMember(m.Role) && m.Hunts).Select(m => m.Id).ToHashSet();
         var positions = (await Locations.GetActiveAsync())
             .Where(p => p.MemberId != myId && fullMembers.Contains(p.MemberId))
             .Select(p => new

@@ -83,6 +83,8 @@ builder.Services.AddSingleton<IHonitbaDirectory>(sp => sp.GetRequiredService<Ten
 builder.Services.AddScoped<ITenantContext, PrincipalTenantContext>();
 builder.Services.AddScoped<IAccountAdmin, AccountAdmin>();
 builder.Services.AddSingleton<IWelcomeMailer, WelcomeMailer>();
+builder.Services.AddSingleton<PasswordLinks>();
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = PasswordLinks.Lifetime);
 builder.Services.AddScoped<ListTransferNotifier>();
 builder.Services.AddScoped<GroundProfileService>();
 builder.Services.AddScoped<GroundMapService>();
