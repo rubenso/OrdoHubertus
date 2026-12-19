@@ -146,6 +146,26 @@ internal static class GameSeasonCatalog
         }
     }
 
+    /// <summary>
+    /// TESTOVACÍ doplnění: zařadí do Normovaná daňka, prase divoké a srnce a do Nenormovaná lišku, zvěř škodící, husy a kachnu divokou
+    /// (pro každý spolek, i když už něco zařazeno má). Jen přidává; po restartu se zařazení znovu doplní.
+    /// </summary>
+    public static void ApplyTestSelection(IEnumerable<GameSeason> seasons)
+    {
+        foreach (var s in seasons)
+        {
+            var normovana = IllustrativeNormovana.Contains(s.SpeciesName);
+            var nenormovana = IsIllustrativeNenormovana(s.Category, s.SpeciesName)
+                || s.SpeciesName.StartsWith("Husa ", StringComparison.OrdinalIgnoreCase)
+                || s.SpeciesName.Equals("Kachna divoká", StringComparison.OrdinalIgnoreCase);
+
+            var changed = false;
+            if (normovana && !s.IsNormovana) { s.IsNormovana = true; changed = true; }
+            if (nenormovana && !s.IsNenormovana) { s.IsNenormovana = true; changed = true; }
+            if (changed && !s.HasHuntSeason) s.CopySeasonToHunt();
+        }
+    }
+
     /// <summary>Id řádku výchozího seznamu; odvozené z druhu a kategorie, aby opakovaný zápis nevytvořil duplicity.</summary>
     public static Guid IdFor(Guid tenantId, string species, string ageSex)
     {

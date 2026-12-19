@@ -221,9 +221,12 @@ public static class DatabaseSeeder
         if (db.GameSeasons.IgnoreQueryFilters().Any(s => s.TenantId == tenantId))
         {
             GameSeasonCatalog.ApplyIllustrativeSelection(db.GameSeasons.Where(s => s.TenantId == tenantId));
+            GameSeasonCatalog.ApplyTestSelection(db.GameSeasons.Where(s => s.TenantId == tenantId));
             return;
         }
-        db.GameSeasons.AddRange(GameSeasonCatalog.Create(tenantId));
+        var created = GameSeasonCatalog.Create(tenantId).ToList();
+        GameSeasonCatalog.ApplyTestSelection(created);
+        db.GameSeasons.AddRange(created);
     }
 
     /// <summary>Doplní výchozí názvy číselníků, které spolek ještě nemá (existující přepsané názvy se nemění).</summary>
