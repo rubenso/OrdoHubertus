@@ -63,6 +63,12 @@
                             <MudButton Variant="Variant.Text" Color="Color.Primary" Class="px-1" OnClick="() => SelectAsync(l.Id)">@l.Name</MudButton>
                             <MudText>@Fmt(l.AreaHa) ha</MudText>
                         </div>
+                        <div style="display:flex;height:10px;border-radius:4px;overflow:hidden;margin:2px 0 4px" aria-hidden="true">
+                            @for (var i = 0; i < TypeNames.Length; i++)
+                            {
+                                <div style="@BarStyle(Percents(l)[i], i)"></div>
+                            }
+                        </div>
                         <MudText Typo="Typo.caption" Color="Color.Secondary">@Summary(l)</MudText>
                         @if (settings.CanManage)
                         {
@@ -97,12 +103,18 @@
                     }
                 </MudText>
                 <MudText Typo="Typo.subtitle1" Class="mt-2">Druhy pozemků</MudText>
+                <div style="display:flex;height:16px;border-radius:4px;overflow:hidden;margin-bottom:8px" aria-hidden="true">
+                    @for (var i = 0; i < TypeNames.Length; i++)
+                    {
+                        <div style="@BarStyle(pct[i], i)" title="@TypeNames[i]"></div>
+                    }
+                </div>
                 @for (var i = 0; i < TypeNames.Length; i++)
                 {
                     var idx = i;
-                    <div class="mb-2">
+                    <div class="mb-2" style="--mud-palette-primary:@TypeColors[idx]">
                         <div class="d-flex align-center justify-space-between">
-                            <MudText>@TypeNames[idx]</MudText>
+                            <MudText><span style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:@TypeColors[idx]"></span>@TypeNames[idx]</MudText>
                             <MudText Color="Color.Secondary">@pct[idx].ToString("0.0", OrdoTheme.Czech) %</MudText>
                         </div>
                         <div class="d-flex align-center gap-3">
@@ -125,7 +137,13 @@
 
 @code {
     private static readonly string[] TypeNames = { "Pole", "Les", "Vodní plocha", "Ostatní" };
+    private static readonly string[] TypeColors = { "#8d6e3f", "#2e7d32", "#1e88e5", "#9e9e9e" };
     private const int OtherIndex = 3;
+
+    private static double[] Percents(Lec l) => new[] { l.FieldPercent, l.ForestPercent, l.WaterPercent, l.OtherPercent };
+
+    private static string BarStyle(double percent, int index) =>
+        $"width:{percent.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}%;background:{TypeColors[index]}";
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "pridat")] public string? AddQuery { get; set; }
@@ -217,7 +235,7 @@
         if (module is null || mapId is null) return;
         var shown = lece
             .Where(l => l.PolygonGeoJson is not null && l.Id != editing?.Id)
-            .Select(l => new { id = l.Id, name = l.Name, area = Fmt(l.AreaHa), polygon = l.PolygonGeoJson })
+            .Select(l => new { id = l.Id, name = l.Name, area = Fmt(l.AreaHa), polygon = l.PolygonGeoJson, pct = Percents(l), colors = TypeColors })
             .ToList();
         await module.InvokeVoidAsync("showLece", mapId, shown, editing is null);
     }
@@ -309,10 +327,26 @@
         if (module is not null && mapId is not null) await module.InvokeVoidAsync("clearEdit", mapId);
     }
 
-    // Změna jednoho druhu přepočítá ostatní poměrně, aby součet zůstal 100 %.
+    // Změna druhu nejdřív upraví „Ostatní“ (zbytek); teprve když se druh nevejde, přepočítají se ostatní poměrně. Součet zůstává 100 %.
     private void SetPercent(int index, double value)
     {
         value = Math.Round(Math.Clamp(value, 0, 100), 4);
+        if (index != OtherIndex)
+        {
+            var fixedIdx = Enumerable.Range(0, pct.Length).Where(i => i != index && i != OtherIndex).ToList();
+            var fixedSum = fixedIdx.Sum(i => pct[i]);
+            if (value + fixedSum <= 100)
+            {
+                pct[index] = value;
+                pct[OtherIndex] = Math.Round(100 - value - fixedSum, 4);
+                return;
+            }
+            var room = 100 - value;
+            foreach (var i in fixedIdx) pct[i] = Math.Round(pct[i] * room / fixedSum, 4);
+            pct[index] = value;
+            pct[OtherIndex] = Math.Round(Math.Max(0, 100 - pct.Where((_, i) => i != OtherIndex).Sum()), 4);
+            return;
+        }
         var rest = 100 - value;
         var others = Enumerable.Range(0, pct.Length).Where(i => i != index).ToList();
         var sum = others.Sum(i => pct[i]);

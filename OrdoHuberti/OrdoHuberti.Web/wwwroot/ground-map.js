@@ -447,10 +447,24 @@ export function showLece(id, lece, interactive) {
     state.lece.clearLayers();
     for (const lec of lece) {
         const geo = JSON.parse(lec.polygon);
-        const layer = L.geoJSON(geo, { interactive, style: { color: '#b5651d', weight: 2, fillColor: '#e0a458', fillOpacity: 0.3 } }).addTo(state.lece);
+        // Výplň má barvu převažujícího druhu pozemku (pole hnědá, les zelená, voda modrá, ostatní šedá).
+        const pct = lec.pct || [0, 0, 0, 100];
+        const colors = lec.colors || ['#8d6e3f', '#2e7d32', '#1e88e5', '#9e9e9e'];
+        const dominant = pct.indexOf(Math.max(...pct));
+        const layer = L.geoJSON(geo, { interactive, style: { color: colors[dominant], weight: 2, fillColor: colors[dominant], fillOpacity: 0.4 } }).addTo(state.lece);
         if (!interactive) continue;
-        const label = document.createElement('span');
-        label.textContent = `${lec.name} (${lec.area} ha)`;
+        const label = document.createElement('div');
+        const title = document.createElement('div');
+        title.textContent = `${lec.name} (${lec.area} ha)`;
+        label.appendChild(title);
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;height:8px;margin-top:3px;border-radius:3px;overflow:hidden;min-width:120px';
+        pct.forEach((p, i) => {
+            const seg = document.createElement('div');
+            seg.style.cssText = `width:${Number(p)}%;background:${colors[i]}`;
+            bar.appendChild(seg);
+        });
+        label.appendChild(bar);
         layer.bindTooltip(label, { sticky: true });
         layer.on('click', () => state.callback.invokeMethodAsync('LecClicked', lec.id));
     }
