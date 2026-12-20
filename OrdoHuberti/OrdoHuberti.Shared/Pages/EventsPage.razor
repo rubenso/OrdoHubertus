@@ -32,7 +32,7 @@
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" OnClick="() => Cancel(e)">Zrušit akci</MudButton>
                 }
             </div>
-            <MudText>@e.Start.ToString("dddd d. M. yyyy HH:mm") @(e.Location is null ? "" : "· " + e.Location)</MudText>
+            <MudText>@e.Start.ToString("dddd d. M. yyyy HH:mm") @(string.IsNullOrWhiteSpace(e.Location) ? "" : "· Sraz: " + e.Location)</MudText>
             <MudText Color="Color.Secondary" Class="mb-2">
                 Přijde: @e.Attendances.Count(a => a.Status == AttendanceStatus.Yes)@(e.Capacity is { } c ? $" / {c}" : "")
                 · Možná: @e.Attendances.Count(a => a.Status == AttendanceStatus.Maybe)

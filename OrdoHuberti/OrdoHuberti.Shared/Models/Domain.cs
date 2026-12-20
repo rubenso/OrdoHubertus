@@ -100,6 +100,7 @@ public class HuntEvent : TenantEntity
     public string Title { get; set; } = "";
     public EventType Type { get; set; }
     public DateTime Start { get; set; } = DateTime.Today.AddHours(8);
+    /// <summary>Sraz (místo srazu účastníků).</summary>
     public string? Location { get; set; }
     public int? Capacity { get; set; }
     public string? Note { get; set; }

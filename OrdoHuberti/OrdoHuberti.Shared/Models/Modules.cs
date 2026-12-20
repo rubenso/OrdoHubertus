@@ -223,6 +223,15 @@ public static class GameGroups
     }
 }
 
+/// <summary>Položka číselníku Místa srazu: nabízí se v akci jako Sraz a hospodář ji spravuje v Administraci → Číselníky.</summary>
+public class MeetingPlace : TenantEntity
+{
+    public string Name { get; set; } = "";
+
+    /// <summary>Výchozí sraz nové akce; nastavuje se jen v Administraci, nikdy při zadání nového místa přímo v akci. Nejvýše jedno místo.</summary>
+    public bool IsDefault { get; set; }
+}
+
 /// <summary>Přepsaný název položky číselníku. Kind = název výčtu, Code = hodnota výčtu; bez záznamu platí výchozí název.</summary>
 public class LookupLabel : TenantEntity
 {

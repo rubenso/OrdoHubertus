@@ -6,7 +6,7 @@
 @inject ISnackbar Snackbar
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-    <MudText Typo="Typo.h4" Class="me-auto" HtmlTag="h1">@Title</MudText>
+    <MudText Typo="@(TitleTag == "h1" ? Typo.h4 : Typo.h5)" Class="me-auto" HtmlTag="@TitleTag">@Title</MudText>
     @if (canWrite && AllowAdd)
     {
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">@AddText</MudButton>
@@ -97,6 +97,9 @@ else
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public string? Description { get; set; }
+
+    /// <summary>Značka nadpisu; h2 pro stránku, která má vlastní h1 (např. záložky).</summary>
+    [Parameter] public string TitleTag { get; set; } = "h1";
     [Parameter] public string AddText { get; set; } = "Přidat";
     [Parameter] public string EditText { get; set; } = "Upravit";
     [Parameter] public string EmptyText { get; set; } = "Zatím tu nic není.";
@@ -200,7 +203,11 @@ else
             await Load();
             Snackbar.Add("Záznam byl uložen.", Severity.Success);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex) when (ex is ArgumentException or Microsoft.EntityFrameworkCore.DbUpdateException)
         {
             error = "Záznam se nepodařilo uložit.";
         }

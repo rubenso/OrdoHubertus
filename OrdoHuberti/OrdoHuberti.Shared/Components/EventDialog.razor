@@ -1,4 +1,6 @@
 ﻿@inject IEventService Events
+@inject IAuthService Auth
+@inject IServiceProvider Services
 
 <Modal Title="@(isNew ? "Nová akce" : "Upravit akci")" OnClose="OnClose">
     <EditForm Model="model" OnValidSubmit="Save">
@@ -9,7 +11,16 @@
             <MudItem xs="12"><EnumSelect T="EventType" Label="Typ" @bind-Value="model.Type" /></MudItem>
             <MudItem xs="12"><DateTimeField Label="Začátek" @bind-Value="model.Start" /></MudItem>
             <MudItem xs="12" md="8">
-                <MudTextField T="string" Label="Místo" @bind-Value="model.Location" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                @if (placeService is null)
+                {
+                    <MudTextField T="string" Label="Sraz" @bind-Value="model.Location" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                }
+                else
+                {
+                    <MudAutocomplete T="string" Label="Sraz" Placeholder="Vyberte nebo napište nové místo" Value="model.Location" ValueChanged="PlaceChanged"
+                                     SearchFunc="SearchPlaces" CoerceValue="true" CoerceText="false" OpenOnFocus="true" Clearable="true" MaxItems="null"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" />
+                }
             </MudItem>
             <MudItem xs="12" md="4">
                 <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Kapacita" @bind-Value="model.Capacity" Min="1" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
@@ -22,10 +33,24 @@
         {
             <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
         }
-        <div class="d-flex justify-content-end gap-2 mt-3">
-            <MudButton OnClick="@(() => OnClose.InvokeAsync())">Zrušit</MudButton>
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="saving">Uložit</MudButton>
-        </div>
+        @if (askPlace)
+        {
+            <MudAlert Severity="Severity.Info" Class="mt-3">
+                Místo srazu „@model.Location“ zatím není v číselníku Místa srazu. Chcete ho uložit, aby se příště nabízelo?
+            </MudAlert>
+            <div class="d-flex flex-wrap justify-content-end gap-2 mt-2">
+                <MudButton OnClick="() => askPlace = false">Zpět</MudButton>
+                <MudButton Variant="Variant.Outlined" Disabled="saving" OnClick="() => Persist(false)">Jen u této akce</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="saving" OnClick="() => Persist(true)">Uložit do číselníku</MudButton>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <MudButton OnClick="@(() => OnClose.InvokeAsync())">Zrušit</MudButton>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="saving">Uložit</MudButton>
+            </div>
+        }
     </EditForm>
 </Modal>
 
@@ -33,6 +58,10 @@
     private HuntEvent model = new();
     private bool isNew;
     private bool saving;
+    private bool askPlace;
+    private string? originalLocation;
+    private ICrudService<MeetingPlace>? placeService;
+    private List<MeetingPlace> places = new();
     private string? error;
 
     /// <summary>Upravovaná akce; null = nová. Dialog pracuje s kopií (účast se při úpravě nemění).</summary>
@@ -43,9 +72,16 @@
     [Parameter] public EventCallback OnSaved { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         isNew = Item is null;
+        // Číselník míst srazu je jen ve webu; mobilní aplikace má prosté pole.
+        placeService = Auth.SupportsInlineLogin ? null : Services.GetService<ICrudService<MeetingPlace>>();
+        if (placeService is not null)
+        {
+            places = (await placeService.GetAllAsync()).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
         if (Item is null && Template is { } t)
         {
             model = new HuntEvent { Title = t.Title, Type = t.Type, Start = t.Start, Location = t.Location };
@@ -58,7 +94,19 @@
                 Location = e.Location, Capacity = e.Capacity, Note = e.Note,
             };
         }
+        // Nová akce začíná výchozím místem srazu z Administrace.
+        if (isNew && string.IsNullOrWhiteSpace(model.Location))
+        {
+            model.Location = places.FirstOrDefault(p => p.IsDefault)?.Name;
+        }
+        originalLocation = model.Location?.Trim();
     }
+
+    private Task<IEnumerable<string>> SearchPlaces(string? text, CancellationToken ct) =>
+        Task.FromResult(places.Select(p => p.Name)
+            .Where(n => string.IsNullOrWhiteSpace(text) || n.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase)));
+
+    private void PlaceChanged(string? value) => model.Location = value;
 
     private async Task Save()
     {
@@ -66,10 +114,29 @@
         if (string.IsNullOrWhiteSpace(model.Title)) { error = "Zadejte název akce."; return; }
         if (model.Capacity is <= 0) { error = "Kapacita musí být kladná."; return; }
 
+        var place = model.Location?.Trim();
+        if (placeService is not null && !string.IsNullOrEmpty(place)
+            && !string.Equals(place, originalLocation, StringComparison.CurrentCultureIgnoreCase)
+            && !places.Any(p => string.Equals(p.Name, place, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            askPlace = true;
+            return;
+        }
+        await Persist(false);
+    }
+
+    private async Task Persist(bool addToLookup)
+    {
         saving = true;
         try
         {
             model.Title = model.Title.Trim();
+            model.Location = string.IsNullOrWhiteSpace(model.Location) ? null : model.Location.Trim();
+            // Nové místo se nikdy nestane výchozím; výchozí se nastavuje jen v Administraci.
+            if (addToLookup && placeService is not null && model.Location is not null)
+            {
+                await placeService.AddAsync(new MeetingPlace { Name = model.Location, IsDefault = false });
+            }
             if (isNew) await Events.AddAsync(model);
             else await Events.UpdateAsync(model);
             await OnSaved.InvokeAsync();
@@ -77,6 +144,7 @@
         finally
         {
             saving = false;
+            askPlace = false;
         }
     }
 }

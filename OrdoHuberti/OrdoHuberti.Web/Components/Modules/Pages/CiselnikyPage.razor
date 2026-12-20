@@ -3,35 +3,49 @@
 
 <PageTitle>Číselníky</PageTitle>
 
-<CrudPage T="LookupLabel" Title="Číselníky" Description="Názvy položek rozbalovacích seznamů v aplikaci. Lze měnit pouze názvy; kódy a počet položek jsou pevné."
-          AddText="Přidat" EditText="Upravit název" EmptyText="Zatím nejsou žádné položky."
-          Create="() => new LookupLabel()" Sort="Sort" Validate="Validate" WritePolicy="@Policies.Hospodar"
-          AllowAdd="false" AllowDelete="false">
-    <Header>
-        <SortTh T="LookupLabel" By="l => KindName(l.Kind)">Číselník</SortTh>
-        <SortTh T="LookupLabel" By="l => l.Code">Kód</SortTh>
-        <SortTh T="LookupLabel" By="l => l.Label">Název</SortTh>
-    </Header>
-    <Row Context="l">
-        <MudTd DataLabel="Číselník">@KindName(l.Kind)</MudTd>
-        <MudTd DataLabel="Kód">@l.Code</MudTd>
-        <MudTd DataLabel="Název">@l.Label</MudTd>
-    </Row>
-    <Form Context="l">
-        <MudItem xs="12">
-            <MudTextField T="string" Label="Číselník" Value="@KindName(l.Kind)" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        </MudItem>
-        <MudItem xs="12">
-            <MudTextField T="string" Label="Název" @bind-Value="l.Label" Required="true" MaxLength="200"
-                          Variant="Variant.Outlined" Margin="Margin.Dense" />
-        </MudItem>
-    </Form>
-</CrudPage>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Číselníky</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">Názvy položek rozbalovacích seznamů v aplikaci. Každý číselník má vlastní záložku. U většiny číselníků lze měnit jen názvy (kódy a počet položek jsou pevné); Místa srazu lze přidávat i mazat.</MudText>
+
+<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-3">
+    <MudTabPanel Text="@KindNames[nameof(EventType)]" ID="@("typ-akce")">
+        @LabelTab(nameof(EventType))
+    </MudTabPanel>
+    <MudTabPanel Text="Místa srazu" ID="@("mista-srazu")">
+        <CrudPage T="MeetingPlace" Title="Místa srazu" TitleTag="h2" Description="Nabízí se v akci jako Sraz. Jedno místo může být výchozí a předvyplní se u každé nové akce; nová místa zadaná přímo v akci výchozí nejsou nikdy."
+                  AddText="Přidat místo" EditText="Upravit místo" EmptyText="Zatím nejsou žádná místa srazu."
+                  Create="() => new MeetingPlace()" Sort="SortPlaces" Validate="ValidatePlace">
+            <Header>
+                <SortTh T="MeetingPlace" By="p => p.Name">Název</SortTh>
+                <SortTh T="MeetingPlace" By="p => p.IsDefault">Výchozí</SortTh>
+            </Header>
+            <Row Context="p">
+                <MudTd DataLabel="Název">@p.Name</MudTd>
+                <MudTd DataLabel="Výchozí">@(p.IsDefault ? "Ano" : "")</MudTd>
+            </Row>
+            <Form Context="p">
+                <MudItem xs="12">
+                    <MudTextField T="string" Label="Název" @bind-Value="p.Name" Required="true" MaxLength="200"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudCheckBox T="bool" @bind-Value="p.IsDefault" Label="Výchozí sraz nových akcí" Color="Color.Primary" />
+                </MudItem>
+            </Form>
+        </CrudPage>
+    </MudTabPanel>
+    @foreach (var kind in KindNames.Keys.Where(k => k != nameof(EventType)))
+    {
+        var k = kind;
+        <MudTabPanel Text="@KindNames[k]" ID="@k">
+            @LabelTab(k)
+        </MudTabPanel>
+    }
+</MudTabs>
 
 @code {
     private static readonly Dictionary<string, string> KindNames = new()
     {
-        [nameof(EventType)] = "Akce",
+        [nameof(EventType)] = "Typ akce",
         [nameof(AttendanceStatus)] = "Účast",
         [nameof(DocumentCategory)] = "Kategorie dokumentů",
         [nameof(LedgerKind)] = "Pokladna – druh",
@@ -43,11 +57,33 @@
         [nameof(PointType)] = "Typ bodu v honitbě",
     };
 
-    private static string KindName(string kind) => KindNames.TryGetValue(kind, out var name) ? name : kind;
+    // Tabulka s přejmenovatelnými položkami jednoho číselníku.
+    private RenderFragment LabelTab(string kind) => @<CrudPage @key="kind" T="LookupLabel" Title="@KindNames[kind]" TitleTag="h2"
+          AddText="Přidat" EditText="Upravit název" EmptyText="Zatím nejsou žádné položky."
+          Create="() => new LookupLabel()" Sort="@(all => all.Where(l => l.Kind == kind).OrderBy(l => l.Code))" Validate="ValidateLabel"
+          WritePolicy="@Policies.Hospodar" AllowAdd="false" AllowDelete="false">
+        <Header>
+            <SortTh T="LookupLabel" By="l => l.Code">Kód</SortTh>
+            <SortTh T="LookupLabel" By="l => l.Label">Název</SortTh>
+        </Header>
+        <Row Context="l">
+            <MudTd DataLabel="Kód">@l.Code</MudTd>
+            <MudTd DataLabel="Název">@l.Label</MudTd>
+        </Row>
+        <Form Context="l">
+            <MudItem xs="12">
+                <MudTextField T="string" Label="Název" @bind-Value="l.Label" Required="true" MaxLength="200"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </Form>
+    </CrudPage>;
 
-    private static IEnumerable<LookupLabel> Sort(IEnumerable<LookupLabel> all) =>
-        all.OrderBy(l => KindName(l.Kind)).ThenBy(l => l.Code);
+    private static IEnumerable<MeetingPlace> SortPlaces(IEnumerable<MeetingPlace> all) =>
+        all.OrderByDescending(p => p.IsDefault).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase);
 
-    private static string? Validate(LookupLabel l) =>
+    private static string? ValidatePlace(MeetingPlace p) =>
+        string.IsNullOrWhiteSpace(p.Name) ? "Zadejte název." : null;
+
+    private static string? ValidateLabel(LookupLabel l) =>
         string.IsNullOrWhiteSpace(l.Label) ? "Zadejte název." : null;
 }

@@ -114,9 +114,11 @@
                         <NavLink class="nav-link" href="povolenky" Match="NavLinkMatch.All">Povolenky hostů</NavLink>
                         <NavLink class="nav-link" href="honitba/nastaveni">Nastavení honitby</NavLink>
                     </NavGroup>
-                    <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
-                        <NavLink class="nav-link" href="administrace/zver-normovana" Match="NavLinkMatch.All">Normovaná @if (Transfer.Normovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Normovana</span>}</NavLink>
-                        <NavLink class="nav-link" href="administrace/zver-nenormovana" Match="NavLinkMatch.All">Nenormovaná @if (Transfer.Nenormovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Nenormovana</span>}</NavLink>
+                    <NavGroup Title="Zvěř" Icon="🐾" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
+                        <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
+                            <NavLink class="nav-link" href="administrace/zver-normovana" Match="NavLinkMatch.All">Normovaná @if (Transfer.Normovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Normovana</span>}</NavLink>
+                            <NavLink class="nav-link" href="administrace/zver-nenormovana" Match="NavLinkMatch.All">Nenormovaná @if (Transfer.Nenormovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Nenormovana</span>}</NavLink>
+                        </NavGroup>
                     </NavGroup>
                 </NavGroup>
                 <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/ciselniky", "zaloha"])">

@@ -285,6 +285,11 @@ public static class DatabaseSeeder
                 Start = DateTime.Today.AddDays(21).AddHours(18), Location = "Hostinec U Lípy",
             });
 
+        db.MeetingPlaces.AddRange(
+            new MeetingPlace { TenantId = t, Name = "Hostinec U Lípy" },
+            new MeetingPlace { TenantId = t, Name = "Revír Za lesem" },
+            new MeetingPlace { TenantId = t, Name = "Sraz u myslivny" });
+
         var year = DateTime.Today.Year;
         Guid Game(string species, string category) => GameSeasonCatalog.IdFor(t, species, category);
         void Plan(Guid game, int n) =>

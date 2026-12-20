@@ -932,6 +932,41 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("LookupLabels");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.MeetingPlace", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.ToTable("MeetingPlaces");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1312,6 +1347,15 @@ namespace OrdoHuberti.Data.Migrations
                 });
 
             modelBuilder.Entity("OrdoHuberti.Shared.Models.LookupLabel", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.MeetingPlace", b =>
                 {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()

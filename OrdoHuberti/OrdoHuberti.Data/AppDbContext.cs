@@ -58,6 +58,7 @@ public class AppDbContext : DbContext
     public DbSet<GuestPermit> GuestPermits => Set<GuestPermit>();
     public DbSet<GameSeason> GameSeasons => Set<GameSeason>();
     public DbSet<LookupLabel> LookupLabels => Set<LookupLabel>();
+    public DbSet<MeetingPlace> MeetingPlaces => Set<MeetingPlace>();
     public DbSet<MemberLocation> MemberLocations => Set<MemberLocation>();
     public DbSet<LocationTrackPoint> LocationTrackPoints => Set<LocationTrackPoint>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
@@ -119,6 +120,8 @@ public class AppDbContext : DbContext
         ConfigureTenantEntity<GuestPermit>(b);
         ConfigureTenantEntity<GameSeason>(b);
         ConfigureTenantEntity<LookupLabel>(b);
+        ConfigureTenantEntity<MeetingPlace>(b);
+        b.Entity<MeetingPlace>().Property(x => x.Name).HasMaxLength(200);
 
         b.Entity<Announcement>().Property(x => x.Title).HasMaxLength(200);
         b.Entity<DocumentLink>().Property(x => x.Title).HasMaxLength(200);

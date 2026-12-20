@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGameCatalogService, EfGameCatalogService>();
         services.AddScoped(typeof(ICrudService<>), typeof(EfCrudService<>));
         services.AddScoped<ICrudService<LookupLabel>, EfLookupLabelService>();
+        services.AddScoped<ICrudService<MeetingPlace>, EfMeetingPlaceService>();
         return services;
     }
 }
