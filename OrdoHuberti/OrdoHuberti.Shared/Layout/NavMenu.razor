@@ -11,32 +11,18 @@
 <div class="nav-scrollable" onclick="if (event.target.closest('a')) document.querySelector('.navbar-toggler').click()">
     <HonitbaPicker />
     <nav class="nav flex-column" aria-label="Hlavní menu">
-        <AuthorizeView>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                    <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
-                </NavLink>
-            </div>
-
-            @* Ve webu je „Nová akce“ v Hospodaření → Spolek → Akce; mobilní aplikace Hospodaření nemá. *@
-            @if (Auth.SupportsInlineLogin)
-            {
+        @* V každé úrovni jsou nejdřív rozbalovací skupiny a odkazy bez rozbalení až na konci. *@
+        @if (Auth.SupportsInlineLogin)
+        {
+            <AuthorizeView>
                 <NavGroup Title="Akce spolku" Icon="📅" Paths="@(["akce"])">
                     <NavLink class="nav-link" href="akce" Match="NavLinkMatch.All">Přehled akcí</NavLink>
                     <AuthorizeView Policy="@Policies.Manage" Context="manage">
                         <a class="nav-link" href="akce?pridat=1">Nová akce</a>
                     </AuthorizeView>
                 </NavGroup>
-            }
-            else
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="akce" Match="NavLinkMatch.Prefix">
-                        <span class="nav-ico" aria-hidden="true">📅</span> Akce spolku
-                    </NavLink>
-                </div>
-            }
-        </AuthorizeView>
+            </AuthorizeView>
+        }
 
         <AuthorizeView Policy="@Policies.FullMember">
             <NavGroup Title="Úlovky a plán" Icon="🦌" Paths="@(["ulovky"])">
@@ -45,6 +31,14 @@
             </NavGroup>
 
             <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba", "krmeni", "skody", "stavy-zvere", "uhyn", "administrace/doby-lovu"])">
+                @if (!Auth.SupportsInlineLogin)
+                {
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <NavGroup Title="Legislativa" Icon="⚖️" Paths="@(["administrace/doby-lovu"])">
+                            <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Zákon o myslivosti</NavLink>
+                        </NavGroup>
+                    </AuthorizeView>
+                }
                 <NavLink class="nav-link" href="honitba" Match="NavLinkMatch.All">Body zájmu</NavLink>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
                     <a class="nav-link" href="honitba?pridat=1">Přidat bod</a>
@@ -58,11 +52,6 @@
                     <NavLink class="nav-link" href="stavy-zvere" Match="NavLinkMatch.All">Stavy zvěře</NavLink>
                     <NavLink class="nav-link" href="uhyn" Match="NavLinkMatch.All">Uhynulá zvěř</NavLink>
                     <NavLink class="nav-link" href="skody" Match="NavLinkMatch.All">Škody zvěří</NavLink>
-                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                        <NavGroup Title="Legislativa" Icon="⚖️" Paths="@(["administrace/doby-lovu"])">
-                            <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Zákon o myslivosti</NavLink>
-                        </NavGroup>
-                    </AuthorizeView>
                 }
             </NavGroup>
         </AuthorizeView>
@@ -81,29 +70,18 @@
             </AuthorizeView>
         }
 
-        @if (Auth.SupportsInlineLogin)
-        {
-            <AuthorizeView>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="zaloha">
-                        <span class="nav-ico" aria-hidden="true">💾</span> Záloha
-                    </NavLink>
-                </div>
-            </AuthorizeView>
-        }
-
         @if (!Auth.SupportsInlineLogin)
         {
             <AuthorizeView Policy="@Policies.Manage">
                 <NavGroup Title="Hospodaření" Icon="🛠️" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana", "administrace/ciselniky", "zaloha", "clenove"])">
                     <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky", "honitba/nastaveni", "clenove"])">
                         @MembersGroup
-                        <NavLink class="nav-link" href="nastenka" Match="NavLinkMatch.All">Nástěnka</NavLink>
-                        <NavLink class="nav-link" href="dokumenty" Match="NavLinkMatch.All">Dokumenty</NavLink>
                         <NavGroup Title="Akce" Icon="📅" Paths="@(["brigady"])">
                             <a class="nav-link" href="akce?pridat=1">Nová akce</a>
                             <NavLink class="nav-link" href="brigady" Match="NavLinkMatch.All">Brigády</NavLink>
                         </NavGroup>
+                        <NavLink class="nav-link" href="nastenka" Match="NavLinkMatch.All">Nástěnka</NavLink>
+                        <NavLink class="nav-link" href="dokumenty" Match="NavLinkMatch.All">Dokumenty</NavLink>
                         <NavLink class="nav-link" href="pokladna" Match="NavLinkMatch.All">Pokladna</NavLink>
                         <NavLink class="nav-link" href="povolenky" Match="NavLinkMatch.All">Povolenky hostů</NavLink>
                         <NavLink class="nav-link" href="honitba/nastaveni">Nastavení honitby</NavLink>
@@ -117,6 +95,35 @@
                 </NavGroup>
             </AuthorizeView>
         }
+
+        <AuthorizeView>
+            @if (Auth.SupportsInlineLogin)
+            {
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                        <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="zaloha">
+                        <span class="nav-ico" aria-hidden="true">💾</span> Záloha
+                    </NavLink>
+                </div>
+            }
+            else
+            {
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="akce" Match="NavLinkMatch.Prefix">
+                        <span class="nav-ico" aria-hidden="true">📅</span> Akce spolku
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                        <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
+                    </NavLink>
+                </div>
+            }
+        </AuthorizeView>
     </nav>
 
     @* Diana je zatím jen ve webové aplikaci a jen pro přihlášené. *@
