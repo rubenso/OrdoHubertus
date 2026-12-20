@@ -74,7 +74,7 @@ public static class DianaAssistant
             "Povolenky hostů spravuje výbor."),
         new("doby", "Doby lovu", "administrace/doby-lovu", Access.Manage,
             new[] { "doby lovu", "zakon o mysliv", "lovne doby", "doba lovu" },
-            "Doby lovu podle zákona o myslivosti jsou v části Hospodaření → Zákon o myslivosti. Vidí je hospodář, předseda a administrátor."),
+            "Doby lovu podle zákona o myslivosti jsou v části Honitba → Legislativa → Zákon o myslivosti. Vidí je hospodář, předseda a administrátor."),
         new("normovana", "Normovaná zvěř", "administrace/zver-normovana", Access.Manage,
             new[] { "normovan" },
             "Normovanou zvěř (druhy s plánem odlovu) vybírá hospodář v části Hospodaření → Zvěř obhospodařovaná lovem. Předseda ji jen vidí."),

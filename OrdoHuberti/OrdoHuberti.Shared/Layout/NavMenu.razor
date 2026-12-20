@@ -18,12 +18,24 @@
                 </NavLink>
             </div>
 
-            <NavGroup Title="Akce" Icon="📅" Paths="@(["akce"])">
-                <NavLink class="nav-link" href="akce" Match="NavLinkMatch.All">Přehled akcí</NavLink>
-                <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <a class="nav-link" href="akce?pridat=1">Nová akce</a>
-                </AuthorizeView>
-            </NavGroup>
+            @* Ve webu je „Nová akce“ v Hospodaření → Spolek → Akce; mobilní aplikace Hospodaření nemá. *@
+            @if (Auth.SupportsInlineLogin)
+            {
+                <NavGroup Title="Akce spolku" Icon="📅" Paths="@(["akce"])">
+                    <NavLink class="nav-link" href="akce" Match="NavLinkMatch.All">Přehled akcí</NavLink>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <a class="nav-link" href="akce?pridat=1">Nová akce</a>
+                    </AuthorizeView>
+                </NavGroup>
+            }
+            else
+            {
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="akce" Match="NavLinkMatch.Prefix">
+                        <span class="nav-ico" aria-hidden="true">📅</span> Akce spolku
+                    </NavLink>
+                </div>
+            }
         </AuthorizeView>
 
         <AuthorizeView Policy="@Policies.FullMember">
@@ -32,7 +44,7 @@
                 <a class="nav-link" href="ulovky?pridat=1">Zapsat úlovek</a>
             </NavGroup>
 
-            <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba", "krmeni", "skody", "stavy-zvere", "uhyn"])">
+            <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba", "krmeni", "skody", "stavy-zvere", "uhyn", "administrace/doby-lovu"])">
                 <NavLink class="nav-link" href="honitba" Match="NavLinkMatch.All">Body zájmu</NavLink>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
                     <a class="nav-link" href="honitba?pridat=1">Přidat bod</a>
@@ -46,18 +58,28 @@
                     <NavLink class="nav-link" href="stavy-zvere" Match="NavLinkMatch.All">Stavy zvěře</NavLink>
                     <NavLink class="nav-link" href="uhyn" Match="NavLinkMatch.All">Uhynulá zvěř</NavLink>
                     <NavLink class="nav-link" href="skody" Match="NavLinkMatch.All">Škody zvěří</NavLink>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <NavGroup Title="Legislativa" Icon="⚖️" Paths="@(["administrace/doby-lovu"])">
+                            <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Zákon o myslivosti</NavLink>
+                        </NavGroup>
+                    </AuthorizeView>
                 }
             </NavGroup>
         </AuthorizeView>
 
-        <AuthorizeView Policy="@Policies.Staff">
-            <NavGroup Title="Členové" Icon="👥" Paths="@(["clenove"])">
-                <NavLink class="nav-link" href="clenove" Match="NavLinkMatch.All">Seznam členů</NavLink>
-                <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <a class="nav-link" href="clenove?pridat=1">Přidat člena</a>
-                </AuthorizeView>
-            </NavGroup>
-        </AuthorizeView>
+        @* Ve webu jsou Členové ve Hospodaření → Spolek; mimo něj jen v mobilní aplikaci a pro pokladníka (nemá Hospodaření). *@
+        @if (Auth.SupportsInlineLogin)
+        {
+            <AuthorizeView Policy="@Policies.Staff">
+                @MembersGroup
+            </AuthorizeView>
+        }
+        else
+        {
+            <AuthorizeView Roles="@nameof(MemberRole.Treasurer)">
+                @MembersGroup
+            </AuthorizeView>
+        }
 
         @if (Auth.SupportsInlineLogin)
         {
@@ -73,17 +95,18 @@
         @if (!Auth.SupportsInlineLogin)
         {
             <AuthorizeView Policy="@Policies.Manage">
-                <NavGroup Title="Hospodaření" Icon="🛠️" Paths="@(["administrace", "zaloha"])">
-                    <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky", "honitba/nastaveni"])">
+                <NavGroup Title="Hospodaření" Icon="🛠️" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana", "administrace/ciselniky", "zaloha", "clenove"])">
+                    <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky", "honitba/nastaveni", "clenove"])">
+                        @MembersGroup
                         <NavLink class="nav-link" href="nastenka" Match="NavLinkMatch.All">Nástěnka</NavLink>
                         <NavLink class="nav-link" href="dokumenty" Match="NavLinkMatch.All">Dokumenty</NavLink>
-                        <NavLink class="nav-link" href="brigady" Match="NavLinkMatch.All">Brigády</NavLink>
+                        <NavGroup Title="Akce" Icon="📅" Paths="@(["brigady"])">
+                            <a class="nav-link" href="akce?pridat=1">Nová akce</a>
+                            <NavLink class="nav-link" href="brigady" Match="NavLinkMatch.All">Brigády</NavLink>
+                        </NavGroup>
                         <NavLink class="nav-link" href="pokladna" Match="NavLinkMatch.All">Pokladna</NavLink>
                         <NavLink class="nav-link" href="povolenky" Match="NavLinkMatch.All">Povolenky hostů</NavLink>
                         <NavLink class="nav-link" href="honitba/nastaveni">Nastavení honitby</NavLink>
-                    </NavGroup>
-                    <NavGroup Title="Zákon o myslivosti" Icon="📜" Paths="@(["administrace/doby-lovu"])">
-                        <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Doby lovu</NavLink>
                     </NavGroup>
                     <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
                         <NavLink class="nav-link" href="administrace/zver-normovana" Match="NavLinkMatch.All">Normovaná @if (Transfer.Normovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Normovana</span>}</NavLink>
@@ -108,6 +131,13 @@
 @code {
     [Inject] private IAuthService Auth { get; set; } = default!;
     [Inject] private ListTransferNotifier Transfer { get; set; } = default!;
+
+    private RenderFragment MembersGroup => @<NavGroup Title="Členové" Icon="👥" Paths="@(["clenove"])">
+        <NavLink class="nav-link" href="clenove" Match="NavLinkMatch.All">Seznam členů</NavLink>
+        <AuthorizeView Policy="@Policies.Manage" Context="manage">
+            <a class="nav-link" href="clenove?pridat=1">Přidat člena</a>
+        </AuthorizeView>
+    </NavGroup>;
 
     protected override void OnInitialized() => Transfer.Changed += OnTransfer;
 
