@@ -11,10 +11,38 @@
 <div class="nav-scrollable" onclick="if (event.target.closest('a')) document.querySelector('.navbar-toggler').click()">
     <HonitbaPicker />
     <nav class="nav flex-column" aria-label="Hlavní menu">
-        @* V každé úrovni jsou nejdřív rozbalovací skupiny a odkazy bez rozbalení až na konci. *@
-        @if (Auth.SupportsInlineLogin)
+        @* Nahoře jsou Akce spolku a Přehled pro všechny přihlášené; níže rozbalovací skupiny a odkazy bez rozbalení až na konci. *@
+        @if (!Auth.SupportsInlineLogin)
         {
             <AuthorizeView>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="akce" Match="NavLinkMatch.Prefix">
+                        <span class="nav-ico" aria-hidden="true">📅</span> Akce spolku
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                        <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
+                    </NavLink>
+                </div>
+                @* Mapa je pro člena, honce, adepta i hosta; nástroje pro úpravy mapy se na stránce zobrazí jen správcům. *@
+                <AuthorizeView Policy="@Policies.MapView" Context="map">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="honitba/mapa">
+                            <span class="nav-ico" aria-hidden="true">🗺️</span> Mapa honitby
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+            </AuthorizeView>
+        }
+        else
+        {
+            <AuthorizeView>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                        <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
+                    </NavLink>
+                </div>
                 <NavGroup Title="Akce spolku" Icon="📅" Paths="@(["akce"])">
                     <NavLink class="nav-link" href="akce" Match="NavLinkMatch.All">Přehled akcí</NavLink>
                     <AuthorizeView Policy="@Policies.Manage" Context="manage">
@@ -98,34 +126,16 @@
             </AuthorizeView>
         }
 
-        <AuthorizeView>
-            @if (Auth.SupportsInlineLogin)
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                        <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
-                    </NavLink>
-                </div>
+        @if (Auth.SupportsInlineLogin)
+        {
+            <AuthorizeView>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="zaloha">
                         <span class="nav-ico" aria-hidden="true">💾</span> Záloha
                     </NavLink>
                 </div>
-            }
-            else
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="akce" Match="NavLinkMatch.Prefix">
-                        <span class="nav-ico" aria-hidden="true">📅</span> Akce spolku
-                    </NavLink>
-                </div>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                        <span class="nav-ico" aria-hidden="true">🏠</span> Přehled
-                    </NavLink>
-                </div>
-            }
-        </AuthorizeView>
+            </AuthorizeView>
+        }
     </nav>
 
     @* Diana je zatím jen ve webové aplikaci a jen pro přihlášené. *@
