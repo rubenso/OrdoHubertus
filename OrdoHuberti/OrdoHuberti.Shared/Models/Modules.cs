@@ -232,6 +232,23 @@ public class MeetingPlace : TenantEntity
     public bool IsDefault { get; set; }
 }
 
+/// <summary>Leč (lovné místo): ohraničená plocha na mapě honitby s rozlohou a podílem druhů pozemků (součet 100 %).</summary>
+public class Lec : TenantEntity
+{
+    public string Name { get; set; } = "";
+
+    /// <summary>GeoJSON Polygon ([délka, šířka]) s obrysem lečí; vnější obrys je uzavřený.</summary>
+    public string? PolygonGeoJson { get; set; }
+
+    /// <summary>Rozloha v hektarech, spočtená z obrysu při uložení.</summary>
+    public double AreaHa { get; set; }
+
+    public double FieldPercent { get; set; }
+    public double ForestPercent { get; set; }
+    public double WaterPercent { get; set; }
+    public double OtherPercent { get; set; } = 100;
+}
+
 /// <summary>Přepsaný název položky číselníku. Kind = název výčtu, Code = hodnota výčtu; bez záznamu platí výchozí název.</summary>
 public class LookupLabel : TenantEntity
 {

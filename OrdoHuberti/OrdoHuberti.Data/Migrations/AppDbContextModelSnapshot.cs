@@ -809,6 +809,56 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("Grounds");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.Lec", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("AreaHa")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("FieldPercent")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("ForestPercent")
+                        .HasColumnType("REAL");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("OtherPercent")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("PolygonGeoJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("WaterPercent")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.ToTable("Lece");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1315,6 +1365,15 @@ namespace OrdoHuberti.Data.Migrations
                 });
 
             modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntingGround", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.Lec", b =>
                 {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()

@@ -25,6 +25,10 @@ export function create(elementId, latitude, longitude, zoom, boundary, callback)
             await callback.invokeMethodAsync('MapPicked', pickLat, pickLon);
             return;
         }
+        if (state.edit) {
+            addEditPoint(state, event.latlng);
+            return;
+        }
         if (!state.drawing) return;
         const lon = L.Util.wrapNum(event.latlng.lng, [-180, 180], true);
         const lat = Math.max(-85.05112878, Math.min(85.05112878, event.latlng.lat));
@@ -434,6 +438,108 @@ export function getView(id) {
     const state = maps.get(id);
     const center = state.map.getCenter();
     return { latitude: center.lat, longitude: L.Util.wrapNum(center.lng, [-180, 180], true), zoom: Math.round(state.map.getZoom()) };
+}
+
+// Leče: uložené obrysy (klik je vybere) a jednoduchý editor jednoho obrysu (klik přidá vrchol, vrcholy lze táhnout, pravý klik/dlouhý stisk vrchol odebere).
+export function showLece(id, lece, interactive) {
+    const state = maps.get(id);
+    if (!state.lece) state.lece = L.layerGroup().addTo(state.map);
+    state.lece.clearLayers();
+    for (const lec of lece) {
+        const geo = JSON.parse(lec.polygon);
+        const layer = L.geoJSON(geo, { interactive, style: { color: '#b5651d', weight: 2, fillColor: '#e0a458', fillOpacity: 0.3 } }).addTo(state.lece);
+        if (!interactive) continue;
+        const label = document.createElement('span');
+        label.textContent = `${lec.name} (${lec.area} ha)`;
+        layer.bindTooltip(label, { sticky: true });
+        layer.on('click', () => state.callback.invokeMethodAsync('LecClicked', lec.id));
+    }
+}
+
+export function fitLec(id, polygon) {
+    const state = maps.get(id);
+    const bounds = L.geoJSON(JSON.parse(polygon)).getBounds();
+    if (bounds.isValid()) state.map.fitBounds(bounds.pad(0.3), { maxZoom: 17 });
+}
+
+export function editLec(id, polygon) {
+    const state = maps.get(id);
+    stopEdit(id);
+    setPicking(state, false);
+    state.drawing = false;
+    state.edit = { points: [], layer: L.layerGroup().addTo(state.map), shape: null, markers: [] };
+    if (polygon) {
+        const ring = JSON.parse(polygon).coordinates[0];
+        state.edit.points = ring.slice(0, -1).map(p => L.latLng(p[1], p[0]));
+    }
+    state.map.getContainer().style.cursor = 'crosshair';
+    drawEdit(state);
+}
+
+export function undoEditPoint(id) {
+    const state = maps.get(id);
+    if (!state.edit || !state.edit.points.length) return;
+    state.edit.points.pop();
+    drawEdit(state);
+    notifyEdit(state);
+}
+
+export function clearEdit(id) {
+    const state = maps.get(id);
+    if (!state.edit) return;
+    state.edit.points = [];
+    drawEdit(state);
+    notifyEdit(state);
+}
+
+export function stopEdit(id) {
+    const state = maps.get(id);
+    if (!state || !state.edit) return;
+    state.edit.layer.remove();
+    state.edit = null;
+    state.map.getContainer().style.cursor = '';
+}
+
+function addEditPoint(state, latlng) {
+    state.edit.points.push(L.latLng(Math.max(-85, Math.min(85, latlng.lat)), L.Util.wrapNum(latlng.lng, [-180, 180], true)));
+    drawEdit(state);
+    notifyEdit(state);
+}
+
+function drawEdit(state) {
+    const edit = state.edit;
+    edit.layer.clearLayers();
+    edit.markers = [];
+    const style = { color: '#c0392b', weight: 3, fillColor: '#c0392b', fillOpacity: 0.2 };
+    edit.shape = (edit.points.length >= 3 ? L.polygon(edit.points, style) : L.polyline(edit.points, style)).addTo(edit.layer);
+    edit.shape.options.interactive = false;
+    edit.points.forEach((point, index) => {
+        const marker = L.marker(point, {
+            draggable: true,
+            icon: L.divIcon({ className: '', iconSize: [16, 16], iconAnchor: [8, 8], html: '<div style="width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #c0392b;box-sizing:border-box"></div>' })
+        }).addTo(edit.layer);
+        marker.on('drag', () => {
+            edit.points[index] = marker.getLatLng();
+            edit.shape.setLatLngs(edit.points);
+        });
+        marker.on('dragend', () => notifyEdit(state));
+        marker.on('contextmenu', () => {
+            edit.points.splice(index, 1);
+            drawEdit(state);
+            notifyEdit(state);
+        });
+        edit.markers.push(marker);
+    });
+}
+
+function notifyEdit(state) {
+    const points = state.edit.points;
+    let json = null;
+    if (points.length >= 3) {
+        const ring = points.map(p => [L.Util.wrapNum(p.lng, [-180, 180], true), p.lat]);
+        json = JSON.stringify({ type: 'Polygon', coordinates: [[...ring, ring[0]]] });
+    }
+    return state.callback.invokeMethodAsync('LecShapeChanged', json, points.length);
 }
 
 export function dispose(id) {

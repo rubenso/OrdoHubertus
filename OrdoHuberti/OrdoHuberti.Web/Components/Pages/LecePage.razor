@@ -1,0 +1,414 @@
+@page "/honitba/lece"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OrdoHuberti.Shared.Models.Policies.FullMember)]
+@using Microsoft.AspNetCore.Components.Authorization
+@using OrdoHuberti.Web.Services
+@using OrdoHuberti.Shared.Models
+@using OrdoHuberti.Shared.Services
+@implements IAsyncDisposable
+@inject GroundMapService Maps
+@inject ICrudService<Lec> Service
+@inject IJSRuntime JS
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>Leče</PageTitle>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Leče</MudText>
+<MudLink Href="honitba" Class="mb-3 d-inline-block">← Zpět na honitbu</MudLink>
+@if (message is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3">@message</MudAlert>
+}
+@if (settings is not null)
+{
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <MudToggleGroup T="string" Value="baseKind" ValueChanged="SetBase" Disabled="@(!mapReady)" SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary" Class="mb-3">
+                @if (hasStatic)
+                {
+                    <MudToggleItem Value="@("static-plain")" Text="Statický snímek – mapa" />
+                    <MudToggleItem Value="@("static-aerial")" Text="Statický snímek – letecký" />
+                }
+                <MudToggleItem Value="@("plain")" Text="Mapa s hranicemi" />
+                <MudToggleItem Value="@("aerial")" Text="Letecký snímek" />
+                <MudToggleItem Value="@("osm")" Text="OpenStreetMap" />
+            </MudToggleGroup>
+            <div id="ground-map" class="ground-map" role="region" aria-label="Mapa lečí"></div>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">
+                @(editing is null ? "Oranžové plochy jsou leče; kliknutím na plochu se vybere." : "Kliknutím do mapy přidáte vrchol obrysu, vrcholy lze přetáhnout, pravým kliknutím (v telefonu dlouhým stiskem) se vrchol odebere.")
+            </MudText>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            @if (editing is null)
+            {
+                <div class="d-flex align-center justify-space-between mb-2">
+                    <MudText Typo="Typo.h6" HtmlTag="h2">Seznam lečí</MudText>
+                    @if (settings.CanManage)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady)" OnClick="() => StartEdit(null)">Nová leč</MudButton>
+                    }
+                </div>
+                @if (!loaded)
+                {
+                    <MudText Color="Color.Secondary">Načítám…</MudText>
+                }
+                else if (lece.Count == 0)
+                {
+                    <MudText Color="Color.Secondary">Zatím nejsou zadané žádné leče.</MudText>
+                }
+                @foreach (var l in lece)
+                {
+                    <MudPaper Outlined="true" Class="pa-2 mb-2" Style="@(l.Id == selectedId ? "border-color: var(--mud-palette-primary); border-width: 2px;" : "")">
+                        <div class="d-flex align-center justify-space-between">
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" Class="px-1" OnClick="() => SelectAsync(l.Id)">@l.Name</MudButton>
+                            <MudText>@Fmt(l.AreaHa) ha</MudText>
+                        </div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Summary(l)</MudText>
+                        @if (settings.CanManage)
+                        {
+                            <div class="d-flex gap-2 mt-1">
+                                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(!mapReady)" OnClick="() => StartEdit(l)">Upravit</MudButton>
+                                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" OnClick="() => Delete(l)">Smazat</MudButton>
+                            </div>
+                        }
+                    </MudPaper>
+                }
+            }
+            else
+            {
+                <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">@(isNew ? "Nová leč" : "Upravit leč")</MudText>
+                @if (error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2">@error</MudAlert>
+                }
+                <MudTextField T="string" Label="Název" @bind-Value="name" MaxLength="200" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <div class="d-flex flex-wrap gap-2 my-2">
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(pointCount == 0)" OnClick="UndoPoint">Odebrat poslední bod</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="@(pointCount == 0)" OnClick="ClearShape">Smazat obrys</MudButton>
+                </div>
+                <MudText Class="mb-2">
+                    @if (polygon is null)
+                    {
+                        <span>Obrys: vyznačte v mapě alespoň 3 body (zatím @pointCount).</span>
+                    }
+                    else
+                    {
+                        <span>Rozloha: <strong>@Fmt(area) ha</strong> (@pointCount vrcholů)</span>
+                    }
+                </MudText>
+                <MudText Typo="Typo.subtitle1" Class="mt-2">Druhy pozemků</MudText>
+                @for (var i = 0; i < TypeNames.Length; i++)
+                {
+                    var idx = i;
+                    <div class="mb-2">
+                        <div class="d-flex align-center justify-space-between">
+                            <MudText>@TypeNames[idx]</MudText>
+                            <MudText Color="Color.Secondary">@pct[idx].ToString("0.0", OrdoTheme.Czech) %</MudText>
+                        </div>
+                        <div class="d-flex align-center gap-3">
+                            <MudSlider T="double" Min="0" Max="100" Step="0.1" Value="pct[idx]" ValueChanged="v => SetPercent(idx, v)" Color="Color.Primary" Class="flex-grow-1" aria-label="@(TypeNames[idx] + " v procentech")" />
+                            <MudNumericField T="double" Culture="OrdoTheme.Czech" Format="0.00" Value="Ha(idx)" ValueChanged="v => SetHa(idx, v)" Min="0" Max="area"
+                                             Disabled="@(area <= 0)" HideSpinButtons="true" Adornment="Adornment.End" AdornmentText="ha"
+                                             Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 9rem;" aria-label="@(TypeNames[idx] + " v hektarech")" />
+                        </div>
+                    </div>
+                }
+                <MudText Class="mb-3">Celkem: <strong>100 %</strong>@(area > 0 ? " (" + Fmt(area) + " ha)" : "")</MudText>
+                <div class="d-flex gap-2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="saving" OnClick="Save">@(saving ? "Ukládám…" : "Uložit")</MudButton>
+                    <MudButton Variant="Variant.Outlined" Disabled="saving" OnClick="CancelEdit">Zrušit</MudButton>
+                </div>
+            }
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private static readonly string[] TypeNames = { "Pole", "Les", "Vodní plocha", "Ostatní" };
+    private const int OtherIndex = 3;
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "pridat")] public string? AddQuery { get; set; }
+
+    private GroundMapSettings? settings;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<LecePage>? callback;
+    private string? mapId;
+    private string? message;
+    private bool mapReady;
+    private bool hasStatic;
+    private bool loaded;
+    private string baseKind = "plain";
+    private List<Lec> lece = new();
+    private Guid? selectedId;
+
+    private Lec? editing;
+    private bool isNew;
+    private bool saving;
+    private string? error;
+    private string name = "";
+    private string? polygon;
+    private int pointCount;
+    private double area;
+    private readonly double[] pct = { 0, 0, 0, 100 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            settings = await Maps.GetAsync((await AuthState).User);
+            if (settings is null) message = "Honitba nebyla nalezena.";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            message = "Nemáte oprávnění zobrazit leče.";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AddQuery == "1" && mapReady && editing is null && settings?.CanManage == true)
+        {
+            Nav.NavigateTo("honitba/lece", replace: true);
+            await StartEdit(null);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || settings is null) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./ground-map.js");
+            callback = DotNetObjectReference.Create(this);
+            mapId = await module.InvokeAsync<string>("create", "ground-map", settings.Latitude ?? 49.8, settings.Longitude ?? 15.5, settings.Zoom ?? 7, settings.BoundaryGeoJson, callback);
+            await module.InvokeVoidAsync("showOfficialLayers", mapId);
+            await module.InvokeVoidAsync("setBase", mapId, "plain");
+            hasStatic = await module.InvokeAsync<bool>("hasStatic", settings.UhulCode);
+            mapReady = true;
+            if (hasStatic)
+            {
+                baseKind = "static-plain";
+                await module.InvokeAsync<bool>("showStatic", mapId, settings.UhulCode, "plain");
+            }
+            await LoadAsync();
+            if (AddQuery == "1" && settings.CanManage)
+            {
+                Nav.NavigateTo("honitba/lece", replace: true);
+                await StartEdit(null);
+            }
+        }
+        catch (JSException)
+        {
+            message = "Mapu se nepodařilo načíst. Zkontrolujte připojení ke knihovně Leaflet a zkuste stránku znovu načíst.";
+        }
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        lece = (await Service.GetAllAsync()).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        loaded = true;
+        await ShowLeceAsync();
+    }
+
+    private async Task ShowLeceAsync()
+    {
+        if (module is null || mapId is null) return;
+        var shown = lece
+            .Where(l => l.PolygonGeoJson is not null && l.Id != editing?.Id)
+            .Select(l => new { id = l.Id, name = l.Name, area = Fmt(l.AreaHa), polygon = l.PolygonGeoJson })
+            .ToList();
+        await module.InvokeVoidAsync("showLece", mapId, shown, editing is null);
+    }
+
+    private async Task SetBase(string? kind)
+    {
+        if (module is null || mapId is null || kind is null) return;
+        baseKind = kind;
+        try
+        {
+            if (kind.StartsWith("static-", StringComparison.Ordinal))
+                await module.InvokeAsync<bool>("showStatic", mapId, settings?.UhulCode, kind[7..]);
+            else
+                await module.InvokeVoidAsync("setBase", mapId, kind);
+        }
+        catch (JSException)
+        {
+            message = "Mapový podklad se nepodařilo zapnout.";
+        }
+    }
+
+    [JSInvokable]
+    public Task LecClicked(Guid id) => InvokeAsync(() => SelectAsync(id));
+
+    [JSInvokable]
+    public Task LecShapeChanged(string? json, int count)
+    {
+        polygon = json;
+        pointCount = count;
+        area = GeoArea.Hectares(json);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task TilesFailed()
+    {
+        message = "Mapový podklad se nepodařilo načíst. Zkontrolujte připojení k internetu.";
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SelectAsync(Guid id)
+    {
+        selectedId = id;
+        if (module is not null && mapId is not null && lece.FirstOrDefault(l => l.Id == id)?.PolygonGeoJson is { } json && editing is null)
+            await module.InvokeVoidAsync("fitLec", mapId, json);
+        StateHasChanged();
+    }
+
+    private async Task StartEdit(Lec? lec)
+    {
+        if (settings?.CanManage != true || module is null || mapId is null) return;
+        editing = lec ?? new Lec();
+        isNew = lec is null;
+        error = null;
+        name = lec?.Name ?? "";
+        polygon = lec?.PolygonGeoJson;
+        var ring = GeoArea.ParseRing(polygon);
+        pointCount = ring?.Count ?? 0;
+        area = ring is null ? 0 : GeoArea.Hectares(ring);
+        pct[0] = lec?.FieldPercent ?? 0;
+        pct[1] = lec?.ForestPercent ?? 0;
+        pct[2] = lec?.WaterPercent ?? 0;
+        pct[3] = lec?.OtherPercent ?? 100;
+        await ShowLeceAsync();
+        await module.InvokeVoidAsync("editLec", mapId, polygon);
+        if (polygon is not null) await module.InvokeVoidAsync("fitLec", mapId, polygon);
+    }
+
+    private async Task StopEdit()
+    {
+        editing = null;
+        error = null;
+        if (module is not null && mapId is not null)
+        {
+            await module.InvokeVoidAsync("stopEdit", mapId);
+            await ShowLeceAsync();
+        }
+    }
+
+    private Task CancelEdit() => StopEdit();
+
+    private async Task UndoPoint()
+    {
+        if (module is not null && mapId is not null) await module.InvokeVoidAsync("undoEditPoint", mapId);
+    }
+
+    private async Task ClearShape()
+    {
+        if (module is not null && mapId is not null) await module.InvokeVoidAsync("clearEdit", mapId);
+    }
+
+    // Změna jednoho druhu přepočítá ostatní poměrně, aby součet zůstal 100 %.
+    private void SetPercent(int index, double value)
+    {
+        value = Math.Round(Math.Clamp(value, 0, 100), 4);
+        var rest = 100 - value;
+        var others = Enumerable.Range(0, pct.Length).Where(i => i != index).ToList();
+        var sum = others.Sum(i => pct[i]);
+        pct[index] = value;
+        if (sum <= 0)
+        {
+            foreach (var i in others) pct[i] = 0;
+            pct[others.Contains(OtherIndex) ? OtherIndex : others[0]] = Math.Round(rest, 4);
+            return;
+        }
+        foreach (var i in others) pct[i] = Math.Round(pct[i] * rest / sum, 4);
+        var largest = others.OrderByDescending(i => pct[i]).First();
+        pct[largest] = Math.Round(Math.Max(0, 100 - pct.Where((_, i) => i != largest).Sum()), 4);
+    }
+
+    private double Ha(int index) => Math.Round(area * pct[index] / 100, 2);
+
+    private void SetHa(int index, double ha)
+    {
+        if (area <= 0) return;
+        SetPercent(index, Math.Clamp(ha, 0, area) / area * 100);
+    }
+
+    private async Task Save()
+    {
+        if (settings?.CanManage != true || editing is null) return;
+        error = null;
+        var trimmed = (name ?? "").Trim();
+        var ring = GeoArea.ParseRing(polygon);
+        if (trimmed.Length == 0) error = "Zadejte název leče.";
+        else if (lece.Any(l => l.Id != editing.Id && string.Equals(l.Name, trimmed, StringComparison.CurrentCultureIgnoreCase))) error = "Leč s tímto názvem už existuje.";
+        else if (ring is null) error = "Vyznačte v mapě obrys leče (alespoň 3 body).";
+        else if (Math.Abs(pct.Sum() - 100) > 0.01) error = "Součet druhů pozemků musí být 100 %.";
+        if (error is not null) return;
+
+        saving = true;
+        try
+        {
+            editing.Name = trimmed;
+            editing.PolygonGeoJson = polygon;
+            editing.AreaHa = Math.Round(GeoArea.Hectares(ring!), 2);
+            editing.FieldPercent = pct[0];
+            editing.ForestPercent = pct[1];
+            editing.WaterPercent = pct[2];
+            editing.OtherPercent = pct[3];
+            if (isNew) await Service.AddAsync(editing);
+            else await Service.UpdateAsync(editing);
+            selectedId = editing.Id;
+            await StopEdit();
+            await LoadAsync();
+            Snackbar.Add("Leč byla uložena.", Severity.Success);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            error = "Leč se nepodařilo uložit.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task Delete(Lec lec)
+    {
+        if (settings?.CanManage != true) return;
+        var confirmed = await Dialogs.ShowMessageBoxAsync("Smazat leč?", $"Leč „{lec.Name}“ bude odstraněna.", yesText: "Smazat", cancelText: "Zrušit");
+        if (confirmed != true) return;
+        try
+        {
+            await Service.RemoveAsync(lec.Id);
+            if (selectedId == lec.Id) selectedId = null;
+            await LoadAsync();
+            Snackbar.Add("Leč byla smazána.", Severity.Info);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            message = "Leč se nepodařilo smazat.";
+        }
+    }
+
+    private static string Fmt(double value) => value.ToString("0.00", OrdoTheme.Czech);
+
+    private static string Summary(Lec l) =>
+        $"Pole {l.FieldPercent.ToString("0.#", OrdoTheme.Czech)} % · Les {l.ForestPercent.ToString("0.#", OrdoTheme.Czech)} % · Voda {l.WaterPercent.ToString("0.#", OrdoTheme.Czech)} % · Ostatní {l.OtherPercent.ToString("0.#", OrdoTheme.Czech)} %";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                if (mapId is not null) await module.InvokeVoidAsync("dispose", mapId);
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+        callback?.Dispose();
+    }
+}

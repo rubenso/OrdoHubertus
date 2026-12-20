@@ -66,6 +66,12 @@
                             <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Zákon o myslivosti</NavLink>
                         </NavGroup>
                     </AuthorizeView>
+                    <NavGroup Title="Leče" Icon="🏞️" Paths="@(["honitba/lece"])">
+                        <NavLink class="nav-link" href="honitba/lece" Match="NavLinkMatch.All">Přehled lečí</NavLink>
+                        <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                            <a class="nav-link" href="honitba/lece?pridat=1">Přidat leč</a>
+                        </AuthorizeView>
+                    </NavGroup>
                 }
                 <NavLink class="nav-link" href="honitba" Match="NavLinkMatch.All">Body zájmu</NavLink>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
