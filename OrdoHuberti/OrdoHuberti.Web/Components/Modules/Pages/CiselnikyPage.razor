@@ -33,6 +33,55 @@
             </Form>
         </CrudPage>
     </MudTabPanel>
+    <MudTabPanel Text="Lhůty plánování" ID="@("lhuty-planovani")">
+        <CrudPage T="PlanParameter" Title="Lhůty a parametry plánování" TitleTag="h2"
+                  Description="Data, lhůty a prahové hodnoty, ze kterých vycházejí plány v Hospodaření → Zvěř → Plány (zákon č. 449/2001 Sb., vyhláška č. 553/2004 Sb.). Hodnoty lze upravit, když se změní předpis; počet položek je pevný."
+                  EditText="Upravit parametr" EmptyText="Zatím nejsou žádné parametry."
+                  Create="() => new PlanParameter()" Sort="@(all => all.OrderBy(p => p.SortOrder))" Validate="ValidateParameter"
+                  WritePolicy="@Policies.Hospodar" AllowAdd="false" AllowDelete="false">
+            <Header>
+                <SortTh T="PlanParameter" By="p => p.SortOrder">Parametr</SortTh>
+                <SortTh T="PlanParameter" By="p => p.ValueText">Hodnota</SortTh>
+                <SortTh T="PlanParameter" By="p => p.Note">Poznámka</SortTh>
+            </Header>
+            <Row Context="p">
+                <MudTd DataLabel="Parametr">@p.Name</MudTd>
+                <MudTd DataLabel="Hodnota">@p.ValueText</MudTd>
+                <MudTd DataLabel="Poznámka">@p.Note</MudTd>
+            </Row>
+            <Form Context="p">
+                <MudItem xs="12">
+                    <MudTextField T="string" Label="Název" @bind-Value="p.Name" Required="true" MaxLength="300"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                @if (p.Kind == PlanParameterKind.DayMonth)
+                {
+                    <MudItem xs="6">
+                        <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Den" @bind-Value="p.Day" Min="1" Max="31" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                    </MudItem>
+                    <MudItem xs="6">
+                        <MudNumericField Culture="OrdoTheme.Czech" T="int?" Label="Měsíc" @bind-Value="p.Month" Min="1" Max="12" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                    </MudItem>
+                }
+                else if (p.Kind == PlanParameterKind.Date)
+                {
+                    <MudItem xs="12">
+                        <MudDatePicker Label="Datum" Date="@(p.Date?.ToDateTime(TimeOnly.MinValue))" DateChanged="d => p.Date = d is null ? null : DateOnly.FromDateTime(d.Value)"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                }
+                else
+                {
+                    <MudItem xs="12">
+                        <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="@(p.Kind == PlanParameterKind.Percent ? "Procento" : "Počet dnů")" @bind-Value="p.Number" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                    </MudItem>
+                }
+                <MudItem xs="12">
+                    <MudTextField T="string" Label="Poznámka" @bind-Value="p.Note" MaxLength="500" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+            </Form>
+        </CrudPage>
+    </MudTabPanel>
     @foreach (var kind in KindNames.Keys.Where(k => k != nameof(EventType)))
     {
         var k = kind;
@@ -83,6 +132,25 @@
 
     private static string? ValidatePlace(MeetingPlace p) =>
         string.IsNullOrWhiteSpace(p.Name) ? "Zadejte název." : null;
+
+    private static string? ValidateParameter(PlanParameter p)
+    {
+        if (string.IsNullOrWhiteSpace(p.Name)) return "Zadejte název.";
+        switch (p.Kind)
+        {
+            case PlanParameterKind.DayMonth:
+                if (p.Day is null || p.Month is null) return "Zadejte den a měsíc.";
+                if (p.Month is < 1 or > 12 || p.Day < 1 || p.Day > DateTime.DaysInMonth(2024, p.Month.Value)) return "Zadané datum neexistuje.";
+                break;
+            case PlanParameterKind.Date:
+                if (p.Date is null) return "Zadejte datum.";
+                break;
+            default:
+                if (p.Number is null or < 0) return "Zadejte nezápornou hodnotu.";
+                break;
+        }
+        return null;
+    }
 
     private static string? ValidateLabel(LookupLabel l) =>
         string.IsNullOrWhiteSpace(l.Label) ? "Zadejte název." : null;

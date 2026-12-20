@@ -60,6 +60,9 @@ public class AppDbContext : DbContext
     public DbSet<LookupLabel> LookupLabels => Set<LookupLabel>();
     public DbSet<MeetingPlace> MeetingPlaces => Set<MeetingPlace>();
     public DbSet<Lec> Lece => Set<Lec>();
+    public DbSet<PlanParameter> PlanParameters => Set<PlanParameter>();
+    public DbSet<HuntPlan> HuntPlans => Set<HuntPlan>();
+    public DbSet<HuntPlanLine> HuntPlanLines => Set<HuntPlanLine>();
     public DbSet<MemberLocation> MemberLocations => Set<MemberLocation>();
     public DbSet<LocationTrackPoint> LocationTrackPoints => Set<LocationTrackPoint>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
@@ -125,6 +128,16 @@ public class AppDbContext : DbContext
         b.Entity<MeetingPlace>().Property(x => x.Name).HasMaxLength(200);
         ConfigureTenantEntity<Lec>(b);
         b.Entity<Lec>().Property(x => x.Name).HasMaxLength(200);
+        ConfigureTenantEntity<PlanParameter>(b);
+        b.Entity<PlanParameter>().Property(x => x.Code).HasMaxLength(100);
+        b.Entity<PlanParameter>().Property(x => x.Name).HasMaxLength(300);
+        b.Entity<PlanParameter>().Ignore(x => x.ValueText);
+        b.Entity<PlanParameter>().HasIndex(x => new { x.TenantId, x.Code });
+        ConfigureTenantEntity<HuntPlan>(b);
+        b.Entity<HuntPlan>().Ignore(x => x.YearText);
+        b.Entity<HuntPlan>().HasIndex(x => new { x.TenantId, x.YearFrom });
+        ConfigureTenantEntity<HuntPlanLine>(b);
+        b.Entity<HuntPlanLine>().HasIndex(x => new { x.TenantId, x.PlanId });
 
         b.Entity<Announcement>().Property(x => x.Title).HasMaxLength(200);
         b.Entity<DocumentLink>().Property(x => x.Title).HasMaxLength(200);

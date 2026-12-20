@@ -1,0 +1,595 @@
+@page "/hospodareni/plany"
+@attribute [Authorize(Policy = Policies.Manage)]
+@inject ICrudService<HuntPlan> Plans
+@inject ICrudService<HuntPlanLine> LineSvc
+@inject ICrudService<PlanParameter> Parameters
+@inject ICrudService<GameCount> CountsSvc
+@inject IGameCatalogService Catalog
+@inject IGroundService GroundSvc
+@inject IHarvestService Harvest
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>Plány chovu a lovu</PageTitle>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Plány chovu a lovu</MudText>
+</div>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Plán mysliveckého hospodaření na hospodářský rok podle § 36 zákona č. 449/2001 Sb. a vyhlášky č. 553/2004 Sb. Do plánu se zvěř nezařazuje podle doby lovu, ale podle zařazení
+    ve Výběru zvěře obhospodařované lovem (Normovaná / Nenormovaná). Lhůty a parametry se berou z Administrace → Číselníky → Lhůty plánování.
+</MudText>
+
+@if (calendar is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    @if (!canEdit)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Plány může upravovat jen hospodář, předseda je má jen ke čtení.</MudAlert>
+    }
+
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+        <MudSelect T="Guid?" Label="Hospodářský rok" Value="plan?.Id" ValueChanged="SelectPlan" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:16rem" Disabled="@(plans.Count == 0)">
+            @foreach (var p in plans)
+            {
+                <MudSelectItem T="Guid?" Value="p.Id">@p.YearText</MudSelectItem>
+            }
+        </MudSelect>
+        @if (canEdit)
+        {
+            <MudNumericField Culture="OrdoTheme.Czech" T="int" Label="Nový plán – rok začátku" @bind-Value="newYear" Min="2000" Max="2100" Format="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Style="max-width:12rem" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreatePlan" Disabled="@busy" StartIcon="@Icons.Material.Filled.Add">Založit plán</MudButton>
+            @if (plan is not null)
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="DeletePlan" Disabled="@busy" StartIcon="@Icons.Material.Filled.Delete">Smazat plán</MudButton>
+            }
+        }
+    </div>
+
+    @if (plan is null)
+    {
+        <MudText Color="Color.Secondary">Zatím není založený žádný plán. Zvolte rok začátku hospodářského roku a stiskněte „Založit plán“; řádky se vytvoří ze zvěře zařazené ve Výběru zvěře obhospodařované lovem a z plánu předchozího roku.</MudText>
+    }
+    else
+    {
+        @* Přehled a lhůty *@
+        <MudPaper Elevation="1" Class="pa-3 mb-3">
+            <MudText Typo="Typo.h6" Class="mb-1">Hospodářský rok @plan.YearText</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
+                @(ground?.Name ?? "Honitba")@(ground?.Type == GroundType.Enclosure ? " (obora)" : "")
+                @if (!string.IsNullOrWhiteSpace(ground?.HolderName)) { <span> · držitel: @ground!.HolderName</span> }
+                @if (!string.IsNullOrWhiteSpace(ground?.UserName)) { <span> · uživatel: @ground!.UserName</span> }
+                @if (calendar.HuntYearStart(plan.YearFrom) is { } hs && calendar.HuntYearEnd(plan.YearFrom) is { } he)
+                {
+                    <span> · hospodářský rok @hs.ToString("d. M. yyyy") – @he.ToString("d. M. yyyy")</span>
+                }
+            </MudText>
+
+            @if (IsemInfo() is { } isem)
+            {
+                <MudAlert Severity="@(isem.Applies ? Severity.Warning : Severity.Info)" Dense="true" Class="mb-2">@isem.Text</MudAlert>
+            }
+            @if (ground?.Type == GroundType.Enclosure)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Honitba je obora: pro dobu lovu platí širší výjimky (u zvěře s poznámkou „v oboře celoročně“ se loví celoročně); odlov spárkaté zvěře se i tak řídí počty v plánu.</MudAlert>
+            }
+
+            <MudSimpleTable Dense="true" Hover="true" Class="mb-2" Style="overflow-x:auto;">
+                <thead>
+                    <tr><th>Část plánu</th><th>Termín</th><th>Stav lhůty</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in PlanForms.All.Where(f => f.DeadlineCode is not null))
+                    {
+                        var d = calendar.Deadline(f.DeadlineCode!, plan.YearFrom);
+                        <tr>
+                            <td>Mysl @f.No – @f.Title</td>
+                            <td>@(d is { } dd ? dd.ToString("d. M. yyyy") : "—")</td>
+                            <td>@DaysLeft(d)</td>
+                            <td><MudLink Href="@($"tiskopisy/{f.File}")" Target="_blank">PDF</MudLink></td>
+                        </tr>
+                    }
+                    @foreach (var code in new[] { PlanParameterCodes.Wave1, PlanParameterCodes.Wave2 })
+                    {
+                        var d = calendar.Deadline(code, plan.YearFrom);
+                        @if (d is { } dl && calendar.Days(PlanParameterCodes.HolderDocsDays) is { } days)
+                        {
+                            <tr>
+                                <td>Podklady od držitele k „@(calendar.Get(code)?.Name)“ (škody, kontrolní plochy, původní záměr)</td>
+                                <td>@dl.AddDays(-days).ToString("d. M. yyyy")</td>
+                                <td>@DaysLeft(dl.AddDays(-days))</td>
+                                <td></td>
+                            </tr>
+                        }
+                    }
+                    @if (calendar.Days(PlanParameterCodes.CountSendDays) is { } sendDays)
+                    {
+                        <tr>
+                            <td>Mysl 7 – Výsledky jarního sčítání se odesílají úřadu písemně do @sendDays dnů od termínu sčítání stanoveného úřadem</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="3">
+                    <MudSelect T="PlanStatus" Label="Stav plánu" Value="plan.Status" ValueChanged="v => ChangePlan(() => plan.Status = v)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@(!canEdit)">
+                        @foreach (var s in Enum.GetValues<PlanStatus>())
+                        {
+                            <MudSelectItem T="PlanStatus" Value="s">@StatusText(s)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="3">@DatePick("Podklady od držitele dodány", () => plan.HolderDocsOn, v => plan.HolderDocsOn = v)</MudItem>
+                <MudItem xs="12" md="3">@DatePick("Držiteli zasláno dne", () => plan.HolderSentOn, v => plan.HolderSentOn = v)</MudItem>
+                <MudItem xs="12" md="3">
+                    <MudSelect T="HolderOpinion" Label="Vyjádření držitele" Value="plan.Opinion" ValueChanged="v => ChangePlan(() => plan.Opinion = v)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@(!canEdit)">
+                        <MudSelectItem T="HolderOpinion" Value="HolderOpinion.None">Zatím žádné</MudSelectItem>
+                        <MudSelectItem T="HolderOpinion" Value="HolderOpinion.Agree">Souhlas</MudSelectItem>
+                        <MudSelectItem T="HolderOpinion" Value="HolderOpinion.Disagree">Nesouhlas</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="3">@DatePick("Jarní sčítání odesláno úřadu", () => plan.CountSentOn, v => plan.CountSentOn = v)</MudItem>
+                <MudItem xs="12" md="3">@DatePick("Plán odeslán úřadu ORP / do ISEM", () => plan.SubmittedOn, v => plan.SubmittedOn = v)</MudItem>
+                <MudItem xs="12" md="2">
+                    <MudNumericField Culture="OrdoTheme.Czech" T="int" Label="Počet příloh" Value="plan.Attachments" ValueChanged="v => ChangePlan(() => plan.Attachments = v)" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" ReadOnly="@(!canEdit)" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudTextField T="string" Label="Poznámka" Value="plan.Note" ValueChanged="v => ChangePlan(() => plan.Note = string.IsNullOrWhiteSpace(v) ? null : v)" MaxLength="500" Variant="Variant.Outlined" Margin="Margin.Dense" ReadOnly="@(!canEdit)" />
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+
+        @* Zařazení zvěře do plánu *@
+        <MudExpansionPanels Class="mb-3">
+            <MudExpansionPanel Text="Jak se zvěř zařazuje do plánu">
+                <MudText Typo="Typo.body2">
+                    Doba lovu sama k zařazení do plánu nestačí. V plánu je zvěř, která je ve Výběru zvěře obhospodařované lovem:
+                </MudText>
+                <ul class="mb-1">
+                    <li><b>Normovaná</b> (@NamesOf(g => g.IsNormovana && PlanForms.FormFor(g) is not null)) – povinně se plánuje (Mysl 1 a 2).</li>
+                    <li><b>Nenormovaná – plánované lovené druhy</b> (@NamesOf(g => g.IsNenormovana && !g.IsNormovana && PlanForms.FormFor(g) is not null)) – plánuje se, pokud je chcete lovit (Mysl 2 a 3).</li>
+                    <li><b>Vypouštěná zvěř</b> (@ReleaseNames()) – každý druh, který se do honitby plánuje vysadit, se přidá do plánu tlačítkem „Přidat vypouštěnou zvěř“.</li>
+                    <li><b>Šelmy a další nelimitované druhy</b> (@NamesOf(g => g.IsNenormovana && PlanForms.FormFor(g) is null)) – loví se bez povinného plánu chovu a do limitů odlovu se nezařazují.</li>
+                    <li><b>Zvláštní režim</b> – mladá spárkatá zvěř do 2 let věku má celoroční dobu lovu, odlov se ale řídí počty v plánu; v oboře a bažantnici platí širší výjimky.</li>
+                </ul>
+            </MudExpansionPanel>
+        </MudExpansionPanels>
+
+        @* Řádky plánu *@
+        <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-3">
+            @foreach (var form in new[] { 1, 2, 3 })
+            {
+                var f = form;
+                var formLines = LinesOf(f);
+                <MudTabPanel Text="@($"Mysl {f} – {FormShort(f)} ({formLines.Count})")" ID="@($"mysl{f}")">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <MudText Typo="Typo.h6" Class="me-auto">@PlanForms.Get(f).Title</MudText>
+                        <MudButton Href="@($"tiskopisy/{PlanForms.Get(f).File}")" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PictureAsPdf">Tiskopis</MudButton>
+                        @if (canEdit)
+                        {
+                            @if (f != 3)
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => Recalculate(f)" Disabled="@busy" StartIcon="@Icons.Material.Filled.Calculate">Dopočítat</MudButton>
+                            }
+                            <MudButton Variant="Variant.Outlined" OnClick="EnsureLinesClick" Disabled="@busy" StartIcon="@Icons.Material.Filled.Sync">Doplnit zvěř ze seznamu</MudButton>
+                            @if (f != 3)
+                            {
+                                <MudButton Variant="Variant.Outlined" OnClick="() => OpenReleasePicker(f)" Disabled="@busy" StartIcon="@Icons.Material.Filled.Add">Přidat vypouštěnou zvěř</MudButton>
+                            }
+                        }
+                    </div>
+                    @if (releaseForm == f)
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <MudSelect T="string" Label="Druh zvěře" @bind-Value="releaseSpecies" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:22rem">
+                                @foreach (var name in ReleaseCandidates(f))
+                                {
+                                    <MudSelectItem T="string" Value="name">@name</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddReleaseSpecies" Disabled="@(busy || string.IsNullOrEmpty(releaseSpecies))">Přidat</MudButton>
+                            <MudButton Variant="Variant.Text" OnClick="() => releaseForm = 0">Zrušit</MudButton>
+                        </div>
+                    }
+                    @if (formLines.Count == 0)
+                    {
+                        <MudText Color="Color.Secondary">Pro tento tiskopis není ve Výběru zvěře obhospodařované lovem zařazen žádný druh.</MudText>
+                    }
+                    @foreach (var group in formLines.GroupBy(l => gameById[l.GameId].SpeciesName))
+                    {
+                        <MudText Typo="Typo.subtitle1" Class="mt-3 mb-1"><b>@group.Key</b>@(group.Any(l => l.IsRelease) ? " (vypouštěná)" : "")</MudText>
+                        @LineTable(group.ToList(), f)
+                        @if (f == 1 && ClassInfo(group.ToList()) is { } info)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@info</MudText>
+                        }
+                    }
+                </MudTabPanel>
+            }
+        </MudTabs>
+
+        @if (canEdit)
+        {
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <MudButton Variant="Variant.Outlined" OnClick="TransferToHarvestPlan" Disabled="@busy" StartIcon="@Icons.Material.Filled.Send">Přenést odsouhlasený plán do plnění plánu (Úlovky)</MudButton>
+            </div>
+        }
+    }
+}
+
+<style>
+    .plan-table th, .plan-table td { white-space: nowrap; padding: 2px 6px !important; }
+    .plan-table .plan-computed input { background: rgba(46, 125, 50, 0.07); }
+    .plan-num { width: 5.2rem; }
+</style>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private sealed record Col(string Letter, string Title, Func<HuntPlanLine, int?> Get, Action<HuntPlanLine, int?> Set, bool Computed = false);
+
+    private static readonly Col[] Cols1 =
+    [
+        new("B", "Minimální stav", l => l.Min, (l, v) => l.Min = v),
+        new("C", "Normovaný stav", l => l.Norm, (l, v) => l.Norm = v),
+        new("D", "Cílový stav", l => l.Target, (l, v) => l.Target = v),
+        new("E", "Předpokládaný k 31. 3.", l => l.Predicted, (l, v) => l.Predicted = v),
+        new("F", "Sčítaný k 31. 3.", l => l.Counted, (l, v) => l.Counted = v),
+        new("G", "Upravený", l => l.Adjusted, (l, v) => l.Adjusted = v),
+        new("H", "Očekávaný přírůstek", l => l.Increase, (l, v) => l.Increase = v, true),
+        new("I", "Letní stav před lovem", l => l.SummerBefore, (l, v) => l.SummerBefore = v, true),
+        new("J", "Návrh plánu lovu", l => l.Proposed, (l, v) => l.Proposed = v, true),
+        new("K", "Odsouhlasený plán lovu", l => l.Approved, (l, v) => l.Approved = v),
+        new("L", "Plán odchytu mimo dobu lovu", l => l.Catch, (l, v) => l.Catch = v),
+        new("M", "Plán vypouštění", l => l.Release, (l, v) => l.Release = v),
+        new("N", "Předpokládaný k 31. 3. příštího roku", l => l.NextPredicted, (l, v) => l.NextPredicted = v, true),
+    ];
+
+    private static readonly Col[] Cols2 =
+    [
+        new("", "Minimální stav", l => l.Min, (l, v) => l.Min = v),
+        new("", "Normovaný stav", l => l.Norm, (l, v) => l.Norm = v),
+        new("", "Cílový stav", l => l.Target, (l, v) => l.Target = v),
+        new("", "Předpokládaný k 31. 3.", l => l.Predicted, (l, v) => l.Predicted = v),
+        new("", "Sčítaný k 31. 3.", l => l.Counted, (l, v) => l.Counted = v),
+        new("", "Upravený", l => l.Adjusted, (l, v) => l.Adjusted = v),
+        new("", "Odchovaná a vypuštěná", l => l.Increase, (l, v) => l.Increase = v),
+        new("", "Sčítaný letní stav", l => l.SummerBefore, (l, v) => l.SummerBefore = v),
+        new("", "Návrh plánu lovu", l => l.Proposed, (l, v) => l.Proposed = v, true),
+        new("", "Odsouhlasený plán lovu", l => l.Approved, (l, v) => l.Approved = v),
+        new("", "Plán odchytu", l => l.Catch, (l, v) => l.Catch = v),
+        new("", "Plán vypouštění", l => l.Release, (l, v) => l.Release = v),
+        new("", "Předpokládaný k 31. 3. příštího roku", l => l.NextPredicted, (l, v) => l.NextPredicted = v, true),
+    ];
+
+    private static readonly Col[] Cols3 =
+    [
+        new("", "Lov v minulém roce", l => l.LastYearHunt, (l, v) => l.LastYearHunt = v),
+        new("", "Vykázaný stav v minulém roce", l => l.ReportedLast, (l, v) => l.ReportedLast = v),
+        new("", "Vykázaný stav v běžném roce", l => l.Counted, (l, v) => l.Counted = v),
+        new("", "Návrh plánu lovu", l => l.Proposed, (l, v) => l.Proposed = v),
+        new("", "Odsouhlasený plán lovu", l => l.Approved, (l, v) => l.Approved = v),
+    ];
+
+    private bool canEdit;
+    private bool busy;
+    private PlanCalendar? calendar;
+    private GameLookup lookup = GameLookup.Empty;
+    private Dictionary<Guid, GameSeason> gameById = new();
+    private HuntingGround? ground;
+    private List<HuntPlan> plans = [];
+    private HuntPlan? plan;
+    private List<HuntPlanLine> lines = [];
+    private int newYear = DateTime.Today.Year;
+    private int releaseForm;
+    private string? releaseSpecies;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        canEdit = user?.IsHospodar() == true;
+        calendar = new PlanCalendar(await Parameters.GetAllAsync());
+        newYear = calendar.SuggestedPlanYear(DateOnly.FromDateTime(DateTime.Today));
+        lookup = await Catalog.GetAsync();
+        gameById = lookup.AllRows.ToDictionary(g => g.Id);
+        ground = await GroundSvc.GetGroundAsync();
+        plans = (await Plans.GetAllAsync()).OrderByDescending(p => p.YearFrom).ToList();
+        plan = plans.FirstOrDefault(p => p.YearFrom == newYear) ?? plans.FirstOrDefault();
+        await LoadLines();
+    }
+
+    private async Task LoadLines()
+    {
+        lines = plan is null ? [] : (await LineSvc.GetAllAsync()).Where(l => l.PlanId == plan.Id && gameById.ContainsKey(l.GameId)).ToList();
+    }
+
+    private async Task SelectPlan(Guid? id)
+    {
+        plan = plans.FirstOrDefault(p => p.Id == id);
+        releaseForm = 0;
+        await LoadLines();
+    }
+
+    private async Task ReloadPlans(Guid? select)
+    {
+        plans = (await Plans.GetAllAsync()).OrderByDescending(p => p.YearFrom).ToList();
+        plan = plans.FirstOrDefault(p => p.Id == select) ?? plans.FirstOrDefault();
+        await LoadLines();
+    }
+
+    private async Task CreatePlan()
+    {
+        if (!canEdit || busy) return;
+        if (plans.Any(p => p.YearFrom == newYear))
+        {
+            Snackbar.Add($"Plán pro hospodářský rok {newYear}/{newYear + 1} už existuje.", Severity.Warning);
+            return;
+        }
+        busy = true;
+        try
+        {
+            var created = new HuntPlan { YearFrom = newYear };
+            await Plans.AddAsync(created);
+            await ReloadPlans(created.Id);
+            await EnsureLines();
+            Snackbar.Add($"Plán {created.YearText} byl založen.", Severity.Success);
+        }
+        finally { busy = false; }
+    }
+
+    private async Task DeletePlan()
+    {
+        if (!canEdit || plan is null) return;
+        var ok = await Dialogs.ShowMessageBoxAsync($"Smazat plán {plan.YearText}?", "Plán i všechny jeho řádky budou odstraněny.", yesText: "Smazat", cancelText: "Zrušit");
+        if (ok != true) return;
+        busy = true;
+        try
+        {
+            foreach (var l in lines) await LineSvc.RemoveAsync(l.Id);
+            await Plans.RemoveAsync(plan.Id);
+            await ReloadPlans(null);
+        }
+        finally { busy = false; }
+    }
+
+    private async Task EnsureLinesClick()
+    {
+        busy = true;
+        try
+        {
+            var added = await EnsureLines();
+            Snackbar.Add(added == 0 ? "Všechna zařazená zvěř už v plánu je." : $"Doplněno řádků: {added}.", added == 0 ? Severity.Info : Severity.Success);
+        }
+        finally { busy = false; }
+    }
+
+    // Doplní řádky zvěře zařazené v Normovaná / Nenormovaná a přenese z loňského plánu stavy a normované hodnoty.
+    private async Task<int> EnsureLines()
+    {
+        if (plan is null || !canEdit) return 0;
+        var all = await LineSvc.GetAllAsync();
+        var prevPlan = plans.FirstOrDefault(p => p.YearFrom == plan.YearFrom - 1);
+        var prev = prevPlan is null ? [] : all.Where(l => l.PlanId == prevPlan.Id).ToList();
+        var counts = (await CountsSvc.GetAllAsync()).Where(c => c.Type == CountType.Spring && c.Year == plan.YearFrom).ToList();
+        var existing = lines.Select(l => (l.GameId, l.AgeClass)).ToHashSet();
+        var added = 0;
+        foreach (var g in lookup.AllRows.Where(g => PlanForms.FormFor(g) is not null))
+        {
+            foreach (var cls in PlanForms.HasAgeClasses(g) ? new[] { 1, 2, 3 } : new[] { 0 })
+            {
+                if (existing.Contains((g.Id, cls))) continue;
+                var p = prev.FirstOrDefault(x => x.GameId == g.Id && x.AgeClass == cls);
+                var line = new HuntPlanLine
+                {
+                    PlanId = plan.Id, GameId = g.Id, AgeClass = cls,
+                    Kop = p?.Kop, Min = p?.Min, Norm = p?.Norm, Target = p?.Target, Predicted = p?.NextPredicted,
+                };
+                if (cls == 0 && counts.Any(c => c.GameId == g.Id)) line.Counted = counts.Where(c => c.GameId == g.Id).Sum(c => c.Count);
+                await LineSvc.AddAsync(line);
+                added++;
+            }
+        }
+        await LoadLines();
+        return added;
+    }
+
+    private void OpenReleasePicker(int form)
+    {
+        releaseForm = form;
+        releaseSpecies = null;
+    }
+
+    // Druhy, které ještě v plánu nejsou; do vypouštění lze přidat jakoukoli spárkatou nebo drobnou zvěř tohoto tiskopisu.
+    private IEnumerable<string> ReleaseCandidates(int form) =>
+        lookup.AllRows.Where(g => PlanForms.FormForRelease(g) == form).Select(g => g.SpeciesName)
+            .Except(lines.Select(l => gameById[l.GameId].SpeciesName), StringComparer.CurrentCultureIgnoreCase)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase);
+
+    private async Task AddReleaseSpecies()
+    {
+        if (plan is null || !canEdit || string.IsNullOrEmpty(releaseSpecies)) return;
+        busy = true;
+        try
+        {
+            foreach (var g in lookup.AllRows.Where(g => g.SpeciesName.Equals(releaseSpecies, StringComparison.CurrentCultureIgnoreCase)))
+                foreach (var cls in PlanForms.HasAgeClasses(g) ? new[] { 1, 2, 3 } : new[] { 0 })
+                    await LineSvc.AddAsync(new HuntPlanLine { PlanId = plan.Id, GameId = g.Id, AgeClass = cls, IsRelease = true });
+            releaseForm = 0;
+            await LoadLines();
+        }
+        finally { busy = false; }
+    }
+
+    private static int SexOrder(GameSex s) => s switch { GameSex.Male => 0, GameSex.Female => 1, GameSex.Young => 2, _ => 3 };
+
+    private List<HuntPlanLine> LinesOf(int form) => lines
+        .Where(l => PlanForms.FormForRelease(gameById[l.GameId]) == form)
+        .OrderBy(l => GameGroups.Order(gameById[l.GameId].Category))
+        .ThenBy(l => gameById[l.GameId].SpeciesName, StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(l => SexOrder(PlanForms.SexOf(gameById[l.GameId])))
+        .ThenBy(l => gameById[l.GameId].AgeSexCategory)
+        .ThenBy(l => l.AgeClass)
+        .ToList();
+
+    private static string FormShort(int form) => form switch { 1 => "spárkatá", 2 => "drobná", _ => "ostatní druhy" };
+
+    private async Task SaveLine(HuntPlanLine l)
+    {
+        if (canEdit) await LineSvc.UpdateAsync(l);
+    }
+
+    private async Task SetCell(HuntPlanLine l, Action<HuntPlanLine, int?> set, int? value)
+    {
+        if (!canEdit) return;
+        set(l, value);
+        await SaveLine(l);
+    }
+
+    private async Task SetKop(HuntPlanLine l, decimal? value)
+    {
+        if (!canEdit) return;
+        l.Kop = value;
+        await SaveLine(l);
+    }
+
+    private async Task Recalculate(int form)
+    {
+        if (!canEdit) return;
+        busy = true;
+        try
+        {
+            var formLines = LinesOf(form);
+            PlanMath.Recalculate(formLines, form, gameById);
+            foreach (var l in formLines) await LineSvc.UpdateAsync(l);
+            Snackbar.Add("Plán byl dopočítán.", Severity.Success);
+        }
+        finally { busy = false; }
+    }
+
+    private RenderFragment LineTable(List<HuntPlanLine> rows, int form) => @<MudSimpleTable Dense="true" Hover="true" Class="plan-table" Style="overflow-x:auto;">
+        <thead>
+            <tr>
+                <th>Kategorie</th>
+                @if (form == 1) { <th title="A – JTH / KOP (přírůstek na samici)">A KOP</th> }
+                @foreach (var c in ColsOf(form))
+                {
+                    <th title="@c.Title">@(string.IsNullOrEmpty(c.Letter) ? "" : c.Letter + " ")@c.Title</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var l in rows)
+            {
+                var row = l;
+                <tr>
+                    <td>@PlanForms.LineName(gameById[row.GameId], row.AgeClass)</td>
+                    @if (form == 1)
+                    {
+                        <td>
+                            <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Value="row.Kop" ValueChanged="@(async (decimal? v) => await SetKop(row, v))" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Class="plan-num" ReadOnly="@(!canEdit)" aria-label="KOP" />
+                        </td>
+                    }
+                    @foreach (var c in ColsOf(form))
+                    {
+                        var col = c;
+                        <td class="@(col.Computed ? "plan-computed" : null)">
+                            <MudNumericField Culture="OrdoTheme.Czech" T="int?" Value="col.Get(row)" ValueChanged="@(async (int? v) => await SetCell(row, col.Set, v))" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Class="plan-num" ReadOnly="@(!canEdit)" aria-label="@col.Title" />
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>;
+
+    private static Col[] ColsOf(int form) => form switch { 1 => Cols1, 2 => Cols2, _ => Cols3 };
+
+    // Poměr odlovu samců podle věkových tříd proti ideálnímu poměru z číselníku.
+    private string? ClassInfo(List<HuntPlanLine> species)
+    {
+        var male = species.Where(l => l.AgeClass > 0).ToList();
+        if (male.Count == 0) return null;
+        var split = PlanMath.ClassSplit(male);
+        if (split.Sum(s => s.Count) == 0) return null;
+        var ideals = new[] { PlanParameterCodes.IdealClass1, PlanParameterCodes.IdealClass2, PlanParameterCodes.IdealClass3 };
+        var parts = split.Select(s =>
+        {
+            var ideal = calendar!.Number(ideals[s.AgeClass - 1]);
+            return $"{s.AgeClass}. třída {s.Percent:0} %" + (ideal is { } i ? $" (ideál {i:0.##} %)" : "");
+        });
+        return "Odlov samců podle věkových tříd: " + string.Join(", ", parts) + ".";
+    }
+
+    private string NamesOf(Func<GameSeason, bool> predicate)
+    {
+        var names = lookup.AllRows.Where(predicate).Select(g => g.SpeciesName).Distinct().OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
+        return names.Count == 0 ? "zatím nic" : string.Join(", ", names);
+    }
+
+    private string ReleaseNames()
+    {
+        var names = lines.Where(l => l.IsRelease).Select(l => gameById[l.GameId].SpeciesName).Distinct().ToList();
+        return names.Count == 0 ? "zatím nic" : string.Join(", ", names);
+    }
+
+    private (bool Applies, string Text)? IsemInfo()
+    {
+        if (calendar is null || plan is null || calendar.FixedDate(PlanParameterCodes.IsemFrom) is not { } from) return null;
+        var last = new[] { PlanParameterCodes.Wave1, PlanParameterCodes.Wave2 }.Select(c => calendar.Deadline(c, plan.YearFrom)).Where(d => d is not null).Max();
+        var holderDays = calendar.Days(PlanParameterCodes.IsemHolderDays);
+        var applies = last is { } d && d >= from;
+        return applies
+            ? (true, $"Plán se odevzdává v době, kdy se plány vkládají přímo do systému ISEM (od {from:d. M. yyyy})" + (holderDays is { } n ? $"; držitel honitby se vyjadřuje ve lhůtě {n} dnů." : "."))
+            : (false, $"Plán se odesílá datovou schránkou nebo formulářem obecnímu úřadu obce s rozšířenou působností. Od {from:d. M. yyyy} se plány vkládají do systému ISEM" + (holderDays is { } n2 ? $" (lhůta pro vyjádření držitele {n2} dnů)." : "."));
+    }
+
+    private static MarkupString DaysLeft(DateOnly? deadline) => deadline is not { } d ? new("—") : (d.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber) switch
+    {
+        < 0 and var n => new($"<span style=\"color:#c62828\">po termínu ({-n} dní)</span>"),
+        0 => new("<span style=\"color:#ef6c00\">dnes</span>"),
+        <= 30 and var n => new($"<span style=\"color:#ef6c00\">zbývá {n} dní</span>"),
+        var n => new($"zbývá {n} dní"),
+    };
+
+    private static string StatusText(PlanStatus s) => s switch
+    {
+        PlanStatus.Draft => "Rozpracovaný",
+        PlanStatus.SentToHolder => "Zaslán držiteli",
+        PlanStatus.Agreed => "Odsouhlasený",
+        PlanStatus.Submitted => "Odeslaný úřadu",
+        _ => "",
+    };
+
+    private async Task ChangePlan(Action change)
+    {
+        if (!canEdit || plan is null) return;
+        change();
+        await Plans.UpdateAsync(plan);
+    }
+
+    private RenderFragment DatePick(string label, Func<DateOnly?> get, Action<DateOnly?> set) => @<MudDatePicker Label="@label" Date="@(get()?.ToDateTime(TimeOnly.MinValue))"
+            DateChanged="@(async (DateTime? d) => await ChangePlan(() => set(d is null ? null : DateOnly.FromDateTime(d.Value))))"
+            Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" ReadOnly="@(!canEdit)" />;
+
+    // Odsouhlasený plán lovu (součet věkových tříd) se přenese do přehledu plnění plánu v Úlovcích.
+    private async Task TransferToHarvestPlan()
+    {
+        if (plan is null || !canEdit) return;
+        busy = true;
+        try
+        {
+            var n = 0;
+            foreach (var g in lines.Where(l => l.Approved is not null).GroupBy(l => l.GameId))
+            {
+                await Harvest.SetPlanAsync(plan.YearFrom, g.Key, g.Sum(l => l.Approved ?? 0));
+                n++;
+            }
+            Snackbar.Add(n == 0 ? "Zatím není vyplněný žádný odsouhlasený plán lovu." : $"Do plnění plánu přeneseno řádků: {n}.", n == 0 ? Severity.Info : Severity.Success);
+        }
+        finally { busy = false; }
+    }
+}

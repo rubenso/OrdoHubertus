@@ -41,7 +41,7 @@ else
         <RowTemplate>
             @Row(context)
             <MudTd Class="text-nowrap" Style="text-align:right">
-                @if (canWrite)
+                @if (canWrite && AllowEdit)
                 {
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" title="Upravit"
                                    aria-label="Upravit" OnClick="() => OpenEdit(context)" />
@@ -113,6 +113,7 @@ else
 
     /// <summary>Zda je na stránce tlačítko pro přidání záznamu.</summary>
     [Parameter] public bool AllowAdd { get; set; } = true;
+    [Parameter] public bool AllowEdit { get; set; } = true;
 
     /// <summary>Zda je u řádků tlačítko pro smazání.</summary>
     [Parameter] public bool AllowDelete { get; set; } = true;

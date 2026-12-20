@@ -1,0 +1,172 @@
+@page "/hospodareni/mesicni-hlaseni"
+@attribute [Authorize(Policy = Policies.Manage)]
+@inject IHarvestService Harvest
+@inject IGameCatalogService Catalog
+@inject ICrudService<PlanParameter> Parameters
+@inject IGroundService GroundSvc
+
+<PageTitle>Měsíční hlášení</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Měsíční hlášení o plnění plánu</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Podklad pro tiskopis Mysl 8 (§ 36 odst. 2 a 4 zákona č. 449/2001 Sb.). Počty se počítají ze zapsaných úlovků: za vybraný měsíc a kumulativně od začátku hospodářského roku
+    (začátek se bere z Administrace → Číselníky → Lhůty plánování).
+</MudText>
+
+@if (calendar is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+        <MudNumericField Culture="OrdoTheme.Czech" T="int" Label="Hospodářský rok – začátek" Value="planYear" ValueChanged="OnYearChanged" Min="2000" Max="2100" Format="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" Style="max-width:14rem" />
+        <MudSelect T="int" Label="Měsíc" Value="month" ValueChanged="v => month = v" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:14rem">
+            @foreach (var m in Months())
+            {
+                <MudSelectItem T="int" Value="m.Key">@m.Value</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Href="@($"tiskopisy/{PlanForms.Get(8).File}")" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PictureAsPdf">Tiskopis Mysl 8</MudButton>
+    </div>
+
+    <MudText Class="mb-2">
+        @(ground?.Name ?? "Honitba") · hospodářský rok @planYear/@(planYear + 1) · měsíc @MonthTitle()
+    </MudText>
+
+    @if (rows.Count == 0)
+    {
+        <MudText Color="Color.Secondary">V hospodářském roce zatím nejsou žádné úlovky.</MudText>
+    }
+    else
+    {
+        <MudSimpleTable Dense="true" Hover="true" Style="overflow-x:auto;">
+            <thead>
+                <tr>
+                    <th rowspan="2">Druh zvěře</th>
+                    <th colspan="4" style="text-align:center">Ve vykazovaném měsíci</th>
+                    <th colspan="4" style="text-align:center">Kumulativně od počátku hospodářského roku</th>
+                </tr>
+                <tr>
+                    <th>Samci</th><th>Samice</th><th>Mláďata</th><th>Celkem</th>
+                    <th>Samci</th><th>Samice</th><th>Mláďata</th><th>Celkem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr>
+                        <td>@r.Species</td>
+                        <td>@r.Month.Male</td><td>@r.Month.Female</td><td>@r.Month.Young</td><td><b>@r.Month.Total</b></td>
+                        <td>@r.Cumulative.Male</td><td>@r.Cumulative.Female</td><td>@r.Cumulative.Young</td><td><b>@r.Cumulative.Total</b></td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th>Celkem</th>
+                    <th>@rows.Sum(r => r.Month.Male)</th><th>@rows.Sum(r => r.Month.Female)</th><th>@rows.Sum(r => r.Month.Young)</th><th>@rows.Sum(r => r.Month.Total)</th>
+                    <th>@rows.Sum(r => r.Cumulative.Male)</th><th>@rows.Sum(r => r.Cumulative.Female)</th><th>@rows.Sum(r => r.Cumulative.Young)</th><th>@rows.Sum(r => r.Cumulative.Total)</th>
+                </tr>
+            </tfoot>
+        </MudSimpleTable>
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+            Pohlaví se určuje podle kategorie zvěře (samec, samice, zvěř do 2 let věku jako mláďata); zvěř bez rozlišení pohlaví se počítá do sloupce samců.
+            Původ zvěře (z divoké populace / z voliérového chovu) se zatím neeviduje.
+        </MudText>
+    }
+}
+
+@code {
+    private sealed record Counts(int Male, int Female, int Young)
+    {
+        public int Total => Male + Female + Young;
+    }
+
+    private sealed record Row(string Species, Counts Month, Counts Cumulative);
+
+    private PlanCalendar? calendar;
+    private GameLookup lookup = GameLookup.Empty;
+    private HuntingGround? ground;
+    private List<HarvestRecord> records = [];
+    private List<Row> rows = [];
+    private int planYear;
+    private int month = DateTime.Today.Month;
+
+    protected override async Task OnInitializedAsync()
+    {
+        calendar = new PlanCalendar(await Parameters.GetAllAsync());
+        lookup = await Catalog.GetAsync();
+        ground = await GroundSvc.GetGroundAsync();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var start = calendar.HuntYearStart(today.Year);
+        planYear = start is { } s && today < s ? today.Year - 1 : today.Year;
+        await Load();
+    }
+
+    private async Task OnYearChanged(int year)
+    {
+        planYear = year;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        var a = await Harvest.GetRecordsAsync(planYear);
+        var b = await Harvest.GetRecordsAsync(planYear + 1);
+        records = a.Concat(b).GroupBy(r => r.Id).Select(g => g.First()).ToList();
+        Compute();
+    }
+
+    // Měsíce hospodářského roku v pořadí od jeho začátku.
+    private IEnumerable<KeyValuePair<int, string>> Months()
+    {
+        var first = calendar?.HuntYearStart(planYear)?.Month ?? 1;
+        for (var i = 0; i < 12; i++)
+        {
+            var m = (first - 1 + i) % 12 + 1;
+            yield return new(m, new DateTime(2000, m, 1).ToString("MMMM", OrdoTheme.Czech));
+        }
+    }
+
+    private DateOnly MonthStart() => new(MonthYear(), month, 1);
+
+    private int MonthYear()
+    {
+        var first = calendar?.HuntYearStart(planYear)?.Month ?? 1;
+        return month >= first ? planYear : planYear + 1;
+    }
+
+    private string MonthTitle() => $"{new DateTime(2000, month, 1).ToString("MMMM", OrdoTheme.Czech)} {MonthYear()}";
+
+    private void Compute()
+    {
+        var yearStart = calendar?.HuntYearStart(planYear) ?? new DateOnly(planYear, 1, 1);
+        var monthStart = MonthStart();
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var inYear = records.Where(r => r.Date >= yearStart && r.Date <= monthEnd).ToList();
+
+        rows = inYear.GroupBy(r => lookup.Species(r.GameId))
+            .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => new Row(g.Key,
+                Count(g.Where(r => r.Date >= monthStart)),
+                Count(g)))
+            .ToList();
+    }
+
+    private Counts Count(IEnumerable<HarvestRecord> items)
+    {
+        int male = 0, female = 0, young = 0;
+        foreach (var r in items)
+        {
+            var sex = lookup.Has(r.GameId) ? PlanForms.SexOf(lookup.AllRows.First(g => g.Id == r.GameId)) : GameSex.Both;
+            switch (sex)
+            {
+                case GameSex.Female: female++; break;
+                case GameSex.Young: young++; break;
+                default: male++; break;
+            }
+        }
+        return new Counts(male, female, young);
+    }
+}

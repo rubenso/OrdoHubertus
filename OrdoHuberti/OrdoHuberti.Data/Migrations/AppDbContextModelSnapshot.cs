@@ -712,6 +712,154 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("Events");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Attachments")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("CountSentOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("HolderDocsOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("HolderSentOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Opinion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("SubmittedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("YearFrom")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.HasIndex("TenantId", "YearFrom");
+
+                    b.ToTable("HuntPlans");
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntPlanLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Adjusted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AgeClass")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Approved")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Catch")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Counted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Increase")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsRelease")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("Kop")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("LastYearHunt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Min")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("NextPredicted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Norm")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Predicted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Proposed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Release")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ReportedLast")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SummerBefore")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Target")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "PlanId");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.ToTable("HuntPlanLines");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntingGround", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1109,6 +1257,66 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("MemberLocations");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.PlanParameter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Day")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Month")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Number")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Code");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.ToTable("PlanParameters");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.PointOfInterest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1364,6 +1572,24 @@ namespace OrdoHuberti.Data.Migrations
                     b.Navigation("Attendances");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntPlan", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntPlanLine", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntingGround", b =>
                 {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
@@ -1440,6 +1666,15 @@ namespace OrdoHuberti.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.PlanParameter", b =>
+                {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

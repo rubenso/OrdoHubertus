@@ -1,0 +1,62 @@
+@page "/hospodareni/tiskopisy"
+@attribute [Authorize(Policy = Policies.Manage)]
+@inject ICrudService<PlanParameter> Parameters
+
+<PageTitle>Tiskopisy plánů</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Tiskopisy plánů</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Vyplnitelné tiskopisy Mysl 1 až 8 pro plánování a vykazování (vyhláška č. 553/2004 Sb.). Plány v aplikaci (Zvěř → Plány) vycházejí z jejich struktury;
+    termíny se berou z Administrace → Číselníky → Lhůty plánování.
+</MudText>
+
+@if (calendar is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudTable Items="PlanForms.All" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+        <HeaderContent>
+            <MudTh>Tiskopis</MudTh>
+            <MudTh>Název</MudTh>
+            <MudTh>Právní základ</MudTh>
+            <MudTh>Termín pro hospodářský rok @year/@(year + 1)</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Tiskopis">Mysl @context.No</MudTd>
+            <MudTd DataLabel="Název">@context.Title</MudTd>
+            <MudTd DataLabel="Právní základ">@context.Basis</MudTd>
+            <MudTd DataLabel="Termín">@DeadlineText(context)</MudTd>
+            <MudTd>
+                <MudButton Href="@($"tiskopisy/{context.File}")" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf">Stáhnout</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudText Typo="Typo.h6" Class="mb-1">Předpisy</MudText>
+    <ul>
+        <li><MudLink Href="https://www.zakonyprolidi.cz/cs/2001-449" Target="_blank">Zákon č. 449/2001 Sb., o myslivosti</MudLink> (§ 3, § 34, § 36, § 38, § 40)</li>
+        <li><MudLink Href="https://www.zakonyprolidi.cz/cs/2004-553" Target="_blank">Vyhláška č. 553/2004 Sb.</MudLink> – plán mysliveckého hospodaření</li>
+        <li><MudLink Href="https://www.zakonyprolidi.cz/cs/2002-491" Target="_blank">Vyhláška č. 491/2002 Sb.</MudLink> – jakostní třídy, minimální a normované stavy</li>
+        <li><MudLink Href="https://www.zakonyprolidi.cz/cs/2002-245" Target="_blank">Vyhláška č. 245/2002 Sb.</MudLink> – doby lovu</li>
+    </ul>
+}
+
+@code {
+    private PlanCalendar? calendar;
+    private int year = DateTime.Today.Year;
+
+    protected override async Task OnInitializedAsync()
+    {
+        calendar = new PlanCalendar(await Parameters.GetAllAsync());
+        year = calendar.SuggestedPlanYear(DateOnly.FromDateTime(DateTime.Today));
+    }
+
+    private string DeadlineText(PlanForm f)
+    {
+        if (f.DeadlineCode is null) return f.No == 7 ? "do lhůty stanovené úřadem" : "měsíčně";
+        return calendar!.Deadline(f.DeadlineCode, year) is { } d ? $"do {d:d. M. yyyy}" : "—";
+    }
+}

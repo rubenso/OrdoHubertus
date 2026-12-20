@@ -58,14 +58,9 @@
                 <a class="nav-link" href="ulovky?pridat=1">Zapsat úlovek</a>
             </NavGroup>
 
-            <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba", "krmeni", "skody", "stavy-zvere", "uhyn", "administrace/doby-lovu"])">
+            <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba", "krmeni", "skody", "stavy-zvere", "uhyn"])">
                 @if (!Auth.SupportsInlineLogin)
                 {
-                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                        <NavGroup Title="Legislativa" Icon="⚖️" Paths="@(["administrace/doby-lovu"])">
-                            <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Zákon o myslivosti</NavLink>
-                        </NavGroup>
-                    </AuthorizeView>
                     <NavGroup Title="Leče" Icon="🏞️" Paths="@(["honitba/lece"])">
                         <NavLink class="nav-link" href="honitba/lece" Match="NavLinkMatch.All">Přehled lečí</NavLink>
                         <AuthorizeView Policy="@Policies.Manage" Context="manage">
@@ -107,7 +102,7 @@
         @if (!Auth.SupportsInlineLogin)
         {
             <AuthorizeView Policy="@Policies.Manage">
-                <NavGroup Title="Hospodaření" Icon="🛠️" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana", "clenove"])">
+                <NavGroup Title="Hospodaření" Icon="🛠️" Paths="@(ZverPaths.Concat(["clenove"]).ToArray())">
                     <NavGroup Title="Spolek" Icon="🏛️" Paths="@(["nastenka", "dokumenty", "brigady", "pokladna", "povolenky", "honitba/nastaveni", "clenove"])">
                         @MembersGroup
                         <NavGroup Title="Akce" Icon="📅" Paths="@(["brigady"])">
@@ -120,11 +115,18 @@
                         <NavLink class="nav-link" href="povolenky" Match="NavLinkMatch.All">Povolenky hostů</NavLink>
                         <NavLink class="nav-link" href="honitba/nastaveni">Nastavení honitby</NavLink>
                     </NavGroup>
-                    <NavGroup Title="Zvěř" Icon="🐾" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
-                        <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
+                    <NavGroup Title="Zvěř" Icon="🐾" Paths="@(ZverPaths)" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
+                        <NavLink class="nav-link" href="administrace/doby-lovu" Match="NavLinkMatch.All">Doby lovu</NavLink>
+                        <NavGroup Title="Zvěř obhospodařovaná lovem" Icon="🐗" Paths="@(["hospodareni/zver-vyber", "administrace/zver-normovana", "administrace/zver-nenormovana"])" Badge="@(Transfer.Normovana + Transfer.Nenormovana)" BadgeKey="Transfer.Version">
+                            <NavLink class="nav-link" href="hospodareni/zver-vyber" Match="NavLinkMatch.All">Výběr zvěře</NavLink>
                             <NavLink class="nav-link" href="administrace/zver-normovana" Match="NavLinkMatch.All">Normovaná @if (Transfer.Normovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Normovana</span>}</NavLink>
                             <NavLink class="nav-link" href="administrace/zver-nenormovana" Match="NavLinkMatch.All">Nenormovaná @if (Transfer.Nenormovana > 0) {<span class="nav-badge" @key="Transfer.Version" title="Přeneseno záznamů">@Transfer.Nenormovana</span>}</NavLink>
                         </NavGroup>
+                        <NavGroup Title="Plány" Icon="📋" Paths="@(["hospodareni/plany", "hospodareni/mesicni-hlaseni"])">
+                            <NavLink class="nav-link" href="hospodareni/plany" Match="NavLinkMatch.All">Plán chovu a lovu</NavLink>
+                            <NavLink class="nav-link" href="hospodareni/mesicni-hlaseni" Match="NavLinkMatch.All">Měsíční hlášení</NavLink>
+                        </NavGroup>
+                        <NavLink class="nav-link" href="hospodareni/tiskopisy" Match="NavLinkMatch.All">Tiskopisy</NavLink>
                     </NavGroup>
                 </NavGroup>
                 <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/ciselniky", "zaloha"])">
@@ -158,6 +160,12 @@
 @code {
     [Inject] private IAuthService Auth { get; set; } = default!;
     [Inject] private ListTransferNotifier Transfer { get; set; } = default!;
+
+    private static readonly string[] ZverPaths =
+    [
+        "administrace/doby-lovu", "hospodareni/zver-vyber", "administrace/zver-normovana", "administrace/zver-nenormovana",
+        "hospodareni/plany", "hospodareni/mesicni-hlaseni", "hospodareni/tiskopisy",
+    ];
 
     private RenderFragment MembersGroup => @<NavGroup Title="Členové" Icon="👥" Paths="@(["clenove"])">
         <NavLink class="nav-link" href="clenove" Match="NavLinkMatch.All">Seznam členů</NavLink>

@@ -75,6 +75,7 @@ public static class DatabaseSeeder
         {
             SeedGameSeasons(db, tenantId);
             SeedLookupLabels(db, tenantId);
+            SeedPlanParameters(db, tenantId);
         }
         db.SaveChanges();
 
@@ -227,6 +228,39 @@ public static class DatabaseSeeder
         var created = GameSeasonCatalog.Create(tenantId).ToList();
         GameSeasonCatalog.ApplyTestSelection(created);
         db.GameSeasons.AddRange(created);
+    }
+
+    /// <summary>Doplní výchozí lhůty a parametry plánování (podle zákona č. 449/2001 Sb. a vyhlášky č. 553/2004 Sb.); hodnoty, které hospodář změnil nebo smazal, se nepřepisují.</summary>
+    private static void SeedPlanParameters(AppDbContext db, Guid tenantId)
+    {
+        var existing = db.PlanParameters.IgnoreQueryFilters()
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => x.Code)
+            .ToHashSet();
+
+        var order = 0;
+        void Add(string code, string name, PlanParameterKind kind, int? day = null, int? month = null, DateOnly? date = null, decimal? number = null, string? note = null)
+        {
+            order++;
+            if (existing.Contains(code)) return;
+            db.PlanParameters.Add(new PlanParameter { TenantId = tenantId, Code = code, Name = name, Kind = kind, Day = day, Month = month, Date = date, Number = number, SortOrder = order, Note = note });
+        }
+
+        const PlanParameterKind DM = PlanParameterKind.DayMonth;
+        Add(PlanParameterCodes.HuntYearStart, "Začátek hospodářského roku", DM, 1, 4);
+        Add(PlanParameterCodes.HuntYearEnd, "Konec hospodářského roku", DM, 31, 3);
+        Add(PlanParameterCodes.HuntYearSpecialStart, "Začátek hospodářského roku – sele, lončák, krocan divoký", DM, 25, 4);
+        Add(PlanParameterCodes.HuntYearSpecialEnd, "Konec hospodářského roku – sele, lončák, krocan divoký", DM, 24, 4);
+        Add(PlanParameterCodes.SpringCountDay, "Rozhodný den jarního kmenového stavu", DM, 31, 3, note: "Stavy zvěře k tomuto dni vstupují do plánu jako „předpokládaný“ a „sčítaný“ stav.");
+        Add(PlanParameterCodes.Wave1, "Termín plánu – 1. část (spárkatá zvěř, péče o zvěř, počty loveckých psů)", DM, 25, 4, note: "Mysl 1, 4 a 6.");
+        Add(PlanParameterCodes.Wave2, "Termín plánu – 2. část (drobná zvěř, ostatní lovené druhy, společné lovy)", DM, 25, 7, note: "Mysl 2, 3 a 5.");
+        Add(PlanParameterCodes.CountSendDays, "Odeslání výsledků jarního sčítání úřadu (dnů)", PlanParameterKind.Days, number: 5, note: "Písemně nejpozději do uvedeného počtu dnů od termínu sčítání stanoveného úřadem.");
+        Add(PlanParameterCodes.HolderDocsDays, "Podklady držitele honitby – nejméně dnů před termínem zpracování", PlanParameterKind.Days, number: 15, note: "Škody na porostech, výsledky kontrolních ploch, původní záměr honitby.");
+        Add(PlanParameterCodes.IsemFrom, "Plány se vkládají do systému ISEM od", PlanParameterKind.Date, date: new DateOnly(2027, 4, 1));
+        Add(PlanParameterCodes.IsemHolderDays, "Lhůta pro vyjádření držitele v systému ISEM (dnů)", PlanParameterKind.Days, number: 15);
+        Add(PlanParameterCodes.IdealClass1, "Ideální podíl lovu samců – I. věková třída", PlanParameterKind.Percent, number: 50);
+        Add(PlanParameterCodes.IdealClass2, "Ideální podíl lovu samců – II. věková třída", PlanParameterKind.Percent, number: 20);
+        Add(PlanParameterCodes.IdealClass3, "Ideální podíl lovu samců – III. věková třída", PlanParameterKind.Percent, number: 30);
     }
 
     /// <summary>Doplní výchozí názvy číselníků, které spolek ještě nemá (existující přepsané názvy se nemění).</summary>
