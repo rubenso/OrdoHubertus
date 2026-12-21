@@ -23,11 +23,11 @@
     </a>
 }
 
-<MudGrid Spacing="3" Class="mb-4">
-    <MudItem xs="12" lg="8">
+<MudGrid Spacing="3" Class="mb-2">
+    <MudItem xs="12" md="8">
         <WeatherCard />
     </MudItem>
-    <MudItem xs="12" lg="4">
+    <MudItem xs="12" md="4">
         <MudPaper Elevation="1" Class="hunt-card pa-4 h-100">
             <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">@HuntTitle</MudText>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -56,9 +56,9 @@
 </MudGrid>
 
 <MudGrid Spacing="3" Class="mb-2">
-<MudItem xs="12" lg="4">
+<MudItem xs="12" md="5" lg="3">
 <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Rychlé akce</MudText>
-<MudGrid Spacing="3">
+<MudGrid Spacing="2">
     <AuthorizeView Policy="@Policies.FullMember">
         <MudItem xs="12">
             <QuickCard Icon="🦌" Title="Úlovky" Description="Lovecký deník, odlovový plán a zápis nového úlovku včetně GPS polohy.">
@@ -113,8 +113,10 @@
 </MudGrid>
 </MudItem>
 
-<MudItem xs="12" lg="8">
-    <div class="mb-4">
+<MudItem xs="12" md="7" lg="9">
+<MudGrid Spacing="3">
+<MudItem xs="12" lg="5">
+    <div class="mb-3">
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Nejbližší akce</MudText>
         @if (upcoming.Count == 0)
         {
@@ -138,7 +140,7 @@
         }
     </div>
 
-    <div class="mb-4">
+    <div class="mb-3">
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Upozornění na doklady a příspěvky</MudText>
         @if (warnings.Count == 0)
         {
@@ -154,11 +156,14 @@
             </div>
         }
     </div>
-
+</MudItem>
+<MudItem xs="12" lg="7">
     <div>
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
         <PlanProgressTable Items="progress" />
     </div>
+</MudItem>
+</MudGrid>
 </MudItem>
 </MudGrid>
 

@@ -1,0 +1,6 @@
+/* Kompaktní tlačítka v rychlých akcích, aby karty nebyly zbytečně vysoké. */
+.quick-card ::deep .mud-button-root {
+    padding: 2px 10px;
+    font-size: .75rem;
+    min-width: 0;
+}

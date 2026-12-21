@@ -30,14 +30,11 @@
             var today = report.Days.FirstOrDefault();
             // Místní čas honitby z předpovědi; server může běžet v jiném časovém pásmu.
             var from = report.LocalNow.Date.AddHours(report.LocalNow.Hour);
-            // Dalších 24 hodin od aktuální hodiny, i přes půlnoc.
-            var nextHours = report.Hours.Where(h => h.Time >= from && h.Time < from.AddHours(24)).ToList();
-            var tomorrow = report.Days.FirstOrDefault(d => d.Date == DateOnly.FromDateTime(from.Date.AddDays(1)));
             var moon = WeatherText.Moon(DateOnly.FromDateTime(from.Date));
             @if (compact)
             {
                 // Mobilní aplikace: aktuální stav a další 3 hodiny, zbytek je v rozbalovacím panelu.
-                var nextThree = nextHours.Where(h => h.Time > from && h.Time <= from.AddHours(3)).ToList();
+                var nextThree = report.Hours.Where(h => h.Time > from && h.Time <= from.AddHours(3)).ToList();
                 <div class="d-flex align-items-center gap-3">
                     <span class="weather-icon" aria-hidden="true">@icon</span>
                     <div>
@@ -51,8 +48,7 @@
                 <MudExpansionPanels Class="mt-3" Elevation="0" Dense="true">
                     <MudExpansionPanel Text="Dalších 24 hodin a podrobnosti">
                         @Facts(now, today, moon)
-                        <div class="fw-semibold mt-3 mb-1">Dalších 24 hodin</div>
-                        @Outlook(nextHours, from, tomorrow)
+                        @Outlook(from, 3)
                     </MudExpansionPanel>
                 </MudExpansionPanels>
             }
@@ -74,8 +70,7 @@
             </div>
 
             <div class="mt-3">
-                <div class="fw-semibold mb-1">Dalších 24 hodin <small class="text-muted fw-normal">(kliknutím na hodinu zobrazíte podrobnosti)</small></div>
-                @Outlook(nextHours, from, tomorrow)
+                @Outlook(from, 0)
             </div>
             }
             <small class="text-muted d-block mt-2">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
@@ -127,7 +122,7 @@
         <div class="text-nowrap"><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
     </dl>;
 
-    private RenderFragment HoursRow(IReadOnlyList<WeatherHour> hours) => @<div class="weather-hours">
+    private RenderFragment HoursRow(IReadOnlyList<WeatherHour> hours) => @<div class="weather-hours weather-hours-one">
         @foreach (var h in hours)
         {
             var hour = h;
@@ -145,68 +140,62 @@
         }
     </div>;
 
-    // Hodiny do půlnoci jsou po hodinách; přesahá-li výhled do zítřka více než 12 hodin, je zítřek shrnutý na den a noc vedle sebe.
-    private RenderFragment Outlook(IReadOnlyList<WeatherHour> next, DateTime from, WeatherDay? tomorrow)
+    // Prvních 6 hodin je po hodinách na jednom řádku, další vývoj po půldnech (den / noc až do ranní, vč. přechodu přes půlnoc) do konce zítřejšího dne.
+    // Zítřejší noc se nezobrazuje. Hodiny za offset jsou přeskočeny (v mobilu je už zobrazených prvních 3).
+    private RenderFragment Outlook(DateTime from, int skipHours)
     {
-        var tonight = next.Where(h => h.Time.Date == from.Date).ToList();
-        var spill = next.Where(h => h.Time.Date > from.Date).ToList();
-        var spillAsSummary = spill.Count > 12 && tomorrow is not null;
+        if (report is null) return b => { };
+        var hourlyFrom = from.AddHours(skipHours);
+        var hourlyTo = from.AddHours(skipHours + 6);
+        var hourly = report.Hours.Where(h => h.Time > hourlyFrom && h.Time <= hourlyTo).ToList();
+
+        var tomorrow = from.Date.AddDays(1);
+        var rest = report.Hours.Where(h => h.Time > hourlyTo && h.Time.Date <= tomorrow).OrderBy(h => h.Time).ToList();
+        var segments = new List<List<WeatherHour>>();
+        foreach (var h in rest)
+        {
+            if (segments.Count == 0 || segments[^1][0].IsDay != h.IsDay) segments.Add(new List<WeatherHour>());
+            segments[^1].Add(h);
+        }
+        if (segments.Count > 0 && !segments[^1][0].IsDay && segments[^1][0].Time.Date == tomorrow) segments.RemoveAt(segments.Count - 1);
+        var parts = segments.Select(s => Summarize(s, from.Date)).ToList();
+
         return @<text>
-            @HoursRow(spillAsSummary ? tonight : next)
-            @DayNight(tomorrow)
+            <div class="fw-semibold mt-3 mb-1">@(skipHours == 0 ? "Nejbližších 6 hodin" : "Dalších 6 hodin") <small class="text-muted fw-normal">(kliknutím na hodinu zobrazíte podrobnosti)</small></div>
+            @HoursRow(hourly)
+            @if (parts.Count > 0)
+            {
+                <div class="fw-semibold mt-3 mb-1">Další vývoj</div>
+                <div class="weather-parts">
+                    @foreach (var p in parts)
+                    {
+                        <div class="weather-part">
+                            <div class="fw-semibold">@p.Title</div>
+                            <small class="text-muted d-block">@p.Range</small>
+                            <div><span class="weather-hour-icon" aria-hidden="true">@p.Icon</span> @p.Text</div>
+                            <div>@Deg(p.Min)° – @Deg(p.Max)°</div>
+                            <small class="text-muted d-block">💧 @p.PrecipMm.ToString("0.#") mm (@p.ProbPct %) · 💨 @Math.Round(p.WindKmh) km/h</small>
+                        </div>
+                    }
+                </div>
+            }
         </text>;
     }
 
     private static string Deg(double v) => (Math.Round(v) + 0.0).ToString("0");
 
-    private sealed record Part(string Title, string Icon, string Text, double Min, double Max, double PrecipMm, int ProbPct, double WindKmh);
+    private sealed record Part(string Title, string Range, string Icon, string Text, double Min, double Max, double PrecipMm, int ProbPct, double WindKmh);
 
-    private static Part? Summarize(string title, IReadOnlyList<WeatherHour> hours)
+    private Part Summarize(IReadOnlyList<WeatherHour> hours, DateTime today)
     {
-        if (hours.Count == 0) return null;
+        var first = hours[0];
         var code = hours.GroupBy(h => h.Code).OrderByDescending(g => g.Count()).First().Key;
-        var (icon, text) = WeatherText.Describe(code, hours[0].IsDay);
-        return new Part(title, icon, text, hours.Min(h => h.TempC), hours.Max(h => h.TempC), hours.Sum(h => h.PrecipMm),
+        var (icon, text) = WeatherText.Describe(code, first.IsDay);
+        var title = (first.Time.Date == today ? "Dnes " : "Zítra ") + (first.IsDay ? "☀️ den" : "🌙 noc");
+        var range = $"{first.Time:H:mm}–{hours[^1].Time.AddHours(1):H:mm}";
+        return new Part(title, range, icon, text, hours.Min(h => h.TempC), hours.Max(h => h.TempC), hours.Sum(h => h.PrecipMm),
             hours.Max(h => h.PrecipProbPct), hours.Max(h => h.WindKmh));
     }
-
-    private RenderFragment DayNight(WeatherDay? d)
-    {
-        if (d is null || report is null) return b => { };
-        var hours = report.Hours.Where(h => DateOnly.FromDateTime(h.Time) == d.Date).ToList();
-        var dayTitle = d.Sunrise is { } sr && d.Sunset is { } ss ? $"Den ({sr:H:mm}–{ss:H:mm})" : "Den";
-        var parts = new[]
-        {
-            Summarize("☀️ " + dayTitle, hours.Where(h => h.IsDay).ToList()),
-            Summarize("🌙 Noc", hours.Where(h => !h.IsDay).ToList()),
-        }.Where(p => p is not null).Select(p => p!).ToList();
-        if (parts.Count == 0) return Tomorrow(d);
-        return @<div class="weather-tomorrow mt-3">
-            <div class="fw-semibold mb-1">Zítra (@DayName(d.Date))</div>
-            <div class="row g-2">
-                @foreach (var p in parts)
-                {
-                    <div class="col-6">
-                        <div class="weather-part">
-                            <div class="fw-semibold">@p.Title</div>
-                            <div><span class="weather-hour-icon" aria-hidden="true">@p.Icon</span> @p.Text</div>
-                            <div>@Deg(p.Min)° – @Deg(p.Max)°</div>
-                            <small class="text-muted d-block">💧 @p.PrecipMm.ToString("0.#") mm (@p.ProbPct %) · 💨 @Math.Round(p.WindKmh) km/h</small>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>;
-    }
-
-    private RenderFragment Tomorrow(WeatherDay? d) => d is null ? (b => { }) : @<div class="weather-tomorrow mt-3">
-        @{ var (dIcon, dText) = WeatherText.Describe(d.Code); }
-        <span class="fw-semibold">Zítra (@DayName(d.Date))</span>
-        <span aria-hidden="true">@dIcon</span> @dText,
-        @Deg(d.TempMax)° / <span class="text-muted">@Deg(d.TempMin)°</span>
-        · 💧 @d.PrecipMm.ToString("0.#") mm (@d.PrecipProbPct %)
-        · 💨 @WeatherText.WindFrom(d.WindFromDeg) @Math.Round(d.WindMaxKmh) km/h
-    </div>;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

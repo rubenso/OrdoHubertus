@@ -1,11 +1,8 @@
-<MudCard Elevation="1" Class="quick-card h-100 d-flex flex-column">
-    <MudCardContent Class="flex-grow-1">
-        <MudText Typo="Typo.h6"><span aria-hidden="true">@Icon</span> @Title</MudText>
-        <MudText Color="Color.Secondary">@Description</MudText>
-    </MudCardContent>
-    <MudCardActions Class="px-4 pb-3 gap-2 flex-wrap">
-        @ChildContent
-    </MudCardActions>
+<MudCard Elevation="1" Class="quick-card" title="@Description">
+    <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2">
+        <span class="fw-semibold me-auto"><span aria-hidden="true">@Icon</span> @Title</span>
+        <div class="d-flex flex-wrap gap-2">@ChildContent</div>
+    </div>
 </MudCard>
 
 @code {
