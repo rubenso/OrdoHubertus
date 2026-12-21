@@ -82,12 +82,11 @@
 
     <MudItem xs="12" md="7" lg="9">
     <MudGrid Spacing="3">
-    <MudItem xs="12" lg="7">
-        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
-        <PlanProgressTable Items="progress" />
-        <MudGrid Spacing="2" Class="mt-3">
+    <MudItem xs="12" lg="4">
+        <MudText Typo="Typo.h6" Class="mb-2 d-none d-lg-block" aria-hidden="true">&nbsp;</MudText>
+        <MudGrid Spacing="2">
         <AuthorizeView>
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <QuickCard Icon="📅" Title="Akce" Description="Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.">
                     <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="akce">Zobrazit akce</MudButton>
                     <AuthorizeView Policy="@Policies.Manage" Context="manage">
@@ -97,7 +96,7 @@
             </MudItem>
         </AuthorizeView>
         <AuthorizeView Policy="@Policies.MapView">
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <AuthorizeView Policy="@Policies.FullMember" Context="full">
                     <Authorized>
                         <QuickCard Icon="🗺️" Title="Honitba"
@@ -121,7 +120,12 @@
         </AuthorizeView>
         </MudGrid>
     </MudItem>
-<MudItem xs="12" lg="5">
+<MudItem xs="12" lg="8">
+    <div class="mb-3">
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
+        <PlanProgressTable Items="progress" />
+    </div>
+
     <div class="mb-3">
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Nejbližší akce</MudText>
         @if (upcoming.Count == 0)

@@ -40,18 +40,24 @@
         <MudToggleItem Value="@("aerial")" Text="Letecký snímek" />
         <MudToggleItem Value="@("osm")" Text="OpenStreetMap" />
     </MudToggleGroup>
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.MyLocation" Disabled="@(!mapReady || locating)" OnClick="Locate">@(locating ? "Zjišťuji polohu…" : "Moje poloha")</MudButton>
-        @if (settings.CanRecord)
-        {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Harvest)">Zapsat úlovek na mapě</MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(!mapReady || locating)" OnClick="() => OpenHere(PickKind.Harvest)">Úlovek na mé poloze</MudButton>
-        }
-        @if (settings.CanManage)
-        {
-            <MudButton Variant="Variant.Filled" Color="Color.Success" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Point)">Přidat bod na mapě</MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Success" Disabled="@(!mapReady || locating)" OnClick="() => OpenHere(PickKind.Point)">Bod na mé poloze</MudButton>
-        }
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <style>
+            .ground-tabs.idle .mud-tab-active { color: inherit; background: transparent; }
+            .ground-tabs.idle .mud-tab-slider { display: none; }
+        </style>
+        <MudTabs Elevation="0" Rounded="true" Border="true" ActivePanelIndex="@activeTab" ActivePanelIndexChanged="@(i => activeTab = i)" Class="@("ground-tabs" + (picking is null ? " idle" : ""))" TabPanelsClass="d-none">
+            <MudTabPanel Text="@(locating ? "Zjišťuji polohu…" : "Moje poloha")" Icon="@Icons.Material.Filled.MyLocation" Disabled="@(!mapReady || locating)" OnClick="Locate" />
+            @if (settings.CanRecord)
+            {
+                <MudTabPanel Text="Zapsat úlovek na mapě" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Harvest)" />
+                <MudTabPanel Text="Úlovek na mé poloze" Disabled="@(!mapReady || locating)" OnClick="() => OpenHere(PickKind.Harvest)" />
+            }
+            @if (settings.CanManage)
+            {
+                <MudTabPanel Text="Bod na mé poloze" Disabled="@(!mapReady || locating)" OnClick="() => OpenHere(PickKind.Point)" />
+                <MudTabPanel Text="Přidat bod na mapě" Disabled="@(!mapReady)" OnClick="() => StartPick(PickKind.Point)" />
+            }
+        </MudTabs>
         @if (picking is not null)
         {
             <MudButton Variant="Variant.Outlined" OnClick="CancelPick">Zrušit výběr</MudButton>
@@ -163,6 +169,7 @@
     private Position? here;
     private enum PickKind { Harvest, Point }
     private PickKind? picking;
+    private int activeTab = -1;
     private bool harvestDialog;
     private bool pointDialog;
     private (double Lat, double Lon)? dialogPosition;
