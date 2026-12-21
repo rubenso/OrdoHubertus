@@ -7,12 +7,15 @@ namespace OrdoHuberti.Shared.Services;
 public static class UiServiceCollectionExtensions
 {
     /// <summary>Služby MudBlazoru (dialogy, oznámení, popovery).</summary>
-    public static IServiceCollection AddOrdoUi(this IServiceCollection services) =>
-        services.AddMudServices(c =>
+    public static IServiceCollection AddOrdoUi(this IServiceCollection services)
+    {
+        services.AddScoped<DianaDataAnswers>();
+        return services.AddMudServices(c =>
         {
             c.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.BottomRight;
             c.SnackbarConfiguration.VisibleStateDuration = 3000;
         });
+    }
 }
 
 /// <summary>Barevné téma společné pro web i mobil.</summary>

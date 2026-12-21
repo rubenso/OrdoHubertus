@@ -92,7 +92,7 @@ public static class DianaAssistant
             "V části Záloha se stahuje záloha dat spolku a obnovuje se z ní."),
     };
 
-    private static readonly string[] AddWords =
+    internal static readonly string[] AddWords =
         { "pridat", "pridej", "pridam", "pridani", "novy", "nova", "nove", "noveho", "zapsat", "zapis", "zapiš", "vytvor", "vytvorit", "zalozit", "zaloz", "naplanuj", "naplanovat" };
 
     private static readonly string[] QuestionWords =
@@ -199,14 +199,14 @@ public static class DianaAssistant
         sb.Append($"Podle vaší role ({role.Cz()}) vám umím otevřít: ").Append(string.Join(", ", views)).Append('.');
         var addList = string.Join(", ", adds);
         if (addList.Length > 0) sb.Append(" Umím také otevřít a předvyplnit formulář: ").Append(addList).Append('.');
-        sb.Append(" Zkuste třeba: „nová akce naháňka v sobotu v 8:00 místo Černý les“, „přidat člena Jan Novák jan@example.cz“ nebo „co dnes smím lovit?“.");
+        sb.Append(" Zkuste třeba: „nová akce naháňka v sobotu v 8:00 místo Černý les“, „přidat člena Jan Novák jan@example.cz“ nebo „co dnes smím lovit?“. Odpovím i na dotazy nad daty spolku: „kolik jsme letos ulovili srnců?“, „jak jsme na tom s plánem odlovu?“, „kdy je nejbližší akce?“, „kdo přijde na naháňku?“ nebo „kolik hodin brigád mám?“.");
         return new DianaReply(sb.ToString());
     }
 
     private static bool IsGreeting(string f) =>
         f is "ahoj" or "dobry den" or "cau" or "nazdar" or "dobry vecer" or "zdravim" or "cus";
 
-    private static bool ContainsWord(string folded, string word) =>
+    internal static bool ContainsWord(string folded, string word) =>
         Regex.IsMatch(folded, @"(?<![a-z0-9])" + Regex.Escape(word));
 
     private static string BuildAddUrl(Target t, string original, string folded, DateTime now) => t.Key switch

@@ -1,38 +1,80 @@
-@* Diana: asistentka pod menu. Podle role přesměruje, předvyplní formulář nebo vysvětlí (pravidlově, bez externí AI). *@
-<div class="diana">
+@* Diana: plovoucí asistentka, kterou lze přetáhnout kamkoliv na obrazovce. Podle role přesměruje, předvyplní formulář nebo vysvětlí (pravidlově, bez externí AI). *@
+@implements IAsyncDisposable
+<div class="diana @(collapsed ? "diana-collapsed" : "")" @ref="root" title="Přetáhněte myší nebo prstem kamkoliv na obrazovku">
+    <button type="button" class="diana-toggle" @onclick="Toggle" aria-label="@(collapsed ? "Rozbalit Dianu" : "Sbalit Dianu")"
+            title="@(collapsed ? "Rozbalit" : "Sbalit")">@(collapsed ? "+" : "–")</button>
     <div class="diana-avatar">
-        <img src="img/diana.png" alt="Diana" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <img src="img/diana.png" alt="Diana" draggable="false" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
         <span class="diana-fallback" aria-hidden="true">D</span>
     </div>
-    <div class="diana-name">Diana</div>
-    <div class="diana-sub">Váš asistent v aplikaci</div>
-
-    <EditForm Model="this" OnSubmit="Send" FormName="diana" class="diana-form">
-        <textarea class="form-control form-control-sm" rows="3" maxlength="1000" placeholder="Napište přání nebo instrukci…"
-                  @bind="wish" @bind:event="oninput" @onkeydown="OnKey"></textarea>
-        <button type="submit" class="btn btn-sm diana-send" disabled="@string.IsNullOrWhiteSpace(wish)">Odeslat Dianě</button>
-    </EditForm>
-
-    @if (reply is not null)
+    @if (!collapsed)
     {
-        <div class="diana-note" role="status">
-            <div class="diana-asked">@asked</div>
-            @reply.Message
-            @if (reply.Url is not null && !reply.Go)
-            {
-                <div class="mt-1"><a href="@reply.Url">@(reply.LinkText ?? "Otevřít")</a></div>
-            }
-        </div>
+        <div class="diana-name">Diana</div>
+        <div class="diana-sub">Váš asistent v aplikaci</div>
+
+        <EditForm Model="this" OnSubmit="Send" FormName="diana" class="diana-form">
+            <textarea class="form-control form-control-sm" rows="3" maxlength="1000" placeholder="Napište přání nebo instrukci…"
+                      @bind="wish" @bind:event="oninput" @onkeydown="OnKey"></textarea>
+            <button type="submit" class="btn btn-sm diana-send" disabled="@string.IsNullOrWhiteSpace(wish)">Odeslat Dianě</button>
+        </EditForm>
+
+        @if (reply is not null)
+        {
+            <div class="diana-note" role="status">
+                <div class="diana-asked">@asked</div>
+                <span class="diana-text">@reply.Message</span>
+                @if (reply.Url is not null && !reply.Go)
+                {
+                    <div class="mt-1"><a href="@reply.Url">@(reply.LinkText ?? "Otevřít")</a></div>
+                }
+            </div>
+        }
     }
 </div>
 
 @code {
     [Inject] private AuthenticationStateProvider AuthProvider { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private DianaDataAnswers Data { get; set; } = default!;
+
+    private ElementReference root;
+    private IJSObjectReference? module;
+    private IJSObjectReference? dragHandle;
+    private bool collapsed;
 
     private string wish = "";
     private string asked = "";
     private DianaReply? reply;
+
+    private void Toggle() => collapsed = !collapsed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/OrdoHuberti.Shared/diana.js");
+            dragHandle = await module.InvokeAsync<IJSObjectReference>("init", root);
+        }
+        catch (JSDisconnectedException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (dragHandle is not null)
+            {
+                await dragHandle.InvokeVoidAsync("dispose");
+                await dragHandle.DisposeAsync();
+            }
+            if (module is not null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        catch (InvalidOperationException) { }
+    }
 
     private async Task Send()
     {
@@ -47,7 +89,17 @@
             return;
         }
 
-        reply = DianaAssistant.Interpret(asked, role, DateTime.Now);
+        try
+        {
+            reply = await Data.TryAnswerAsync(asked, user, DateTime.Now);
+        }
+        catch (Exception)
+        {
+            reply = new DianaReply("Údaje se mi teď nepodařilo načíst, zkuste to prosím za chvíli.");
+            return;
+        }
+
+        reply ??= DianaAssistant.Interpret(asked, role, DateTime.Now);
         if (reply.Go && reply.Url is not null) Nav.NavigateTo(reply.Url);
     }
 
