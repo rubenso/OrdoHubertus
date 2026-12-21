@@ -9,10 +9,9 @@
 @inject IGroundService Ground
 @inject IServiceProvider Services
 
-<PageTitle>Přehled</PageTitle>
+<PageTitle>@overviewTitle</PageTitle>
 
-<MudText Typo="Typo.h4" HtmlTag="h1">@Tenant.Current.Name</MudText>
-<MudText Color="Color.Secondary" Class="mb-3">Přehled hospodáře</MudText>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-3">@overviewTitle</MudText>
 
 @if (ticker.Length > 0)
 {
@@ -42,26 +41,26 @@
             }
             else
             {
-                <div class="hunt-columns">
-                    @foreach (var column in new[] { inSeason.Where(s => s.Left), inSeason.Where(s => !s.Left) })
-                    {
-                        <ul class="hunt-list">
-                            @foreach (var s in column)
-                            {
-                                <li><strong>@s.Species</strong>@(string.IsNullOrEmpty(s.Categories) ? "" : " – " + s.Categories)</li>
-                            }
-                        </ul>
-                    }
+                <div class="hunt-ticker @(animateHunt ? "hunt-ticker-run" : "")" style="--hunt-seconds:@huntSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)s" tabindex="0" aria-label="Zvěř v době lovu">
+                    <div class="hunt-ticker-track">
+                        @HuntItems()
+                        @if (animateHunt)
+                        {
+                            @HuntItems(true)
+                        }
+                    </div>
                 </div>
             }
         </MudPaper>
     </MudItem>
 </MudGrid>
 
+<MudGrid Spacing="3" Class="mb-2">
+<MudItem xs="12" lg="4">
 <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Rychlé akce</MudText>
-<MudGrid Spacing="3" Class="mb-4">
+<MudGrid Spacing="3">
     <AuthorizeView Policy="@Policies.FullMember">
-        <MudItem xs="12" md="6" xl="4">
+        <MudItem xs="12">
             <QuickCard Icon="🦌" Title="Úlovky" Description="Lovecký deník, odlovový plán a zápis nového úlovku včetně GPS polohy.">
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="ulovky">Zobrazit úlovky</MudButton>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="ulovky?pridat=1">Přidat úlovek</MudButton>
@@ -69,7 +68,7 @@
         </MudItem>
     </AuthorizeView>
     <AuthorizeView Policy="@Policies.Staff">
-        <MudItem xs="12" md="6" xl="4">
+        <MudItem xs="12">
             <QuickCard Icon="👥" Title="Členové" Description="Evidence členů, platnost zbrojních průkazů a loveckých lístků, příspěvky a brigády.">
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="clenove">Zobrazit členy</MudButton>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
@@ -79,7 +78,7 @@
         </MudItem>
     </AuthorizeView>
     <AuthorizeView>
-        <MudItem xs="12" md="6" xl="4">
+        <MudItem xs="12">
             <QuickCard Icon="📅" Title="Akce" Description="Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.">
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="akce">Zobrazit akce</MudButton>
                 <AuthorizeView Policy="@Policies.Manage" Context="manage">
@@ -89,7 +88,7 @@
         </MudItem>
     </AuthorizeView>
     <AuthorizeView Policy="@Policies.MapView">
-        <MudItem xs="12" md="6" xl="4">
+        <MudItem xs="12">
             <AuthorizeView Policy="@Policies.FullMember" Context="full">
                 <Authorized>
                     <QuickCard Icon="🗺️" Title="Honitba"
@@ -112,9 +111,10 @@
         </MudItem>
     </AuthorizeView>
 </MudGrid>
+</MudItem>
 
-<MudGrid Spacing="3" Class="mb-2">
-    <MudItem xs="12" lg="6">
+<MudItem xs="12" lg="8">
+    <div class="mb-4">
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Nejbližší akce</MudText>
         @if (upcoming.Count == 0)
         {
@@ -136,9 +136,9 @@
                 </MudList>
             </MudPaper>
         }
-    </MudItem>
+    </div>
 
-    <MudItem xs="12" lg="6">
+    <div class="mb-4">
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Upozornění na doklady a příspěvky</MudText>
         @if (warnings.Count == 0)
         {
@@ -153,11 +153,14 @@
                 }
             </div>
         }
-    </MudItem>
-</MudGrid>
+    </div>
 
-<MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
-<PlanProgressTable Items="progress" />
+    <div>
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
+        <PlanProgressTable Items="progress" />
+    </div>
+</MudItem>
+</MudGrid>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
@@ -167,6 +170,7 @@
     private List<string> warnings = new();
     private IReadOnlyList<PlanProgress> progress = Array.Empty<PlanProgress>();
     private GameLookup lookup = GameLookup.Empty;
+    private string overviewTitle = "Přehled";
     private GroundType groundType = GroundType.Free;
     private DateTime huntDate = DateTime.Today;
     private string ticker = "";
@@ -192,10 +196,33 @@
             g.Any(x => x.Category == GameGroups.Sparkata) || g.Key.StartsWith("Liška", StringComparison.OrdinalIgnoreCase)))
         .ToList();
 
+    // Svislý běžící seznam se rozpohybuje, jen když se zvěř nevejde do karty.
+    private bool animateHunt => inSeason.Count > 7;
+    private double huntSeconds => Math.Max(15, inSeason.Count * 2.5);
+
+    private RenderFragment HuntItems(bool copy = false) => @<ul class="hunt-list" aria-hidden="@(copy ? "true" : null)">
+        @foreach (var s in inSeason.OrderByDescending(x => x.Left))
+        {
+            <li><strong>@s.Species</strong>@(string.IsNullOrEmpty(s.Categories) ? "" : " – " + s.Categories)</li>
+        }
+    </ul>;
+
     protected override async Task OnInitializedAsync()
     {
         var user = AuthState is null ? null : (await AuthState).User;
         var staff = user?.GetRole() is { } role && Policies.IsStaff(role);
+        overviewTitle = user?.GetRole() switch
+        {
+            MemberRole.Manager => "Přehled hospodáře",
+            MemberRole.Member => "Přehled člena",
+            MemberRole.Guest => "Přehled hosta",
+            MemberRole.Chairman => "Přehled předsedy",
+            MemberRole.Treasurer => "Přehled pokladníka",
+            MemberRole.Admin => "Přehled administrátora",
+            MemberRole.Beater => "Přehled honce",
+            MemberRole.Candidate => "Přehled adepta",
+            _ => "Přehled"
+        };
         var myId = user?.GetMemberId();
 
         upcoming = (await Events.GetAllAsync()).Where(e => e.Start >= DateTime.Now).OrderBy(e => e.Start).Take(5).ToList();

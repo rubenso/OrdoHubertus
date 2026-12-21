@@ -16,7 +16,7 @@
 
     <main>
         <div class="top-row px-4 gap-3">
-            <span class="text-muted me-auto">@Tenant.Current.Name</span>
+            <span class="text-muted me-auto">@Tenant.Current.Name<AuthorizeView><Authorized><HonitbaName @key="dataVersion" /></Authorized></AuthorizeView></span>
             <AuthorizeView>
                 <Authorized>
                     <span>@context.User.Identity?.Name <small class="text-muted">(@RoleLabel(context.User))</small></span>

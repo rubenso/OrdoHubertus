@@ -1,5 +1,6 @@
 @inject IGroundService Ground
 @inject IWeatherService Weather
+@inject IAuthService Auth
 
 <MudPaper Elevation="1" Class="weather-card pa-3 h-100" aria-label="Počasí v honitbě">
     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
@@ -33,6 +34,30 @@
             var nextHours = report.Hours.Where(h => h.Time >= from && h.Time < from.AddHours(24)).ToList();
             var tomorrow = report.Days.FirstOrDefault(d => d.Date == DateOnly.FromDateTime(from.Date.AddDays(1)));
             var moon = WeatherText.Moon(DateOnly.FromDateTime(from.Date));
+            @if (compact)
+            {
+                // Mobilní aplikace: aktuální stav a další 3 hodiny, zbytek je v rozbalovacím panelu.
+                var nextThree = nextHours.Where(h => h.Time > from && h.Time <= from.AddHours(3)).ToList();
+                <div class="d-flex align-items-center gap-3">
+                    <span class="weather-icon" aria-hidden="true">@icon</span>
+                    <div>
+                        <div class="weather-temp">@Math.Round(now.TempC)&nbsp;°C</div>
+                        <div>@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</div>
+                        <small class="text-muted">Vítr @Math.Round(now.WindKmh) km/h · srážky @now.PrecipMm.ToString("0.#") mm</small>
+                    </div>
+                </div>
+                <div class="fw-semibold mt-3 mb-1">Další 3 hodiny</div>
+                @HoursRow(nextThree)
+                <MudExpansionPanels Class="mt-3" Elevation="0" Dense="true">
+                    <MudExpansionPanel Text="Dalších 24 hodin a podrobnosti">
+                        @Facts(now, today, moon)
+                        <div class="fw-semibold mt-3 mb-1">Dalších 24 hodin</div>
+                        @Outlook(nextHours, from, tomorrow)
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
+            }
+            else
+            {
             <div class="row g-3 align-items-center">
                 <div class="col-md-5 col-xl-4">
                     <div class="d-flex align-items-center gap-3">
@@ -44,50 +69,14 @@
                     </div>
                 </div>
                 <div class="col-md-7 col-xl-8">
-                    <dl class="weather-facts mb-0">
-                        <div><dt>Vítr</dt><dd>od @WeatherText.WindFrom(now.WindFromDeg), @Math.Round(now.WindKmh) km/h (nárazy @Math.Round(now.GustKmh))</dd></div>
-                        <div><dt>Srážky</dt><dd>@now.PrecipMm.ToString("0.#") mm</dd></div>
-                        <div><dt>Oblačnost</dt><dd>@now.CloudPct %</dd></div>
-                        <div><dt>Vlhkost</dt><dd>@now.HumidityPct %</dd></div>
-                        <div><dt>Tlak</dt><dd>@Math.Round(now.PressureHPa) hPa</dd></div>
-                        @if (today is { Sunrise: { } sr, Sunset: { } ss })
-                        {
-                            <div><dt>Slunce</dt><dd>🌅 @sr.ToString("H:mm") – 🌇 @ss.ToString("H:mm")</dd></div>
-                        }
-                        <div class="text-nowrap"><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
-                    </dl>
+                    @Facts(now, today, moon)
                 </div>
             </div>
 
             <div class="mt-3">
                 <div class="fw-semibold mb-1">Dalších 24 hodin <small class="text-muted fw-normal">(kliknutím na hodinu zobrazíte podrobnosti)</small></div>
-                <div class="weather-hours">
-                    @foreach (var h in nextHours)
-                    {
-                        var (hIcon, hText) = WeatherText.Describe(h.Code, h.IsDay);
-                        <button type="button" class="weather-hour" aria-label="@($"{h.Time:H:mm}, {hText}, {Math.Round(h.TempC)} °C")" @onclick="() => detail = h">
-                            @if (h.Time.Hour == 0)
-                            {
-                                <small class="text-muted d-block">@DayName(DateOnly.FromDateTime(h.Time))</small>
-                            }
-                            <div class="fw-semibold">@h.Time.ToString("H:mm")</div>
-                            <div class="weather-hour-icon" aria-hidden="true">@hIcon</div>
-                            <div>@Math.Round(h.TempC)°</div>
-                            <small class="text-muted d-block">💧 @h.PrecipProbPct %</small>
-                        </button>
-                    }
-                </div>
+                @Outlook(nextHours, from, tomorrow)
             </div>
-            @if (tomorrow is { } d)
-            {
-                var (dIcon, dText) = WeatherText.Describe(d.Code);
-                <div class="weather-tomorrow mt-3">
-                    <span class="fw-semibold">Zítra (@DayName(d.Date))</span>
-                    <span aria-hidden="true">@dIcon</span> @dText,
-                    @Math.Round(d.TempMax)° / <span class="text-muted">@Math.Round(d.TempMin)°</span>
-                    · 💧 @d.PrecipMm.ToString("0.#") mm (@d.PrecipProbPct %)
-                    · 💨 @WeatherText.WindFrom(d.WindFromDeg) @Math.Round(d.WindMaxKmh) km/h
-                </div>
             }
             <small class="text-muted d-block mt-2">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
     }
@@ -121,7 +110,103 @@
     private WeatherReport? report;
     private WeatherHour? detail;
 
+    private bool compact => Auth.SupportsInlineLogin;
+
     private void CloseDetail() => detail = null;
+
+    private RenderFragment Facts(WeatherNow now, WeatherDay? today, (string Icon, string Name, int IlluminationPct) moon) => @<dl class="weather-facts mb-0">
+        <div><dt>Vítr</dt><dd>od @WeatherText.WindFrom(now.WindFromDeg), @Math.Round(now.WindKmh) km/h (nárazy @Math.Round(now.GustKmh))</dd></div>
+        <div><dt>Srážky</dt><dd>@now.PrecipMm.ToString("0.#") mm</dd></div>
+        <div><dt>Oblačnost</dt><dd>@now.CloudPct %</dd></div>
+        <div><dt>Vlhkost</dt><dd>@now.HumidityPct %</dd></div>
+        <div><dt>Tlak</dt><dd>@Math.Round(now.PressureHPa) hPa</dd></div>
+        @if (today is { Sunrise: { } sr, Sunset: { } ss })
+        {
+            <div><dt>Slunce</dt><dd>🌅 @sr.ToString("H:mm") – 🌇 @ss.ToString("H:mm")</dd></div>
+        }
+        <div class="text-nowrap"><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
+    </dl>;
+
+    private RenderFragment HoursRow(IReadOnlyList<WeatherHour> hours) => @<div class="weather-hours">
+        @foreach (var h in hours)
+        {
+            var hour = h;
+            var (hIcon, hText) = WeatherText.Describe(hour.Code, hour.IsDay);
+            <button type="button" class="weather-hour" aria-label="@($"{hour.Time:H:mm}, {hText}, {Math.Round(hour.TempC)} °C")" @onclick="() => detail = hour">
+                @if (hour.Time.Hour == 0)
+                {
+                    <small class="text-muted d-block">@DayName(DateOnly.FromDateTime(hour.Time))</small>
+                }
+                <div class="fw-semibold">@hour.Time.ToString("H:mm")</div>
+                <div class="weather-hour-icon" aria-hidden="true">@hIcon</div>
+                <div>@Deg(hour.TempC)°</div>
+                <small class="text-muted d-block">💧 @hour.PrecipProbPct %</small>
+            </button>
+        }
+    </div>;
+
+    // Hodiny do půlnoci jsou po hodinách; přesahá-li výhled do zítřka více než 12 hodin, je zítřek shrnutý na den a noc vedle sebe.
+    private RenderFragment Outlook(IReadOnlyList<WeatherHour> next, DateTime from, WeatherDay? tomorrow)
+    {
+        var tonight = next.Where(h => h.Time.Date == from.Date).ToList();
+        var spill = next.Where(h => h.Time.Date > from.Date).ToList();
+        var spillAsSummary = spill.Count > 12 && tomorrow is not null;
+        return @<text>
+            @HoursRow(spillAsSummary ? tonight : next)
+            @DayNight(tomorrow)
+        </text>;
+    }
+
+    private static string Deg(double v) => (Math.Round(v) + 0.0).ToString("0");
+
+    private sealed record Part(string Title, string Icon, string Text, double Min, double Max, double PrecipMm, int ProbPct, double WindKmh);
+
+    private static Part? Summarize(string title, IReadOnlyList<WeatherHour> hours)
+    {
+        if (hours.Count == 0) return null;
+        var code = hours.GroupBy(h => h.Code).OrderByDescending(g => g.Count()).First().Key;
+        var (icon, text) = WeatherText.Describe(code, hours[0].IsDay);
+        return new Part(title, icon, text, hours.Min(h => h.TempC), hours.Max(h => h.TempC), hours.Sum(h => h.PrecipMm),
+            hours.Max(h => h.PrecipProbPct), hours.Max(h => h.WindKmh));
+    }
+
+    private RenderFragment DayNight(WeatherDay? d)
+    {
+        if (d is null || report is null) return b => { };
+        var hours = report.Hours.Where(h => DateOnly.FromDateTime(h.Time) == d.Date).ToList();
+        var dayTitle = d.Sunrise is { } sr && d.Sunset is { } ss ? $"Den ({sr:H:mm}–{ss:H:mm})" : "Den";
+        var parts = new[]
+        {
+            Summarize("☀️ " + dayTitle, hours.Where(h => h.IsDay).ToList()),
+            Summarize("🌙 Noc", hours.Where(h => !h.IsDay).ToList()),
+        }.Where(p => p is not null).Select(p => p!).ToList();
+        if (parts.Count == 0) return Tomorrow(d);
+        return @<div class="weather-tomorrow mt-3">
+            <div class="fw-semibold mb-1">Zítra (@DayName(d.Date))</div>
+            <div class="row g-2">
+                @foreach (var p in parts)
+                {
+                    <div class="col-6">
+                        <div class="weather-part">
+                            <div class="fw-semibold">@p.Title</div>
+                            <div><span class="weather-hour-icon" aria-hidden="true">@p.Icon</span> @p.Text</div>
+                            <div>@Deg(p.Min)° – @Deg(p.Max)°</div>
+                            <small class="text-muted d-block">💧 @p.PrecipMm.ToString("0.#") mm (@p.ProbPct %) · 💨 @Math.Round(p.WindKmh) km/h</small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>;
+    }
+
+    private RenderFragment Tomorrow(WeatherDay? d) => d is null ? (b => { }) : @<div class="weather-tomorrow mt-3">
+        @{ var (dIcon, dText) = WeatherText.Describe(d.Code); }
+        <span class="fw-semibold">Zítra (@DayName(d.Date))</span>
+        <span aria-hidden="true">@dIcon</span> @dText,
+        @Deg(d.TempMax)° / <span class="text-muted">@Deg(d.TempMin)°</span>
+        · 💧 @d.PrecipMm.ToString("0.#") mm (@d.PrecipProbPct %)
+        · 💨 @WeatherText.WindFrom(d.WindFromDeg) @Math.Round(d.WindMaxKmh) km/h
+    </div>;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

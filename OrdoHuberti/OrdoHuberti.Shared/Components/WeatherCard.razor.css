@@ -1,0 +1,6 @@
+.weather-part {
+    height: 100%;
+    padding: .4rem .6rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: .5rem;
+}

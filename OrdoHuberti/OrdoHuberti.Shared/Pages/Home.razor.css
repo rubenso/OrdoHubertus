@@ -1,0 +1,64 @@
+/* Zvěř v době lovu: svislý běžící seznam (vertical ticker). */
+.hunt-ticker {
+    max-height: 14rem;
+    overflow: hidden;
+    outline: none;
+}
+
+.hunt-ticker-run {
+    height: 14rem;
+    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+}
+
+.hunt-ticker-run .hunt-ticker-track {
+    animation: hunt-scroll var(--hunt-seconds, 30s) linear infinite;
+}
+
+/* Najetí myší, dotek i fokus seznam zastaví, aby šel přečíst. */
+.hunt-ticker-run:hover .hunt-ticker-track,
+.hunt-ticker-run:focus-within .hunt-ticker-track,
+.hunt-ticker-run:active .hunt-ticker-track {
+    animation-play-state: paused;
+}
+
+.hunt-list {
+    margin: 0;
+    padding: 0 0 .25rem 1.1rem;
+}
+
+.hunt-list li {
+    break-inside: avoid;
+}
+
+@keyframes hunt-scroll {
+    from { transform: translateY(0); }
+    to { transform: translateY(-50%); }
+}
+
+@media (max-width: 991.98px) {
+    .hunt-ticker, .hunt-ticker-run {
+        max-height: 10rem;
+        height: 10rem;
+    }
+
+    .hunt-ticker:not(.hunt-ticker-run) {
+        height: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hunt-ticker-run {
+        overflow-y: auto;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .hunt-ticker-run .hunt-ticker-track {
+        animation: none;
+    }
+
+    .hunt-ticker-run .hunt-list[aria-hidden="true"] {
+        display: none;
+    }
+}

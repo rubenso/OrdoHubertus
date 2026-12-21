@@ -1,0 +1,24 @@
+@inject IGroundService Ground
+
+@if (!string.IsNullOrWhiteSpace(name))
+{
+    <span> · @name</span>
+}
+
+@code {
+    private string? name;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var g = await Ground.GetGroundAsync();
+            if (!string.IsNullOrWhiteSpace(g?.Name))
+                name = g.Name.StartsWith("Honitba", StringComparison.OrdinalIgnoreCase) ? g.Name : "Honitba " + g.Name;
+        }
+        catch
+        {
+            // Název honitby je jen doplněk záhlaví; při chybě se nezobrazí.
+        }
+    }
+}
