@@ -18,6 +18,9 @@ public sealed class OrdoDataOptions
     /// <summary>Při prázdné databázi založí výchozí spolek (server). Mobil spolek získá synchronizací.</summary>
     public bool CreateDefaultTenant { get; set; } = true;
 
+    /// <summary>E-mail majitele; čistá honitba MS Karvánek se založí s jeho účtem člena (kopie z výchozí honitby). Bez něj se založí jen s hospodářem Vladislavem Dvořákem.</summary>
+    public string? OwnerEmail { get; set; }
+
     /// <summary>
     /// Zařízení se synchronizací: změněný řádek si ponechá čas verze, ze které vycházel,
     /// aby server poznal souběžnou úpravu. Server čas změny vždy přepisuje.

@@ -1,0 +1,52 @@
+@page "/administrace/honitby"
+@attribute [Authorize(Policy = Policies.Admin)]
+@using OrdoHuberti.Web.Services
+@inject HonitbyAdmin Admin
+
+<PageTitle>Honitby</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Honitby</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Honitby (spolky) spravované v aplikaci. Vypnutá honitba se nenabízí ve výběru honitby v menu (domovská honitba jejích uživatelů dál funguje).
+    U honitby „jen pro členy“ se do ní přepne jen ten, kdo v ní už je členem; nový člen se při přepnutí nezakládá.
+</MudText>
+
+@if (message is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3">@message</MudAlert>
+}
+
+<MudTable Items="rows" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm" Loading="rows is null">
+    <HeaderContent>
+        <MudTh>Honitba</MudTh>
+        <MudTh>Honitba (profil)</MudTh>
+        <MudTh>Členů</MudTh>
+        <MudTh>Zapnuto</MudTh>
+        <MudTh>Jen pro členy</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Honitba">@context.Name</MudTd>
+        <MudTd DataLabel="Honitba (profil)">@context.GroundName @(string.IsNullOrWhiteSpace(context.UhulCode) ? "" : $"({context.UhulCode})")</MudTd>
+        <MudTd DataLabel="Členů">@context.Members</MudTd>
+        <MudTd DataLabel="Zapnuto">
+            <MudSwitch T="bool" Value="context.IsEnabled" ValueChanged="@(v => Set(context, v, context.MembersOnly))" Color="Color.Primary" aria-label="@("Zapnout honitbu " + context.Name)" />
+        </MudTd>
+        <MudTd DataLabel="Jen pro členy">
+            <MudSwitch T="bool" Value="context.MembersOnly" ValueChanged="@(v => Set(context, context.IsEnabled, v))" Color="Color.Primary" aria-label="@("Jen pro členy " + context.Name)" />
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent><MudText Color="Color.Secondary">Žádné honitby.</MudText></NoRecordsContent>
+</MudTable>
+
+@code {
+    private IReadOnlyList<HonitbaRow>? rows;
+    private string? message;
+
+    protected override async Task OnInitializedAsync() => rows = await Admin.ListAsync();
+
+    private async Task Set(HonitbaRow row, bool enabled, bool membersOnly)
+    {
+        message = await Admin.SetAccessAsync(row.Id, enabled, membersOnly);
+        rows = await Admin.ListAsync();
+    }
+}

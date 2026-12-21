@@ -18,6 +18,14 @@ public class Tenant
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public string? Ico { get; set; }
+
+    /// <summary>Vypnutá honitba se nenabízí k přepnutí (domovská honitba uživatelů zůstává funkční).</summary>
+    public bool IsEnabled { get; set; } = true;
+
+    /// <summary>Přepnout do honitby smí jen ten, kdo v ní už je členem (podle e-mailu); člen se při přepnutí nezakládá.</summary>
+    public bool MembersOnly { get; set; }
+
+    /// <summary>Podle UpdatedAt se určuje výchozí honitba (nejstarší); změna přístupu ho proto nemění.</summary>
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 

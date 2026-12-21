@@ -66,11 +66,13 @@ public sealed class MemberClaimsTransformation : IClaimsTransformation
 
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IHttpContextAccessor _http;
+    private readonly TenantDirectory _directory;
 
-    public MemberClaimsTransformation(IDbContextFactory<AppDbContext> factory, IHttpContextAccessor http)
+    public MemberClaimsTransformation(IDbContextFactory<AppDbContext> factory, IHttpContextAccessor http, TenantDirectory directory)
     {
         _factory = factory;
         _http = http;
+        _directory = directory;
     }
 
     public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
@@ -98,7 +100,8 @@ public sealed class MemberClaimsTransformation : IClaimsTransformation
 
                 // Zvolená honitba z cookie platí jen pro web (ne pro mobilní token) a jen pro oprávněné.
                 if (canSwitch && src.AuthenticationType == IdentityConstants.ApplicationScheme
-                    && Guid.TryParse(_http.HttpContext?.Request.Cookies[HonitbaSwitch.CookieName], out var chosen) && chosen != homeTenantId)
+                    && Guid.TryParse(_http.HttpContext?.Request.Cookies[HonitbaSwitch.CookieName], out var chosen) && chosen != homeTenantId
+                    && _directory.Find(chosen) is { IsEnabled: true })
                 {
                     var email = member.Email ?? principal.FindFirst(ClaimTypes.Email)?.Value;
                     var other = email is null ? null

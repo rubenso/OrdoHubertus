@@ -70,6 +70,9 @@ public static class DatabaseSeeder
         CutTrebejiceEnclosure(db);
         db.SaveChanges();
 
+        EnsureCleanHonitba(db, options);
+        db.SaveChanges();
+
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
         foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
         {
@@ -82,7 +85,12 @@ public static class DatabaseSeeder
         LoadLabelOverrides(db, db.Tenants.OrderBy(t => t.UpdatedAt).ThenBy(t => t.Name).Select(t => t.Id).First());
     }
 
-    public const string DefaultHonitbaName = "MS Karvánek";
+    /// <summary>Výchozí honitba s dosavadními daty (vývojová); nejstarší, takže zůstává výchozí.</summary>
+    public const string DefaultHonitbaName = "MS Karvánek DEV";
+
+    /// <summary>Čistá honitba bez uživatelských dat, přístupná jen majiteli a hospodáři Vladislavu Dvořákovi.</summary>
+    public const string CleanHonitbaName = "MS Karvánek";
+    private const string CleanHospodarName = "Ing. Vladislav Dvořák";
     private const string SecondHonitbaName = "MS Naděje Komárov";
     private const string ThirdHonitbaName = "MS Hájek Vlastiboř";
 
@@ -91,6 +99,57 @@ public static class DatabaseSeeder
     {
         foreach (var t in db.Tenants.Where(t => t.Name == "Myslivecký spolek" || t.Name == "Myslivecký spolek Ukázka" || t.Name == "Třbějice" || t.Name == "Třebějice").ToList())
             t.Name = DefaultHonitbaName;
+
+        // Dosavadní honitba "MS Karvánek" se přejmenuje na DEV (jednou; název "MS Karvánek" pak patří čisté honitbě).
+        if (db.Tenants.Any(t => t.Name == DefaultHonitbaName)) return;
+        var current = db.Tenants.Where(t => t.Name == CleanHonitbaName).AsEnumerable().OrderBy(t => t.UpdatedAt).FirstOrDefault();
+        if (current is not null) current.Name = DefaultHonitbaName;
+    }
+
+    // Čistá honitba: kopie profilu honitby (kód ÚHÚL, hranice, mapa), bez členů, úlovků, akcí a bodů. Členové jsou jen majitel a hospodář.
+    private static void EnsureCleanHonitba(AppDbContext db, OrdoDataOptions options)
+    {
+        if (db.Tenants.Any(t => t.Name == CleanHonitbaName)) return;
+        var dev = db.Tenants.Where(t => t.Name == DefaultHonitbaName).AsEnumerable().OrderBy(t => t.UpdatedAt).FirstOrDefault();
+        if (dev is null) return;
+
+        var latest = db.Tenants.Select(t => t.UpdatedAt).AsEnumerable().DefaultIfEmpty(DateTime.UtcNow).Max();
+        var tenant = new Tenant { Name = CleanHonitbaName, UpdatedAt = latest.AddSeconds(1), MembersOnly = true };
+        db.Tenants.Add(tenant);
+
+        var source = db.Grounds.Where(g => g.TenantId == dev.Id).OrderBy(g => g.Name).FirstOrDefault();
+        db.Grounds.Add(source is null
+            ? new HuntingGround { TenantId = tenant.Id, Name = "Honitba " + CleanHonitbaName }
+            : new HuntingGround
+            {
+                TenantId = tenant.Id, Name = source.Name, Type = source.Type, Code = source.Code, UhulCode = source.UhulCode,
+                Region = source.Region, District = source.District, Note = source.Note, AreaHa = source.AreaHa, Municipality = source.Municipality,
+                HolderType = source.HolderType, HolderName = source.HolderName, HolderAddress = source.HolderAddress, HolderIco = source.HolderIco, HolderContact = source.HolderContact,
+                UserType = source.UserType, UserName = source.UserName, UserAddress = source.UserAddress, UserIco = source.UserIco, UserContact = source.UserContact,
+                MapLatitude = source.MapLatitude, MapLongitude = source.MapLongitude, MapZoom = source.MapZoom, BoundaryGeoJson = source.BoundaryGeoJson,
+            });
+
+        if (!string.IsNullOrWhiteSpace(options.OwnerEmail))
+        {
+            var owner = db.Members.Where(m => m.TenantId == dev.Id && m.Email == options.OwnerEmail).FirstOrDefault();
+            db.Members.Add(new Member
+            {
+                TenantId = tenant.Id,
+                FullName = owner?.FullName ?? "Tomáš Hanzálek",
+                Email = options.OwnerEmail,
+                Phone = owner?.Phone,
+                Role = owner is not null && Policies.IsHospodar(owner.Role) ? owner.Role : MemberRole.Manager,
+                IsAdmin = true,
+                Hunts = owner?.Hunts ?? true,
+                FirearmLicenseNumber = owner?.FirearmLicenseNumber,
+                FirearmLicenseValidTo = owner?.FirearmLicenseValidTo,
+                HuntingTicketNumber = owner?.HuntingTicketNumber,
+                HuntingTicketValidTo = owner?.HuntingTicketValidTo,
+            });
+        }
+
+        // Účet (přihlášení) se mu zřídí v Členech po zadání e-mailu.
+        db.Members.Add(new Member { TenantId = tenant.Id, FullName = CleanHospodarName, Role = MemberRole.Manager, IsAdmin = true, Hunts = true });
     }
 
     // Chybné přejmenování založilo druhou honitbu stejného názvu; zůstane ta nejstarší, ostatní se i s daty (kaskádou) smaží.

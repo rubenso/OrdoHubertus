@@ -129,8 +129,11 @@
                         <NavLink class="nav-link" href="hospodareni/tiskopisy" Match="NavLinkMatch.All">Tiskopisy</NavLink>
                     </NavGroup>
                 </NavGroup>
-                <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/ciselniky", "zaloha"])">
+                <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/ciselniky", "administrace/honitby", "zaloha"])">
                     <NavLink class="nav-link" href="administrace/ciselniky" Match="NavLinkMatch.All">Číselníky</NavLink>
+                    <AuthorizeView Policy="@Policies.Admin" Context="adm">
+                        <NavLink class="nav-link" href="administrace/honitby" Match="NavLinkMatch.All">Honitby</NavLink>
+                    </AuthorizeView>
                     <NavLink class="nav-link" href="zaloha" Match="NavLinkMatch.All">Záloha</NavLink>
                 </NavGroup>
             </AuthorizeView>

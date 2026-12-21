@@ -29,6 +29,23 @@ public sealed class TenantDirectory : IHonitbaDirectory
 
     public Tenant? Find(Guid id) => All().FirstOrDefault(t => t.Id == id);
 
+    public IReadOnlyList<Tenant> Selectable(string? email, Guid? homeTenantId, Guid currentTenantId)
+    {
+        var list = All().Where(t => t.IsEnabled || t.Id == currentTenantId || t.Id == homeTenantId).ToList();
+        var restricted = list.Where(t => t.MembersOnly && t.Id != currentTenantId && t.Id != homeTenantId).Select(t => t.Id).ToList();
+        if (restricted.Count == 0) return list;
+        var allowed = MemberOf(restricted, email);
+        return list.Where(t => !restricted.Contains(t.Id) || allowed.Contains(t.Id)).ToList();
+    }
+
+    /// <summary>Honitby ze seznamu, ve kterých existuje člen s tímto e-mailem.</summary>
+    public HashSet<Guid> MemberOf(IReadOnlyCollection<Guid> tenantIds, string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email) || tenantIds.Count == 0) return new();
+        using var db = _factory.CreateDbContext();
+        return db.Members.AsNoTracking().Where(m => tenantIds.Contains(m.TenantId) && m.Email == email).Select(m => m.TenantId).ToHashSet();
+    }
+
     public void Invalidate() => _cache = null;
 }
 
@@ -94,7 +111,7 @@ public static class HonitbaSwitch
             if (user.Identity?.IsAuthenticated != true || !user.CanSwitchHonitba()) return Results.Forbid();
 
             var form = await ctx.Request.ReadFormAsync();
-            if (!Guid.TryParse(form["id"], out var id) || directory.Find(id) is null) return Results.BadRequest();
+            if (!Guid.TryParse(form["id"], out var id) || directory.Find(id) is not { } target) return Results.BadRequest();
 
             if (user.GetHomeTenantId() == id)
             {
@@ -102,14 +119,18 @@ public static class HonitbaSwitch
                 return Results.LocalRedirect("~/");
             }
 
+            if (!target.IsEnabled) return Results.Forbid();
             if (user.GetHomeMemberId() is not { } homeMemberId) return Results.Forbid();
             await using var db = await factory.CreateDbContextAsync();
             var home = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == homeMemberId);
             var email = home?.Email ?? user.FindFirst(ClaimTypes.Email)?.Value;
             if (home is null || string.IsNullOrWhiteSpace(email)) return Results.Forbid();
 
+            var isMember = await db.Members.AnyAsync(m => m.TenantId == id && m.Email == email);
+            if (target.MembersOnly && !isMember) return Results.Forbid();
+
             // V cizí honitbě má uživatel vlastního člena (stejný e-mail a role), aby se k němu mohly vázat záznamy.
-            if (!await db.Members.AnyAsync(m => m.TenantId == id && m.Email == email))
+            if (!isMember)
             {
                 db.Members.Add(new Member { TenantId = id, FullName = home.FullName, Email = email, Role = home.Role });
                 await db.SaveChangesAsync();

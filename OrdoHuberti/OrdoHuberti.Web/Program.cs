@@ -35,6 +35,7 @@ builder.Services.AddOrdoHuberti(o =>
     o.JournalMode = journalMode;
     o.SeedDemoData = builder.Environment.IsDevelopment();
     o.CreateDefaultTenant = true;
+    o.OwnerEmail = builder.Configuration["Honitby:OwnerEmail"];
 });
 
 // Přihlašovací účty jsou v samostatné databázi; role a údaje o členech v hlavní.
@@ -82,6 +83,7 @@ builder.Services.AddSingleton<TenantDirectory>();
 builder.Services.AddSingleton<IHonitbaDirectory>(sp => sp.GetRequiredService<TenantDirectory>());
 builder.Services.AddScoped<ITenantContext, PrincipalTenantContext>();
 builder.Services.AddScoped<IAccountAdmin, AccountAdmin>();
+builder.Services.AddScoped<HonitbyAdmin>();
 builder.Services.AddSingleton<IWelcomeMailer, WelcomeMailer>();
 builder.Services.AddSingleton<PasswordLinks>();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = PasswordLinks.Lifetime);

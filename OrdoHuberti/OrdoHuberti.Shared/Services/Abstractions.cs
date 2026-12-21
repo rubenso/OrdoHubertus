@@ -12,6 +12,9 @@ public interface ITenantContext
 public interface IHonitbaDirectory
 {
     IReadOnlyList<Tenant> All();
+
+    /// <summary>Honitby nabízené uživateli k přepnutí: bez vypnutých a bez těch „jen pro členy“, kde uživatel (podle e-mailu) není členem. Aktuální a domovská honitba zůstávají.</summary>
+    IReadOnlyList<Tenant> Selectable(string? email, Guid? homeTenantId, Guid currentTenantId);
 }
 
 public interface IMemberService

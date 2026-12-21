@@ -9,7 +9,7 @@
             <AntiforgeryToken />
             <label for="honitba-select">Honitba</label>
             <select id="honitba-select" name="id" onchange="this.form.submit()">
-                @foreach (var t in directory.All())
+                @foreach (var t in directory.Selectable(auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, auth.User.GetHomeTenantId(), Tenant.Current.Id))
                 {
                     <option value="@t.Id" selected="@(t.Id == Tenant.Current.Id)">@t.Name</option>
                 }
