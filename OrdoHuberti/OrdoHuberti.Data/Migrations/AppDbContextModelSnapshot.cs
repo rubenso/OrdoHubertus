@@ -1218,6 +1218,12 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TitleAfter")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TitleBefore")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 

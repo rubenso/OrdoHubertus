@@ -39,7 +39,7 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Jméno">
-            @context.FullName
+            @context.DisplayName
             <MudText Typo="Typo.caption" Color="Color.Secondary">@context.Phone @context.Email</MudText>
         </MudTd>
         <MudTd DataLabel="Role">
@@ -117,7 +117,9 @@
     <Modal Title="@(editingIsNew ? "Nový člen" : $"Upravit: {editingName}")" Large="true" OnClose="CloseEdit">
         <EditForm Model="model" OnValidSubmit="SaveEdit" FormName="edit-member">
             <MudGrid Spacing="2">
-                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.FullName" Label="Jméno a příjmení" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
+                <MudItem xs="12" md="2"><MudTextField @bind-Value="model.TitleBefore" Label="Titul před" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="50" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField @bind-Value="model.FullName" Label="Jméno a příjmení" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
+                <MudItem xs="12" md="4"><MudTextField @bind-Value="model.TitleAfter" Label="Titul za" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="50" /></MudItem>
                 <MudItem xs="12" md="4"><MudTextField @bind-Value="model.Email" Label="E-mail" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" /></MudItem>
                 <MudItem xs="12" md="4"><PhoneField @bind-Value="model.Phone" /></MudItem>
                 <MudItem xs="12" md="4">
@@ -301,7 +303,7 @@
         editingName = m.FullName;
         editing = new Member
         {
-            Id = m.Id, FullName = m.FullName, Email = m.Email, Phone = m.Phone,
+            Id = m.Id, FullName = m.FullName, TitleBefore = m.TitleBefore, TitleAfter = m.TitleAfter, Email = m.Email, Phone = m.Phone,
             FirearmLicenseNumber = m.FirearmLicenseNumber, HuntingTicketNumber = m.HuntingTicketNumber,
             FirearmLicenseValidTo = m.FirearmLicenseValidTo, HuntingTicketValidTo = m.HuntingTicketValidTo,
             FeePaid = m.FeePaid, BrigadeHours = m.BrigadeHours, Role = m.Role, IsAdmin = m.IsAdmin, Hunts = m.Hunts,

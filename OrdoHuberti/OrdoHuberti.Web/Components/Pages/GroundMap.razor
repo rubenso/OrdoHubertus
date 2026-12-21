@@ -303,7 +303,7 @@
     private async Task RefreshHarvestsAsync()
     {
         if (module is null || mapId is null) return;
-        var names = memberList.ToDictionary(m => m.Id, m => m.FullName);
+        var names = memberList.ToDictionary(m => m.Id, m => m.DisplayName);
         var game = await Catalog.GetAsync();
         var records = (await Harvest.GetRecordsAsync(DateTime.Today.Year))
             .Where(r => r.Latitude is not null && r.Longitude is not null)

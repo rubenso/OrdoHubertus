@@ -256,9 +256,9 @@
         {
             // Osobní upozornění vidí výbor u všech, ostatní jen u sebe.
             if (!staff && m.Id != myId) continue;
-            if (m.FirearmLicenseValidTo is { } z && z <= limit) warnings.Add($"{m.FullName}: zbrojní průkaz platí do {z:d. M. yyyy}");
-            if (m.HuntingTicketValidTo is { } l && l <= limit) warnings.Add($"{m.FullName}: lovecký lístek platí do {l:d. M. yyyy}");
-            if (!m.FeePaid && Policies.PaysFee(m.Role)) warnings.Add($"{m.FullName}: nezaplacený členský příspěvek");
+            if (m.FirearmLicenseValidTo is { } z && z <= limit) warnings.Add($"{m.DisplayName}: zbrojní průkaz platí do {z:d. M. yyyy}");
+            if (m.HuntingTicketValidTo is { } l && l <= limit) warnings.Add($"{m.DisplayName}: lovecký lístek platí do {l:d. M. yyyy}");
+            if (!m.FeePaid && Policies.PaysFee(m.Role)) warnings.Add($"{m.DisplayName}: nezaplacený členský příspěvek");
         }
     }
 }

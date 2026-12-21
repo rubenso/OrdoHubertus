@@ -56,6 +56,8 @@ internal sealed class EfMemberService : EfServiceBase, IMemberService
         var m = await db.Members.FirstOrDefaultAsync(x => x.Id == member.Id && x.TenantId == tid);
         if (m is null) return;
         m.FullName = member.FullName.Trim();
+        m.TitleBefore = Trim(member.TitleBefore);
+        m.TitleAfter = Trim(member.TitleAfter);
         m.Email = string.IsNullOrWhiteSpace(member.Email) ? null : member.Email.Trim();
         m.Phone = string.IsNullOrWhiteSpace(member.Phone) ? null : member.Phone.Trim();
         m.FirearmLicenseNumber = Trim(member.FirearmLicenseNumber);

@@ -72,6 +72,19 @@ public enum MemberRole { Member, Guest, Manager, Chairman, Treasurer, Admin, Bea
 public class Member : TenantEntity
 {
     public string FullName { get; set; } = "";
+    public string? TitleBefore { get; set; }
+    public string? TitleAfter { get; set; }
+
+    /// <summary>Jméno s tituly: "Ing. Jan Novák, Ph.D.". Není ukládáno, FullName zůstává jménem bez titulů.</summary>
+    public string DisplayName
+    {
+        get
+        {
+            var core = string.Join(' ', new[] { TitleBefore?.Trim(), FullName?.Trim() }.Where(s => !string.IsNullOrEmpty(s)));
+            return string.IsNullOrWhiteSpace(TitleAfter) ? core : core.Length == 0 ? TitleAfter.Trim() : core + ", " + TitleAfter.Trim();
+        }
+    }
+
     public string? Email { get; set; }
     public string? Phone { get; set; }
     public MemberRole Role { get; set; } = MemberRole.Member;

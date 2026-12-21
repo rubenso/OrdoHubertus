@@ -63,7 +63,7 @@ public sealed class SyncServer
         else if (!Policies.IsStaff(role))
             members = members.Select(m => m.Id == caller.MemberId ? m : new Member
             {
-                Id = m.Id, TenantId = m.TenantId, FullName = m.FullName, Role = m.Role,
+                Id = m.Id, TenantId = m.TenantId, FullName = m.FullName, TitleBefore = m.TitleBefore, TitleAfter = m.TitleAfter, Role = m.Role,
                 UpdatedAt = m.UpdatedAt, IsDeleted = m.IsDeleted,
             }).ToList();
         set.Members = members;
@@ -183,7 +183,7 @@ public sealed class SyncServer
                 }
                 else if (cur.UpdatedAt <= inc.UpdatedAt)
                 {
-                    cur.FullName = inc.FullName; cur.Email = inc.Email; cur.Phone = inc.Phone; cur.Role = inc.Role;
+                    cur.FullName = inc.FullName; cur.TitleBefore = inc.TitleBefore; cur.TitleAfter = inc.TitleAfter; cur.Email = inc.Email; cur.Phone = inc.Phone; cur.Role = inc.Role;
                     cur.FirearmLicenseValidTo = inc.FirearmLicenseValidTo; cur.HuntingTicketValidTo = inc.HuntingTicketValidTo;
                     cur.FirearmLicenseNumber = inc.FirearmLicenseNumber; cur.HuntingTicketNumber = inc.HuntingTicketNumber;
                     cur.FeePaid = inc.FeePaid; cur.BrigadeHours = inc.BrigadeHours; cur.Hunts = inc.Hunts;

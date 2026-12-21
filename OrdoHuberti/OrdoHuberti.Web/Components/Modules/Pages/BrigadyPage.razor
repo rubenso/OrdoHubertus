@@ -48,7 +48,7 @@
 
     protected override async Task OnInitializedAsync() => members = await Members.GetAllAsync();
 
-    private string Name(Guid? id) => members.FirstOrDefault(m => m.Id == id)?.FullName ?? "—";
+    private string Name(Guid? id) => members.FirstOrDefault(m => m.Id == id)?.DisplayName ?? "—";
 
     private static IEnumerable<BrigadeEntry> Sort(IEnumerable<BrigadeEntry> all) => all.OrderByDescending(b => b.Date);
 

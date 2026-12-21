@@ -51,7 +51,7 @@
         <MudTd DataLabel="Datum">@context.Date.ToString("d. M. yyyy")</MudTd>
         <MudTd DataLabel="Druh">@lookup.Species(context.GameId)</MudTd>
         <MudTd DataLabel="Kategorie">@lookup.Category(context.GameId)</MudTd>
-        <MudTd DataLabel="Lovec">@members.FirstOrDefault(m => m.Id == context.MemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Lovec">@members.FirstOrDefault(m => m.Id == context.MemberId)?.DisplayName</MudTd>
         <MudTd DataLabel="Váha">@(context.WeightKg is { } w ? $"{w} kg" : "")</MudTd>
         <MudTd DataLabel="Místo">
             @context.Place

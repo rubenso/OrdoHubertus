@@ -20,7 +20,7 @@
         <MudTd DataLabel="Platnost">@g.ValidFrom.ToString("d. M. yyyy") – @g.ValidTo.ToString("d. M. yyyy")</MudTd>
         <MudTd DataLabel="Rozsah">@g.Scope</MudTd>
         <MudTd DataLabel="Poplatek" Style="text-align:right">@g.Fee.ToString("N0") Kč @(g.Paid ? "✔" : "")</MudTd>
-        <MudTd DataLabel="Vystavil">@members.FirstOrDefault(m => m.Id == g.IssuedByMemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Vystavil">@members.FirstOrDefault(m => m.Id == g.IssuedByMemberId)?.DisplayName</MudTd>
         <MudTd DataLabel="Stav">
             @if (g.ValidTo < Today) { <MudChip T="string" Size="Size.Small">prošla</MudChip> }
             else if (g.ValidFrom > Today) { <MudChip T="string" Size="Size.Small" Color="Color.Info">budoucí</MudChip> }

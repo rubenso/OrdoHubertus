@@ -16,7 +16,7 @@ public static class CsvExport
 
             var rows = new List<string[]> { new[] { "Jméno", "E-mail", "Telefon", "Role", "Zbrojní průkaz č.", "Zbrojní průkaz do", "Lovecký lístek č.", "Lovecký lístek do", "Příspěvek zaplacen", "Brigády (h)" } };
             foreach (var m in await members.GetAllAsync())
-                rows.Add(new[] { Text(m.FullName), Text(m.Email), Text(m.Phone), Text(m.Role.Cz()), Text(m.FirearmLicenseNumber), Date(m.FirearmLicenseValidTo), Text(m.HuntingTicketNumber), Date(m.HuntingTicketValidTo), Policies.PaysFee(m.Role) ? (m.FeePaid ? "ano" : "ne") : "neplatí", Number(m.BrigadeHours) });
+                rows.Add(new[] { Text(m.DisplayName), Text(m.Email), Text(m.Phone), Text(m.Role.Cz()), Text(m.FirearmLicenseNumber), Date(m.FirearmLicenseValidTo), Text(m.HuntingTicketNumber), Date(m.HuntingTicketValidTo), Policies.PaysFee(m.Role) ? (m.FeePaid ? "ano" : "ne") : "neplatí", Number(m.BrigadeHours) });
 
             return File(rows, $"clenove-{DateTime.Today:yyyyMMdd}.csv");
         }).RequireAuthorization(Policies.Staff);
@@ -29,7 +29,7 @@ public static class CsvExport
             var year = rok is >= 1990 and <= 2100 ? rok.Value : DateTime.Today.Year;
             var manage = Policies.IsManage(role);
             var myId = user.GetMemberId();
-            var names = (await members.GetAllAsync()).ToDictionary(m => m.Id, m => m.FullName);
+            var names = (await members.GetAllAsync()).ToDictionary(m => m.Id, m => m.DisplayName);
             var game = await catalog.GetAsync();
 
             var rows = new List<string[]> { new[] { "Datum", "Druh", "Kategorie", "Lovec", "Váha (kg)", "Místo", "Šířka", "Délka", "Poznámka" } };

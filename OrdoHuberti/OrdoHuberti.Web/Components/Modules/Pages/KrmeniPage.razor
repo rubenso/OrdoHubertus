@@ -33,7 +33,7 @@
         <MudTd DataLabel="Místo">@(points.FirstOrDefault(p => p.Id == f.PointId)?.Name ?? "—")</MudTd>
         <MudTd DataLabel="Krmivo">@f.Feed.Cz()</MudTd>
         <MudTd DataLabel="Množství" Style="text-align:right">@f.QuantityKg.ToString("0.#") kg</MudTd>
-        <MudTd DataLabel="Zapsal">@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Zapsal">@members.FirstOrDefault(m => m.Id == f.MemberId)?.DisplayName</MudTd>
         <MudTd DataLabel="Poznámka">@f.Note</MudTd>
     </Row>
     <Form Context="f">

@@ -35,7 +35,7 @@
         <MudTd DataLabel="Částka" Style="text-align:right">
             <MudText Color="@(e.Kind == LedgerKind.Income ? Color.Success : Color.Error)">@Money(e.Kind == LedgerKind.Income ? e.Amount : -e.Amount)</MudText>
         </MudTd>
-        <MudTd DataLabel="Člen">@members.FirstOrDefault(m => m.Id == e.MemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Člen">@members.FirstOrDefault(m => m.Id == e.MemberId)?.DisplayName</MudTd>
         <MudTd DataLabel="Doklad">@e.DocumentNumber</MudTd>
         <MudTd DataLabel="Popis">@e.Description</MudTd>
     </Row>

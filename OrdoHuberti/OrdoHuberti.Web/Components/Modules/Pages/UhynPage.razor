@@ -23,7 +23,7 @@
         <MudTd DataLabel="Kategorie">@lookup.Category(f.GameId)</MudTd>
         <MudTd DataLabel="Příčina">@f.Cause.Cz()</MudTd>
         <MudTd DataLabel="Nahlášeno veterináři">@(f.ReportedToVet ? "ano" : "ne")</MudTd>
-        <MudTd DataLabel="Nálezce">@members.FirstOrDefault(m => m.Id == f.MemberId)?.FullName</MudTd>
+        <MudTd DataLabel="Nálezce">@members.FirstOrDefault(m => m.Id == f.MemberId)?.DisplayName</MudTd>
         <MudTd>
             @if (f.Latitude is { } la && f.Longitude is { } lo)
             {

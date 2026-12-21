@@ -3,7 +3,7 @@
            Clearable="true" AnchorOrigin="Origin.BottomCenter">
     @foreach (var m in Members)
     {
-        <MudSelectItem T="Guid?" Value="@((Guid?)m.Id)">@m.FullName</MudSelectItem>
+        <MudSelectItem T="Guid?" Value="@((Guid?)m.Id)">@m.DisplayName</MudSelectItem>
     }
 </MudSelect>
 

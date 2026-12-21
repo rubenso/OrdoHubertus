@@ -44,7 +44,7 @@
                 var eventId = e.Id;
                 var memberId = m.Id;
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <span class="flex-grow-1">@m.FullName</span>
+                    <span class="flex-grow-1">@m.DisplayName</span>
                     <div style="min-width:10rem">
                         <EnumSelect T="AttendanceStatus" Value="status" ValueChanged="s => SetStatus(eventId, memberId, s)" />
                     </div>

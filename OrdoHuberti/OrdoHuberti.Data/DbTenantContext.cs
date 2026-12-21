@@ -34,6 +34,12 @@ public sealed class DbTenantContext : ITenantContext
     private static Tenant Placeholder() => new() { Id = Guid.Empty, Name = "Nepřipojeno" };
 }
 
+/// <summary>Zadání pro založení honitby v zákaznické instanci.</summary>
+public sealed record ProvisionRequest(
+    string TenantName, string? Ico, string? GroundName, string? UhulCode, decimal AreaHa, double? Latitude, double? Longitude,
+    string? HospodarName, string? HospodarEmail, string? HospodarPhone, bool HospodarHunts = true,
+    string? HospodarTitleBefore = null, string? HospodarTitleAfter = null);
+
 public static class DatabaseSeeder
 {
     public static void Initialize(IDbContextFactory<AppDbContext> factory, OrdoDataOptions options)
@@ -71,6 +77,7 @@ public static class DatabaseSeeder
         db.SaveChanges();
 
         EnsureCleanHonitba(db, options);
+        SplitHospodarTitle(db);
         db.SaveChanges();
 
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
@@ -85,12 +92,42 @@ public static class DatabaseSeeder
         LoadLabelOverrides(db, db.Tenants.OrderBy(t => t.UpdatedAt).ThenBy(t => t.Name).Select(t => t.Id).First());
     }
 
+    /// <summary>
+    /// Založí v databázi zákaznické instance honitbu (spolek, profil honitby, hospodáře a výchozí číselníky) bez ukázkových dat.
+    /// Opakované volání se stejným názvem nic neduplikuje a vrátí Id existující honitby.
+    /// </summary>
+    public static Guid ProvisionTenant(IDbContextFactory<AppDbContext> factory, ProvisionRequest request)
+    {
+        using var db = factory.CreateDbContext();
+        var existing = db.Tenants.Where(t => t.Name == request.TenantName).Select(t => t.Id).FirstOrDefault();
+        if (existing != Guid.Empty) return existing;
+
+        var latest = db.Tenants.Select(t => t.UpdatedAt).AsEnumerable().DefaultIfEmpty(DateTime.UtcNow).Max();
+        var tenant = new Tenant { Name = request.TenantName, Ico = request.Ico, UpdatedAt = latest.AddSeconds(1), MembersOnly = true };
+        db.Tenants.Add(tenant);
+        db.Grounds.Add(new HuntingGround
+        {
+            TenantId = tenant.Id, Name = request.GroundName ?? "Honitba " + request.TenantName, UhulCode = request.UhulCode,
+            AreaHa = request.AreaHa, MapLatitude = request.Latitude, MapLongitude = request.Longitude, MapZoom = request.Latitude is null ? null : 13,
+        });
+        if (!string.IsNullOrWhiteSpace(request.HospodarName))
+            db.Members.Add(new Member { TenantId = tenant.Id, FullName = request.HospodarName, TitleBefore = request.HospodarTitleBefore, TitleAfter = request.HospodarTitleAfter, Email = request.HospodarEmail, Phone = request.HospodarPhone, Role = MemberRole.Manager, IsAdmin = true, Hunts = request.HospodarHunts });
+        db.SaveChanges();
+
+        SeedGameSeasons(db, tenant.Id);
+        SeedLookupLabels(db, tenant.Id);
+        SeedPlanParameters(db, tenant.Id);
+        db.SaveChanges();
+        return tenant.Id;
+    }
+
     /// <summary>Výchozí honitba s dosavadními daty (vývojová); nejstarší, takže zůstává výchozí.</summary>
     public const string DefaultHonitbaName = "MS Karvánek DEV";
 
     /// <summary>Čistá honitba bez uživatelských dat, přístupná jen majiteli a hospodáři Vladislavu Dvořákovi.</summary>
     public const string CleanHonitbaName = "MS Karvánek";
-    private const string CleanHospodarName = "Ing. Vladislav Dvořák";
+    private const string CleanHospodarName = "Vladislav Dvořák";
+    private const string CleanHospodarTitle = "Ing.";
     private const string SecondHonitbaName = "MS Naděje Komárov";
     private const string ThirdHonitbaName = "MS Hájek Vlastiboř";
 
@@ -149,7 +186,17 @@ public static class DatabaseSeeder
         }
 
         // Účet (přihlášení) se mu zřídí v Členech po zadání e-mailu.
-        db.Members.Add(new Member { TenantId = tenant.Id, FullName = CleanHospodarName, Role = MemberRole.Manager, IsAdmin = true, Hunts = true });
+        db.Members.Add(new Member { TenantId = tenant.Id, FullName = CleanHospodarName, TitleBefore = CleanHospodarTitle, Role = MemberRole.Manager, IsAdmin = true, Hunts = true });
+    }
+
+    // Titul byl dříve součástí jména; po zavedení samostatných polí se rozdělí (jen jednorázově pro dosud nezařazené záznamy).
+    private static void SplitHospodarTitle(AppDbContext db)
+    {
+        foreach (var m in db.Members.IgnoreQueryFilters().Where(m => m.FullName == "Ing. " + CleanHospodarName && m.TitleBefore == null).ToList())
+        {
+            m.TitleBefore = CleanHospodarTitle;
+            m.FullName = CleanHospodarName;
+        }
     }
 
     // Chybné přejmenování založilo druhou honitbu stejného názvu; zůstane ta nejstarší, ostatní se i s daty (kaskádou) smaží.

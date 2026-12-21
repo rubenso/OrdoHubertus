@@ -209,9 +209,9 @@ public sealed class DianaDataAnswers
         if (Policies.IsStaff(role))
         {
             var members = (await _members.GetAllAsync()).Where(m => m.Role != MemberRole.Guest).ToDictionary(m => m.Id);
-            var yes = e.Attendances.Where(a => a.Status == AttendanceStatus.Yes && members.ContainsKey(a.MemberId)).Select(a => members[a.MemberId].FullName).Order().ToList();
+            var yes = e.Attendances.Where(a => a.Status == AttendanceStatus.Yes && members.ContainsKey(a.MemberId)).Select(a => members[a.MemberId].DisplayName).Order().ToList();
             var answered = e.Attendances.Where(a => a.Status != AttendanceStatus.Pending).Select(a => a.MemberId).ToHashSet();
-            var silent = members.Values.Where(m => !answered.Contains(m.Id)).Select(m => m.FullName).Order().ToList();
+            var silent = members.Values.Where(m => !answered.Contains(m.Id)).Select(m => m.DisplayName).Order().ToList();
             if (yes.Count > 0) sb.Append("\nPřijdou: ").Append(string.Join(", ", yes)).Append('.');
             if (silent.Count > 0) sb.Append("\nNepotvrdili: ").Append(string.Join(", ", silent.Take(20))).Append(silent.Count > 20 ? $" a dalších {silent.Count - 20}." : ".");
         }
