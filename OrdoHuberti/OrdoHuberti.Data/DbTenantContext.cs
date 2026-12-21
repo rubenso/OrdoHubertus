@@ -79,6 +79,8 @@ public static class DatabaseSeeder
         EnsureCleanHonitba(db, options);
         SplitHospodarTitle(db);
         db.SaveChanges();
+        CopyDevDataToClean(db);
+        db.SaveChanges();
 
         // Doby lovu se doplní i spolkům, které vznikly před jejich zavedením.
         foreach (var tenantId in db.Tenants.Select(t => t.Id).ToList())
@@ -187,6 +189,89 @@ public static class DatabaseSeeder
 
         // Účet (přihlášení) se mu zřídí v Členech po zadání e-mailu.
         db.Members.Add(new Member { TenantId = tenant.Id, FullName = CleanHospodarName, TitleBefore = CleanHospodarTitle, Role = MemberRole.Manager, IsAdmin = true, Hunts = true });
+    }
+
+    // Data z DEV, která nejsou vázaná na osobu (akce bez účasti, leče, místa srazu, plány, dokumenty, škody, sčítání, oznámení bez autora),
+    // se přenesou do čisté honitby. Kategorie se přenáší jen když v ní čistá honitba nemá nic (ani smazané záznamy), takže se nic neduplikuje
+    // a smazané se neobnoví. Členové, body zájmu a vše vázané na člena (úlovky, brigády, pokladna, krmení, nálezy, polohy, zprávy) se nekopírují.
+    private static void CopyDevDataToClean(AppDbContext db)
+    {
+        var dev = db.Tenants.Where(t => t.Name == DefaultHonitbaName).AsEnumerable().OrderBy(t => t.UpdatedAt).FirstOrDefault();
+        var clean = db.Tenants.FirstOrDefault(t => t.Name == CleanHonitbaName);
+        if (dev is null || clean is null) return;
+        var d = dev.Id;
+        var c = clean.Id;
+
+        bool CleanIsEmpty<T>(IQueryable<T> set) where T : TenantEntity => !set.IgnoreQueryFilters().Any(x => x.TenantId == c);
+        List<T> Source<T>(IQueryable<T> set) where T : TenantEntity => set.IgnoreQueryFilters().Where(x => x.TenantId == d && !x.IsDeleted).ToList();
+
+        // Řádky seznamu zvěře mají v každé honitbě vlastní Id; páruje se podle skupiny, druhu a kategorie.
+        var devGames = db.GameSeasons.IgnoreQueryFilters().Where(s => s.TenantId == d).ToList();
+        var cleanGames = db.GameSeasons.IgnoreQueryFilters().Where(s => s.TenantId == c).ToList();
+        Guid? MapGame(Guid id)
+        {
+            var s = devGames.FirstOrDefault(x => x.Id == id);
+            return s is null ? null : cleanGames.FirstOrDefault(x => x.Category == s.Category && x.SpeciesName == s.SpeciesName && x.AgeSexCategory == s.AgeSexCategory)?.Id;
+        }
+
+        T Clone<T>(T source) where T : TenantEntity
+        {
+            var copy = (T)db.Entry(source).CurrentValues.ToObject();
+            copy.Id = Guid.NewGuid();
+            copy.TenantId = c;
+            copy.IsDeleted = false;
+            return copy;
+        }
+
+        void CopyAll<T>(DbSet<T> set, IEnumerable<T> items, Func<T, bool>? adjust = null) where T : TenantEntity
+        {
+            foreach (var item in items)
+            {
+                var copy = Clone(item);
+                if (adjust is null || adjust(copy)) set.Add(copy);
+            }
+        }
+
+        if (CleanIsEmpty(db.Events)) CopyAll(db.Events, Source(db.Events));
+        if (CleanIsEmpty(db.Lece)) CopyAll(db.Lece, Source(db.Lece));
+        if (CleanIsEmpty(db.MeetingPlaces)) CopyAll(db.MeetingPlaces, Source(db.MeetingPlaces));
+        if (CleanIsEmpty(db.Documents)) CopyAll(db.Documents, Source(db.Documents));
+        if (CleanIsEmpty(db.Damages)) CopyAll(db.Damages, Source(db.Damages));
+        if (CleanIsEmpty(db.Announcements)) CopyAll(db.Announcements, Source(db.Announcements).Where(a => a.AuthorMemberId is null));
+
+        if (CleanIsEmpty(db.GameCounts))
+            CopyAll(db.GameCounts, Source(db.GameCounts), n =>
+            {
+                if (MapGame(n.GameId) is not { } g) return false;
+                n.GameId = g;
+                return true;
+            });
+
+        if (CleanIsEmpty(db.PlanItems))
+            CopyAll(db.PlanItems, Source(db.PlanItems), n =>
+            {
+                if (MapGame(n.GameId) is not { } g) return false;
+                n.GameId = g;
+                n.Id = HarvestPlanItem.CreateId(c, n.Year, g);
+                return true;
+            });
+
+        if (CleanIsEmpty(db.HuntPlans))
+        {
+            foreach (var plan in Source(db.HuntPlans))
+            {
+                var newPlan = Clone(plan);
+                db.HuntPlans.Add(newPlan);
+                foreach (var line in Source(db.HuntPlanLines).Where(l => l.PlanId == plan.Id))
+                {
+                    if (MapGame(line.GameId) is not { } g) continue;
+                    var newLine = Clone(line);
+                    newLine.PlanId = newPlan.Id;
+                    newLine.GameId = g;
+                    db.HuntPlanLines.Add(newLine);
+                }
+            }
+        }
     }
 
     // Titul byl dříve součástí jména; po zavedení samostatných polí se rozdělí (jen jednorázově pro dosud nezařazené záznamy).

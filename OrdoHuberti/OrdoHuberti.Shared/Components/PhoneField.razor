@@ -11,9 +11,9 @@
 </div>
 
 @code {
-    // Pořadí: Slovensko, Polsko, Rakousko, Německo; česká předvolba je poslední, aby se stávající česká čísla nepřepisovala.
+    // Výchozí je česká předvolba (první v seznamu); číslo bez známé předvolby zůstane beze změny.
     private static readonly (string Code, string Name)[] Prefixes =
-        { ("+421", "SK"), ("+48", "PL"), ("+43", "AT"), ("+49", "DE"), ("+420", "CZ") };
+        { ("+420", "CZ"), ("+421", "SK"), ("+48", "PL"), ("+43", "AT"), ("+49", "DE") };
 
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
