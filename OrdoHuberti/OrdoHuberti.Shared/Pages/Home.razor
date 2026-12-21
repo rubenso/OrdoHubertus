@@ -77,48 +77,50 @@
             </QuickCard>
         </MudItem>
     </AuthorizeView>
-    <AuthorizeView>
-        <MudItem xs="12">
-            <QuickCard Icon="📅" Title="Akce" Description="Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.">
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="akce">Zobrazit akce</MudButton>
-                <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="akce?pridat=1">Přidat akci</MudButton>
-                </AuthorizeView>
-            </QuickCard>
-        </MudItem>
-    </AuthorizeView>
-    <AuthorizeView Policy="@Policies.MapView">
-        <MudItem xs="12">
-            <AuthorizeView Policy="@Policies.FullMember" Context="full">
-                <Authorized>
-                    <QuickCard Icon="🗺️" Title="Honitba"
-                               Description="@("Body zájmu (posedy, krmeliště, solítka) s navigací" + (Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby") + ".")">
-                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</MudButton>
-                        <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="honitba?pridat=1">Přidat bod</MudButton>
-                        </AuthorizeView>
-                    </QuickCard>
-                </Authorized>
-                <NotAuthorized>
-                    @if (!Auth.SupportsInlineLogin)
-                    {
-                        <QuickCard Icon="🗺️" Title="Honitba" Description="Mapa s hranicí honitby (jen prohlížení).">
-                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="honitba/mapa">Otevřít mapu</MudButton>
-                        </QuickCard>
-                    }
-                </NotAuthorized>
-            </AuthorizeView>
-        </MudItem>
-    </AuthorizeView>
-</MudGrid>
-</MudItem>
+    </MudGrid>
+    </MudItem>
 
-<MudItem xs="12" md="7" lg="9">
-<MudGrid Spacing="3">
-<MudItem xs="12" lg="7">
-    <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
-    <PlanProgressTable Items="progress" />
-</MudItem>
+    <MudItem xs="12" md="7" lg="9">
+    <MudGrid Spacing="3">
+    <MudItem xs="12" lg="7">
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
+        <PlanProgressTable Items="progress" />
+        <MudGrid Spacing="2" Class="mt-3">
+        <AuthorizeView>
+            <MudItem xs="12" sm="6">
+                <QuickCard Icon="📅" Title="Akce" Description="Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="akce">Zobrazit akce</MudButton>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="akce?pridat=1">Přidat akci</MudButton>
+                    </AuthorizeView>
+                </QuickCard>
+            </MudItem>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Policies.MapView">
+            <MudItem xs="12" sm="6">
+                <AuthorizeView Policy="@Policies.FullMember" Context="full">
+                    <Authorized>
+                        <QuickCard Icon="🗺️" Title="Honitba"
+                                   Description="@("Body zájmu (posedy, krmeliště, solítka) s navigací" + (Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby") + ".")">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</MudButton>
+                            <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="honitba?pridat=1">Přidat bod</MudButton>
+                            </AuthorizeView>
+                        </QuickCard>
+                    </Authorized>
+                    <NotAuthorized>
+                        @if (!Auth.SupportsInlineLogin)
+                        {
+                            <QuickCard Icon="🗺️" Title="Honitba" Description="Mapa s hranicí honitby (jen prohlížení).">
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="honitba/mapa">Otevřít mapu</MudButton>
+                            </QuickCard>
+                        }
+                    </NotAuthorized>
+                </AuthorizeView>
+            </MudItem>
+        </AuthorizeView>
+        </MudGrid>
+    </MudItem>
 <MudItem xs="12" lg="5">
     <div class="mb-3">
         <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Nejbližší akce</MudText>
