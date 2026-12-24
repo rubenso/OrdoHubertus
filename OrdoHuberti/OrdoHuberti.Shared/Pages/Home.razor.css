@@ -1,26 +1,12 @@
 /* Zvěř v době lovu: svislý běžící seznam (vertical ticker). */
-/* Plán a upozornění se na širokých obrazovkách rolují uvnitř bloku, aby Přehled zůstal na jedné obrazovce. */
-@media (min-width: 992px) {
-    .home-scroll {
-        max-height: calc(100vh - 32rem);
-        min-height: 8rem;
-        overflow-y: auto;
-    }
-
-    .home-scroll-sm {
-        max-height: 6rem;
-        overflow-y: auto;
-    }
-}
-
 .hunt-ticker {
-    max-height: 10rem;
+    max-height: 14rem;
     overflow: hidden;
     outline: none;
 }
 
 .hunt-ticker-run {
-    height: 10rem;
+    height: 14rem;
     -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
     mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
 }

@@ -2,10 +2,10 @@
 @inject IWeatherService Weather
 @inject IAuthService Auth
 
-<MudPaper Elevation="1" Class="@("weather-card h-100 " + (Minimal ? "pa-2 px-3" : "pa-3"))" aria-label="Počasí v honitbě">
-    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 @(Minimal ? "mb-1" : "mb-2")">
-        <MudText Typo="@(Minimal ? Typo.subtitle2 : Typo.subtitle1)" Class="fw-semibold" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
-        @if (place is not null && !Minimal)
+<MudPaper Elevation="1" Class="weather-card pa-3 h-100" aria-label="Počasí v honitbě">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <MudText Typo="Typo.subtitle1" Class="fw-semibold" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
+        @if (place is not null)
         {
             <MudText Typo="Typo.caption" Color="Color.Secondary">@place</MudText>
         }
@@ -52,38 +52,28 @@
                     </MudExpansionPanel>
                 </MudExpansionPanels>
             }
-            else if (Minimal)
-            {
-            // Přehled na webu: jeden řádek s aktuálním stavem, zbytek se rozbalí.
-            <div class="d-flex flex-wrap align-items-center column-gap-3">
-                <span class="weather-icon-sm" aria-hidden="true">@icon</span>
-                <span class="weather-temp-sm">@Math.Round(now.TempC)&nbsp;°C</span>
-                <span>@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</span>
-                <small class="text-muted">Vítr @Math.Round(now.WindKmh) km/h · srážky @now.PrecipMm.ToString("0.#") mm</small>
-                @if (today is { Sunrise: { } sr, Sunset: { } ss })
-                {
-                    <small class="text-muted">🌅 @sr.ToString("H:mm") – 🌇 @ss.ToString("H:mm")</small>
-                }
-            </div>
-            <details class="mt-1">
-                <summary class="weather-more">Předpověď a podrobnosti</summary>
-                <div class="mt-2">@Facts(now, today, moon)</div>
-                @Outlook(from, 0)
-                @if (place is not null)
-                {
-                    <small class="text-muted d-block mt-2">@place</small>
-                }
-                <small class="text-muted d-block">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
-            </details>
-            }
             else
             {
-            @FullBody(now, icon, text, today, moon, from)
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5 col-xl-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="weather-icon" aria-hidden="true">@icon</span>
+                        <div>
+                            <div class="weather-temp">@Math.Round(now.TempC)&nbsp;°C</div>
+                            <div>@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-7 col-xl-8">
+                    @Facts(now, today, moon)
+                </div>
+            </div>
+
+            <div class="mt-3">
+                @Outlook(from, 0)
+            </div>
             }
-            @if (!Minimal)
-            {
             <small class="text-muted d-block mt-2">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
-            }
     }
 </MudPaper>
 
@@ -116,30 +106,6 @@
     private WeatherHour? detail;
 
     private bool compact => Auth.SupportsInlineLogin;
-
-    /// <summary>Jednorádkový přehled s rozbalovací předpovědí (na mobilu se nepoužívá, tam je „compact“).</summary>
-    [Parameter] public bool Minimal { get; set; }
-
-    private RenderFragment FullBody(WeatherNow now, string icon, string text, WeatherDay? today, (string Icon, string Name, int IlluminationPct) moon, DateTime from) => @<text>
-        <div class="row g-3 align-items-center">
-            <div class="col-md-5 col-xl-4">
-                <div class="d-flex align-items-center gap-3">
-                    <span class="weather-icon" aria-hidden="true">@icon</span>
-                    <div>
-                        <div class="weather-temp">@Math.Round(now.TempC)&nbsp;°C</div>
-                        <div>@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-7 col-xl-8">
-                @Facts(now, today, moon)
-            </div>
-        </div>
-
-        <div class="mt-3">
-            @Outlook(from, 0)
-        </div>
-    </text>;
 
     private void CloseDetail() => detail = null;
 
