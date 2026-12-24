@@ -155,7 +155,25 @@ public class HarvestRecord : TenantEntity
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>Číslo plomby (označení ulovené zvěře). Plomba se považuje za použitou, dokud je u nesmazaného úlovku.</summary>
+    public string? TagNumber { get; set; }
+
+    /// <summary>Hodnocení trofeje: body CIC a medaile.</summary>
+    public decimal? CicPoints { get; set; }
+    public TrophyMedal? Medal { get; set; }
+
+    /// <summary>Cena zvěřiny za kilogram (Kč).</summary>
+    public decimal? PricePerKg { get; set; }
+
+    /// <summary>Číslo protokolu z veterinárního vyšetření.</summary>
+    public string? VetProtocolNumber { get; set; }
+
+    /// <summary>Jméno prohlížitele zvěřiny.</summary>
+    public string? Inspector { get; set; }
 }
+
+public enum TrophyMedal { Bronze = 1, Silver = 2, Gold = 3 }
 
 public enum PointType { HighSeat, Feeder, SaltLick, GameField, Other }
 

@@ -1,5 +1,7 @@
 ﻿@inject IHarvestService Harvest
 @inject IGameCatalogService Catalog
+@inject IAuthService Auth
+@inject IServiceProvider Services
 
 <Modal Title="@(isNew ? "Zapsat úlovek" : "Upravit úlovek")" OnClose="OnClose" Large="true">
     <EditForm Model="model" OnValidSubmit="Save">
@@ -17,6 +19,38 @@
                 <MudTextField T="string" Label="Místo" Placeholder="např. Černý les, posed č. 4" @bind-Value="model.Place" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12"><LocationPicker @bind-Latitude="model.Latitude" @bind-Longitude="model.Longitude" /></MudItem>
+            <MudItem xs="12" md="6">
+                @if (freeTags is null)
+                {
+                    <MudTextField T="string" Label="Plomba č." @bind-Value="model.TagNumber" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                }
+                else
+                {
+                    <MudAutocomplete T="string" Label="Plomba č." Placeholder="Vyberte skladovou plombu nebo napište číslo" Value="model.TagNumber" ValueChanged="TagChanged"
+                                     SearchFunc="SearchTags" CoerceValue="true" CoerceText="false" OpenOnFocus="true" Clearable="true" MaxItems="null"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" />
+                }
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Cena za kg (Kč)" @bind-Value="model.PricePerKg" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Body CIC" @bind-Value="model.CicPoints" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudSelect T="TrophyMedal?" Label="Medaile" @bind-Value="model.Medal" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                    @foreach (var m in Enum.GetValues<TrophyMedal>())
+                    {
+                        <MudSelectItem T="TrophyMedal?" Value="m">@m.Cz()</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField T="string" Label="Číslo veterinárního protokolu" @bind-Value="model.VetProtocolNumber" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField T="string" Label="Prohlížitel zvěřiny" @bind-Value="model.Inspector" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
             <MudItem xs="12">
                 <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="model.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
@@ -38,6 +72,7 @@
     private bool isNew;
     private bool saving;
     private string? error;
+    private List<string>? freeTags;
 
     /// <summary>Upravovaný úlovek; null = nový. Dialog pracuje s kopií.</summary>
     [Parameter] public HarvestRecord? Record { get; set; }
@@ -53,12 +88,23 @@
     {
         lookup = await Catalog.GetAsync();
         isNew = Record is null;
+        // Evidence plomb je jen ve webu; mobilní aplikace má prosté pole.
+        if (!Auth.SupportsInlineLogin && Services.GetService<ICrudService<GameTag>>() is { } tags)
+        {
+            var used = (await Harvest.GetTaggedRecordsAsync()).Where(x => x.Id != Record?.Id)
+                .Select(x => x.TagNumber!).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+            freeTags = (await tags.GetAllAsync()).Where(t => !t.IsDeleted && !used.Contains(t.Number))
+                .OrderByDescending(t => t.Year).ThenBy(t => t.Number, StringComparer.CurrentCultureIgnoreCase)
+                .Select(t => t.Number).ToList();
+        }
         if (Record is { } r)
         {
             model = new HarvestRecord
             {
                 Id = r.Id, TenantId = r.TenantId, Date = r.Date, GameId = r.GameId, MemberId = r.MemberId,
                 WeightKg = r.WeightKg, Place = r.Place, Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note,
+                                TagNumber = r.TagNumber, CicPoints = r.CicPoints, Medal = r.Medal, PricePerKg = r.PricePerKg,
+                                VetProtocolNumber = r.VetProtocolNumber, Inspector = r.Inspector,
             };
         }
         else
@@ -72,6 +118,12 @@
         }
     }
 
+    private Task<IEnumerable<string>> SearchTags(string? text, CancellationToken ct) =>
+        Task.FromResult((freeTags ?? new List<string>())
+            .Where(n => string.IsNullOrWhiteSpace(text) || n.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase)));
+
+    private void TagChanged(string? value) => model.TagNumber = value;
+
     private async Task Save()
     {
         error = null;
@@ -84,6 +136,7 @@
 
         if (model.GameId == Guid.Empty) { error = "Vyberte zvěř a její kategorii."; return; }
         if (model.WeightKg is < 0) { error = "Váha nemůže být záporná."; return; }
+        if (model.CicPoints is < 0 || model.PricePerKg is < 0) { error = "Body CIC ani cena nemůžou být záporné."; return; }
 
         saving = true;
         try
@@ -91,6 +144,10 @@
             if (isNew) await Harvest.AddRecordAsync(model);
             else await Harvest.UpdateRecordAsync(model);
             await OnSaved.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
         }
         finally
         {

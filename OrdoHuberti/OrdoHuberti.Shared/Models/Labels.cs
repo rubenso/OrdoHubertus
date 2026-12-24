@@ -45,6 +45,14 @@ public static class Labels
         _ => v.ToString()
     };
 
+    public static string Cz(this TrophyMedal v) => v switch
+    {
+        TrophyMedal.Bronze => "Bronzová",
+        TrophyMedal.Silver => "Stříbrná",
+        TrophyMedal.Gold => "Zlatá",
+        _ => v.ToString()
+    };
+
     public static string Cz(this EventType v) => Get(v, DefaultEventType(v));
 
     private static string DefaultEventType(EventType v) => v switch
@@ -169,6 +177,7 @@ public static class Labels
         CountType x => x.Cz(),
         FoundCause x => x.Cz(),
         PointType x => x.Cz(),
+        TrophyMedal x => x.Cz(),
         _ => v.ToString()
     };
 }

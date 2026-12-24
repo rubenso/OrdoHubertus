@@ -1,0 +1,76 @@
+@page "/plomby/vyuzite"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IHarvestService Harvest
+@inject IMemberService Members
+@inject IGameCatalogService Catalog
+@inject IJSRuntime JS
+
+<PageTitle>Seznam využitých plomb</PageTitle>
+
+<style>
+    @@media print {
+        .mud-appbar, .mud-drawer, .no-print { display: none !important; }
+        .mud-main-content { padding: 0 !important; margin: 0 !important; }
+    }
+</style>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Seznam využitých plomb</MudText>
+    <MudSelect T="int" Label="Rok" Value="year" ValueChanged="YearChanged" Dense="true" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:140px" Class="no-print" AnchorOrigin="Origin.BottomCenter">
+        <MudSelectItem T="int" Value="0">Všechny</MudSelectItem>
+        @foreach (var y in years)
+        {
+            <MudSelectItem T="int" Value="y">@y</MudSelectItem>
+        }
+    </MudSelect>
+    <MudButton Class="no-print" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Print" OnClick="Print">Tisk</MudButton>
+    <MudButton Class="no-print" Variant="Variant.Outlined" Href="@($"export/plomby-vyuzite.csv?rok={year}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">Export CSV</MudButton>
+</div>
+<MudText Color="Color.Secondary" Class="mb-3 no-print">
+    Plomby, jejichž číslo je zapsané u úlovku. Další plomby se zavádějí v <MudLink Href="plomby">Přehledu plomb</MudLink>.
+</MudText>
+
+<MudTable Items="shown" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+    <HeaderContent>
+        <SortTh T="HarvestRecord" By="r => r.TagNumber">Plomba</SortTh>
+        <SortTh T="HarvestRecord" By="r => r.Date">Datum</SortTh>
+        <SortTh T="HarvestRecord" By="r => lookup.Species(r.GameId)">Druh</SortTh>
+        <SortTh T="HarvestRecord" By="r => lookup.Category(r.GameId)">Kategorie</SortTh>
+        <SortTh T="HarvestRecord" By="r => members.FirstOrDefault(m => m.Id == r.MemberId)?.FullName">Lovec</SortTh>
+        <SortTh T="HarvestRecord" By="r => r.WeightKg">Váha</SortTh>
+        <SortTh T="HarvestRecord" By="r => r.Place">Místo</SortTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Plomba">@context.TagNumber</MudTd>
+        <MudTd DataLabel="Datum">@context.Date.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Druh">@lookup.Species(context.GameId)</MudTd>
+        <MudTd DataLabel="Kategorie">@lookup.Category(context.GameId)</MudTd>
+        <MudTd DataLabel="Lovec">@members.FirstOrDefault(m => m.Id == context.MemberId)?.DisplayName</MudTd>
+        <MudTd DataLabel="Váha">@(context.WeightKg is { } w ? $"{w} kg" : "")</MudTd>
+        <MudTd DataLabel="Místo">@context.Place</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText Color="Color.Secondary">Zatím není využitá žádná plomba.</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    private IReadOnlyList<HarvestRecord> all = Array.Empty<HarvestRecord>();
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private GameLookup lookup = GameLookup.Empty;
+    private int year;
+
+    private IEnumerable<int> years => all.Select(r => r.Date.Year).Distinct().OrderByDescending(y => y);
+    private IEnumerable<HarvestRecord> shown => all.Where(r => year == 0 || r.Date.Year == year).OrderBy(r => r.TagNumber, StringComparer.CurrentCultureIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        members = await Members.GetAllAsync();
+        lookup = await Catalog.GetAsync();
+        all = await Harvest.GetTaggedRecordsAsync();
+    }
+
+    private void YearChanged(int value) => year = value;
+
+    private async Task Print() => await JS.InvokeVoidAsync("print");
+}

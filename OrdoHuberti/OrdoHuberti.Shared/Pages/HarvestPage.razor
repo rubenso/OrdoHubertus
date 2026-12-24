@@ -44,6 +44,8 @@
         <SortTh T="HarvestRecord" By="r => lookup.Category(r.GameId)">Kategorie</SortTh>
         <SortTh T="HarvestRecord" By="r => members.FirstOrDefault(m => m.Id == r.MemberId)?.FullName">Lovec</SortTh>
         <SortTh T="HarvestRecord" By="r => r.WeightKg">Váha</SortTh>
+        <SortTh T="HarvestRecord" By="r => r.TagNumber">Plomba</SortTh>
+        <SortTh T="HarvestRecord" By="r => r.CicPoints">CIC</SortTh>
         <SortTh T="HarvestRecord" By="r => r.Place">Místo</SortTh>
         <MudTh></MudTh>
     </HeaderContent>
@@ -53,6 +55,14 @@
         <MudTd DataLabel="Kategorie">@lookup.Category(context.GameId)</MudTd>
         <MudTd DataLabel="Lovec">@members.FirstOrDefault(m => m.Id == context.MemberId)?.DisplayName</MudTd>
         <MudTd DataLabel="Váha">@(context.WeightKg is { } w ? $"{w} kg" : "")</MudTd>
+        <MudTd DataLabel="Plomba">@context.TagNumber</MudTd>
+        <MudTd DataLabel="CIC">
+            @(context.CicPoints is { } cp ? cp.ToString("0.##", OrdoTheme.Czech) : "")
+            @if (context.Medal is { } md)
+            {
+                <MudChip T="string" Size="Size.Small" Class="ms-1">@md.Cz()</MudChip>
+            }
+        </MudTd>
         <MudTd DataLabel="Místo">
             @context.Place
             @if (context.Latitude is { } la && context.Longitude is { } lo)

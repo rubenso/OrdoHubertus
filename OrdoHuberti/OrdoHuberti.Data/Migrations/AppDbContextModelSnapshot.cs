@@ -509,6 +509,53 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("GameSeasons");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.GameTag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("MemberId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SpeciesName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.HasIndex("TenantId", "Year", "Number");
+
+                    b.ToTable("GameTags");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.GuestPermit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -614,10 +661,16 @@ namespace OrdoHuberti.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("CicPoints")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("GameId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Inspector")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsDeleted")
@@ -632,6 +685,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<double?>("Longitude")
                         .HasColumnType("REAL");
 
+                    b.Property<int?>("Medal")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("MemberId")
                         .HasColumnType("TEXT");
 
@@ -641,10 +697,19 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<string>("Place")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("PricePerKg")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TagNumber")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VetProtocolNumber")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("WeightKg")
@@ -1499,6 +1564,20 @@ namespace OrdoHuberti.Data.Migrations
 
             modelBuilder.Entity("OrdoHuberti.Shared.Models.GameSeason", b =>
                 {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.GameTag", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

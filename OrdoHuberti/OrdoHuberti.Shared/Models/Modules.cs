@@ -65,6 +65,26 @@ public class FeedingRecord : TenantEntity
     public string? Note { get; set; }
 }
 
+/// <summary>
+/// Plomba k označení ulovené zvěře. Stav se neukládá: skladem (nikdo ji nemá), přidělená (má ji člen),
+/// použitá (její číslo je u úlovku v lovecké deníku).
+/// </summary>
+public class GameTag : TenantEntity
+{
+    public string Number { get; set; } = "";
+
+    /// <summary>Rok vydání plomby (myslivecký rok).</summary>
+    public int Year { get; set; } = DateTime.Today.Year;
+
+    /// <summary>Druh zvěře, pro který je plomba určena (volitelné, např. Srnec).</summary>
+    public string? SpeciesName { get; set; }
+
+    /// <summary>Člen, kterému je plomba přidělena.</summary>
+    public Guid? MemberId { get; set; }
+
+    public string? Note { get; set; }
+}
+
 public enum DamageStatus { New, Inspected, Settled, Rejected }
 
 /// <summary>Škoda způsobená zvěří na pozemku (katastrální území a parcela umožní napojení na katastr).</summary>

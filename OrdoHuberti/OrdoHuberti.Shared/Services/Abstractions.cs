@@ -42,6 +42,8 @@ public interface IEventService
 public interface IHarvestService
 {
     Task<IReadOnlyList<HarvestRecord>> GetRecordsAsync(int year);
+    /// <summary>Úlovky s přiřazenou plombou ze všech let (podklad pro přehled plomb).</summary>
+    Task<IReadOnlyList<HarvestRecord>> GetTaggedRecordsAsync();
     Task<IReadOnlyList<PlanProgress>> GetPlanProgressAsync(int year);
     Task AddRecordAsync(HarvestRecord record);
     Task UpdateRecordAsync(HarvestRecord record);

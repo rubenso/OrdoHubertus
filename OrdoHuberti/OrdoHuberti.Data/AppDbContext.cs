@@ -55,6 +55,7 @@ public class AppDbContext : DbContext
     public DbSet<BrigadeEntry> Brigades => Set<BrigadeEntry>();
     public DbSet<LedgerEntry> Ledger => Set<LedgerEntry>();
     public DbSet<FeedingRecord> Feedings => Set<FeedingRecord>();
+    public DbSet<GameTag> GameTags => Set<GameTag>();
     public DbSet<DamageClaim> Damages => Set<DamageClaim>();
     public DbSet<GameCount> GameCounts => Set<GameCount>();
     public DbSet<FoundGameRecord> FoundGame => Set<FoundGameRecord>();
@@ -121,6 +122,7 @@ public class AppDbContext : DbContext
         ConfigureTenantEntity<BrigadeEntry>(b);
         ConfigureTenantEntity<LedgerEntry>(b);
         ConfigureTenantEntity<FeedingRecord>(b);
+        ConfigureTenantEntity<GameTag>(b);
         ConfigureTenantEntity<DamageClaim>(b);
         ConfigureTenantEntity<GameCount>(b);
         ConfigureTenantEntity<FoundGameRecord>(b);
@@ -152,6 +154,7 @@ public class AppDbContext : DbContext
         b.Entity<BrigadeEntry>().HasOne<HuntEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<LedgerEntry>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<FeedingRecord>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<GameTag>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<FeedingRecord>().HasOne<PointOfInterest>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<FoundGameRecord>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<GuestPermit>().HasOne<Member>().WithMany().HasForeignKey(x => x.IssuedByMemberId).OnDelete(DeleteBehavior.SetNull);
@@ -159,6 +162,7 @@ public class AppDbContext : DbContext
         b.Entity<BrigadeEntry>().HasIndex(x => new { x.TenantId, x.Date });
         b.Entity<LedgerEntry>().HasIndex(x => new { x.TenantId, x.Date });
         b.Entity<FeedingRecord>().HasIndex(x => new { x.TenantId, x.Date });
+        b.Entity<GameTag>().HasIndex(x => new { x.TenantId, x.Year, x.Number });
         b.Entity<DamageClaim>().HasIndex(x => new { x.TenantId, x.Date });
         b.Entity<FoundGameRecord>().HasIndex(x => new { x.TenantId, x.Date });
         b.Entity<GameCount>().HasIndex(x => new { x.TenantId, x.Year, x.Type });

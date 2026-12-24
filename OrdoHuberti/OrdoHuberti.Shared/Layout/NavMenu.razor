@@ -58,6 +58,14 @@
                 <a class="nav-link" href="ulovky?pridat=1">Zapsat úlovek</a>
             </NavGroup>
 
+            @if (!Auth.SupportsInlineLogin)
+            {
+                <NavGroup Title="Plomby" Icon="🏷️" Paths="@(["plomby"])">
+                    <NavLink class="nav-link" href="plomby" Match="NavLinkMatch.All">Přehled plomb</NavLink>
+                    <NavLink class="nav-link" href="plomby/vyuzite" Match="NavLinkMatch.All">Seznam využitých plomb</NavLink>
+                </NavGroup>
+            }
+
             <NavGroup Title="Honitba" Icon="🗺️" Paths="@(["honitba", "krmeni", "skody", "stavy-zvere", "uhyn"])">
                 @if (!Auth.SupportsInlineLogin)
                 {

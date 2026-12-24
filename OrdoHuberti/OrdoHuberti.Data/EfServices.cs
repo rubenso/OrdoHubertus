@@ -213,11 +213,29 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         return rows.Concat(unplanned).OrderBy(r => r.Species).ThenBy(r => r.Category).ToList();
     }
 
+    public async Task<IReadOnlyList<HarvestRecord>> GetTaggedRecordsAsync()
+    {
+        var tid = Tenant.Current.Id;
+        await using var db = await Factory.CreateDbContextAsync();
+        return await db.Records.AsNoTracking()
+            .Where(r => r.TenantId == tid && r.TagNumber != null && r.TagNumber != "")
+            .OrderByDescending(r => r.Date).ToListAsync();
+    }
+
+    private static async Task EnsureTagFreeAsync(AppDbContext db, Guid tenantId, HarvestRecord record)
+    {
+        record.TagNumber = string.IsNullOrWhiteSpace(record.TagNumber) ? null : record.TagNumber.Trim();
+        if (record.TagNumber is not { } tag) return;
+        var taken = await db.Records.AnyAsync(x => x.TenantId == tenantId && x.Id != record.Id && x.TagNumber == tag);
+        if (taken) throw new InvalidOperationException($"Plomba č. {tag} je již použita u jiného úlovku.");
+    }
+
     public async Task AddRecordAsync(HarvestRecord record)
     {
         record.TenantId = TenantId;
         record.IsDeleted = false;
         await using var db = await Factory.CreateDbContextAsync();
+        await EnsureTagFreeAsync(db, record.TenantId, record);
         if (record.MemberId is { } mid && !await db.Members.AnyAsync(m => m.Id == mid && m.TenantId == record.TenantId))
             record.MemberId = null;
         db.Records.Add(record);
@@ -230,6 +248,7 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         await using var db = await Factory.CreateDbContextAsync();
         var r = await db.Records.FirstOrDefaultAsync(x => x.Id == record.Id && x.TenantId == tid);
         if (r is null) return;
+        await EnsureTagFreeAsync(db, tid, record);
         r.Date = record.Date;
         r.GameId = record.GameId;
         r.WeightKg = record.WeightKg;
@@ -237,6 +256,12 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         r.Latitude = record.Latitude;
         r.Longitude = record.Longitude;
         r.Note = record.Note;
+        r.TagNumber = record.TagNumber;
+        r.CicPoints = record.CicPoints;
+        r.Medal = record.Medal;
+        r.PricePerKg = record.PricePerKg;
+        r.VetProtocolNumber = record.VetProtocolNumber;
+        r.Inspector = record.Inspector;
         if (record.MemberId is { } mid && await db.Members.AnyAsync(m => m.Id == mid && m.TenantId == tid))
             r.MemberId = mid;
         else if (record.MemberId is null)

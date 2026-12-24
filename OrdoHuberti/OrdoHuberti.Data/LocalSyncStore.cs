@@ -210,6 +210,8 @@ public sealed class LocalSyncStore
             {
                 d.Date = s.Date; d.GameId = s.GameId; d.WeightKg = s.WeightKg; d.Place = s.Place; d.Note = s.Note;
                 d.Latitude = s.Latitude; d.Longitude = s.Longitude;
+                d.TagNumber = s.TagNumber; d.CicPoints = s.CicPoints; d.Medal = s.Medal;
+                d.PricePerKg = s.PricePerKg; d.VetProtocolNumber = s.VetProtocolNumber; d.Inspector = s.Inspector;
                 d.MemberId = s.MemberId is { } m && _memberIds.Contains(m) ? m : null;
             }, prepare: r => { if (r.MemberId is { } m && !_memberIds.Contains(m)) r.MemberId = null; });
 

@@ -32,7 +32,7 @@ public static class CsvExport
             var names = (await members.GetAllAsync()).ToDictionary(m => m.Id, m => m.DisplayName);
             var game = await catalog.GetAsync();
 
-            var rows = new List<string[]> { new[] { "Datum", "Druh", "Kategorie", "Lovec", "Váha (kg)", "Místo", "Šířka", "Délka", "Poznámka" } };
+            var rows = new List<string[]> { new[] { "Datum", "Druh", "Kategorie", "Lovec", "Váha (kg)", "Místo", "Šířka", "Délka", "Poznámka", "Plomba", "Body CIC", "Medaile", "Cena za kg", "Vet. protokol", "Prohlížitel" } };
             foreach (var r in (await harvest.GetRecordsAsync(year)).OrderBy(r => r.Date))
             {
                 // Člen bez práv správy dostane jen své úlovky.
@@ -44,10 +44,35 @@ public static class CsvExport
                     r.WeightKg is { } w ? Number(w) : "", Text(r.Place),
                     r.Latitude is { } la ? Number((decimal)la, 6) : "", r.Longitude is { } lo ? Number((decimal)lo, 6) : "",
                     Text(r.Note),
+                    Text(r.TagNumber), r.CicPoints is { } cp ? Number(cp) : "", Text(r.Medal?.Cz()),
+                    r.PricePerKg is { } pk ? Number(pk) : "", Text(r.VetProtocolNumber), Text(r.Inspector),
                 });
             }
 
+
             return File(rows, $"ulovky-{year}.csv");
+        }).RequireAuthorization(Policies.FullMember);
+
+        app.MapGet("/export/plomby-vyuzite.csv", async (int? rok, HttpContext ctx, ITenantContext tenant, IHarvestService harvest, IMemberService members, IGameCatalogService catalog) =>
+        {
+            if (ctx.User.GetTenantId() != tenant.Current.Id) return Results.Forbid();
+
+            var year = rok is >= 1990 and <= 2100 ? rok.Value : 0;
+            var names = (await members.GetAllAsync()).ToDictionary(m => m.Id, m => m.DisplayName);
+            var game = await catalog.GetAsync();
+
+            var rows = new List<string[]> { new[] { "Plomba", "Datum", "Druh", "Kategorie", "Lovec", "Váha (kg)", "Místo" } };
+            foreach (var r in (await harvest.GetTaggedRecordsAsync()).Where(r => year == 0 || r.Date.Year == year).OrderBy(r => r.TagNumber, StringComparer.CurrentCultureIgnoreCase))
+            {
+                rows.Add(new[]
+                {
+                    Text(r.TagNumber), r.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), Text(game.Species(r.GameId)), Text(game.Category(r.GameId)),
+                    Text(r.MemberId is { } id && names.TryGetValue(id, out var n) ? n : null),
+                    r.WeightKg is { } w ? Number(w) : "", Text(r.Place),
+                });
+            }
+
+            return File(rows, year == 0 ? "plomby-vyuzite.csv" : $"plomby-vyuzite-{year}.csv");
         }).RequireAuthorization(Policies.FullMember);
     }
 

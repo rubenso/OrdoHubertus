@@ -1,0 +1,204 @@
+@page "/plomby"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IMemberService Members
+@inject IHarvestService Harvest
+@inject ICrudService<GameTag> Tags
+@inject ISnackbar Snackbar
+
+<PageTitle>Přehled plomb</PageTitle>
+
+<CrudPage @ref="crud" T="GameTag" Title="Přehled plomb"
+          Description="Evidence plomb k označení ulovené zvěře. Plomba je použitá, jakmile její číslo zapíšete u úlovku v loveckém deníku."
+          AddText="Přidat plombu" EditText="Upravit plombu" EmptyText="Zatím nejsou zavedené žádné plomby."
+          Create="() => new GameTag()" Sort="Sort" Validate="Validate"
+          WritePolicy="@Policies.Manage" DeletePolicy="@Policies.Manage">
+    <Summary Context="all">
+        <MudText Class="mb-3">
+            <strong>Skladem:</strong> @all.Count(t => StatusOf(t) == TagStatus.InStock)
+            · <strong>Přidělené:</strong> @all.Count(t => StatusOf(t) == TagStatus.Assigned)
+            · <strong>Použité:</strong> @all.Count(t => StatusOf(t) == TagStatus.Used)
+            · <strong>Celkem:</strong> @all.Count
+            <MudLink Href="plomby/vyuzite" Class="ms-3">Seznam využitých plomb</MudLink>
+        </MudText>
+        <AuthorizeView Policy="@Policies.Manage" Context="manage">
+            <MudPaper Outlined="true" Class="pa-3 mb-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Naskladnit více plomb najednou</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" md="5">
+                        <MudTextField T="string" Label="Čísla plomb" Placeholder="např. A001-A020, B105" HelperText="Rozsah (A001-A020) nebo seznam oddělený čárkou, středníkem či řádkem"
+                                      @bind-Value="bulkNumbers" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="6" md="2">
+                        <MudNumericField T="int" Label="Rok" @bind-Value="bulkYear" Min="1990" Max="2100" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="6" md="3">
+                        <MudTextField T="string" Label="Druh zvěře (nepovinné)" @bind-Value="bulkSpecies" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" md="2">
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true" Class="mt-1" Disabled="bulkBusy" OnClick="BulkAdd">Naskladnit</MudButton>
+                    </MudItem>
+                </MudGrid>
+                @if (bulkError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mt-2">@bulkError</MudAlert>
+                }
+            </MudPaper>
+        </AuthorizeView>
+    </Summary>
+    <Header>
+        <SortTh T="GameTag" By="t => t.Number">Číslo</SortTh>
+        <SortTh T="GameTag" By="t => t.Year">Rok</SortTh>
+        <SortTh T="GameTag" By="t => t.SpeciesName">Druh</SortTh>
+        <SortTh T="GameTag" By="t => members.FirstOrDefault(m => m.Id == t.MemberId)?.FullName">Přidělena</SortTh>
+        <SortTh T="GameTag" By="t => (int)StatusOf(t)">Stav</SortTh>
+        <MudTh>Úlovek</MudTh>
+    </Header>
+    <Row Context="t">
+        <MudTd DataLabel="Číslo">@t.Number</MudTd>
+        <MudTd DataLabel="Rok">@t.Year</MudTd>
+        <MudTd DataLabel="Druh">@t.SpeciesName</MudTd>
+        <MudTd DataLabel="Přidělena">@members.FirstOrDefault(m => m.Id == t.MemberId)?.DisplayName</MudTd>
+        <MudTd DataLabel="Stav">
+            @switch (StatusOf(t))
+            {
+                case TagStatus.Used:
+                    <MudChip T="string" Size="Size.Small" Color="Color.Default">Použitá</MudChip>
+                    break;
+                case TagStatus.Assigned:
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info">Přidělená</MudChip>
+                    break;
+                default:
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success">Skladem</MudChip>
+                    break;
+            }
+        </MudTd>
+        <MudTd DataLabel="Úlovek">
+            @if (UsedBy(t) is { } r)
+            {
+                <span>@r.Date.ToString("d. M. yyyy"), @lookup.Species(r.GameId)</span>
+            }
+        </MudTd>
+    </Row>
+    <Form Context="t">
+        <MudItem xs="12" md="6"><MudTextField T="string" Label="Číslo plomby" @bind-Value="t.Number" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" md="6">
+            <MudNumericField T="int" Label="Rok" @bind-Value="t.Year" Min="1990" Max="2100" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12"><MudTextField T="string" Label="Druh zvěře (nepovinné)" @bind-Value="t.SpeciesName" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12"><MemberSelect Label="Přidělena členovi" Members="members" @bind-Value="t.MemberId" /></MudItem>
+        <MudItem xs="12"><MudTextField T="string" Label="Poznámka" @bind-Value="t.Note" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+    </Form>
+</CrudPage>
+
+@code {
+    private enum TagStatus { InStock, Assigned, Used }
+
+    private CrudPage<GameTag>? crud;
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private GameLookup lookup = GameLookup.Empty;
+    private Dictionary<string, HarvestRecord> used = new(StringComparer.CurrentCultureIgnoreCase);
+    private string? bulkNumbers;
+    private string? bulkSpecies;
+    private int bulkYear = DateTime.Today.Year;
+    private bool bulkBusy;
+    private string? bulkError;
+
+    [Inject] private IGameCatalogService Catalog { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        members = await Members.GetAllAsync();
+        lookup = await Catalog.GetAsync();
+        await LoadUsed();
+    }
+
+    private async Task LoadUsed()
+    {
+        used = new Dictionary<string, HarvestRecord>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var r in await Harvest.GetTaggedRecordsAsync())
+            used.TryAdd(r.TagNumber!.Trim(), r);
+    }
+
+    private HarvestRecord? UsedBy(GameTag t) => used.GetValueOrDefault(t.Number.Trim());
+
+    private TagStatus StatusOf(GameTag t) =>
+        UsedBy(t) is not null ? TagStatus.Used : t.MemberId is not null ? TagStatus.Assigned : TagStatus.InStock;
+
+    private static IEnumerable<GameTag> Sort(IEnumerable<GameTag> all) =>
+        all.OrderByDescending(t => t.Year).ThenBy(t => t.Number, StringComparer.CurrentCultureIgnoreCase);
+
+    private static string? Validate(GameTag t)
+    {
+        t.Number = t.Number?.Trim() ?? "";
+        t.SpeciesName = string.IsNullOrWhiteSpace(t.SpeciesName) ? null : t.SpeciesName.Trim();
+        if (t.Number.Length == 0) return "Zadejte číslo plomby.";
+        if (t.Year is < 1990 or > 2100) return "Zadejte platný rok.";
+        return null;
+    }
+
+    private async Task BulkAdd()
+    {
+        bulkError = null;
+        var numbers = ExpandNumbers(bulkNumbers ?? "", out var problem);
+        if (problem is not null) { bulkError = problem; return; }
+        if (numbers.Count == 0) { bulkError = "Zadejte alespoň jedno číslo plomby."; return; }
+        if (bulkYear is < 1990 or > 2100) { bulkError = "Zadejte platný rok."; return; }
+
+        bulkBusy = true;
+        try
+        {
+            var existing = (await Tags.GetAllAsync()).Where(t => !t.IsDeleted)
+                .Select(t => t.Number.Trim()).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+            var species = string.IsNullOrWhiteSpace(bulkSpecies) ? null : bulkSpecies.Trim();
+            var added = 0;
+            foreach (var n in numbers)
+            {
+                if (!existing.Add(n)) continue;
+                await Tags.AddAsync(new GameTag { Number = n, Year = bulkYear, SpeciesName = species });
+                added++;
+            }
+            var skipped = numbers.Count - added;
+            Snackbar.Add(skipped == 0 ? $"Naskladněno plomb: {added}." : $"Naskladněno plomb: {added}, přeskočeno už zavedených: {skipped}.", Severity.Success);
+            bulkNumbers = null;
+            if (crud is not null) await crud.ReloadAsync();
+        }
+        finally
+        {
+            bulkBusy = false;
+        }
+    }
+
+    /// <summary>Rozbalí seznam čísel; rozsah (A001-A020) se stejnou předponou a šířkou čísla se rozepíše po jedné.</summary>
+    private static List<string> ExpandNumbers(string text, out string? problem)
+    {
+        problem = null;
+        var result = new List<string>();
+        var parts = text.Split(new[] { ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var part in parts)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(part, @"^(\D*)(\d+)\s*[-–]\s*(\D*)(\d+)$");
+            if (!m.Success) { result.Add(part); continue; }
+
+            var prefix = m.Groups[1].Value;
+            var prefix2 = m.Groups[3].Value;
+            if (prefix2.Length > 0 && !string.Equals(prefix, prefix2, StringComparison.CurrentCultureIgnoreCase))
+            {
+                problem = $"Rozsah „{part}“ musí mít u obou čísel stejnou předponu.";
+                return result;
+            }
+            var width = m.Groups[2].Value.Length;
+            if (!long.TryParse(m.Groups[2].Value, out var from) || !long.TryParse(m.Groups[4].Value, out var to) || to < from)
+            {
+                problem = $"Rozsah „{part}“ není platný.";
+                return result;
+            }
+            if (to - from >= 1000)
+            {
+                problem = "Najednou lze naskladnit nejvýše 1000 plomb z jednoho rozsahu.";
+                return result;
+            }
+            for (var i = from; i <= to; i++) result.Add(prefix + i.ToString().PadLeft(width, '0'));
+        }
+        return result.Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+}

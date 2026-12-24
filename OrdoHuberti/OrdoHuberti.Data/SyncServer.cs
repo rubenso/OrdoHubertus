@@ -308,6 +308,8 @@ public sealed class SyncServer
                     cur.Date = inc.Date; cur.GameId = inc.GameId; cur.MemberId = inc.MemberId;
                     cur.WeightKg = inc.WeightKg; cur.Place = inc.Place; cur.Note = inc.Note;
                     cur.Latitude = inc.Latitude; cur.Longitude = inc.Longitude;
+                    cur.TagNumber = inc.TagNumber; cur.CicPoints = inc.CicPoints; cur.Medal = inc.Medal;
+                    cur.PricePerKg = inc.PricePerKg; cur.VetProtocolNumber = inc.VetProtocolNumber; cur.Inspector = inc.Inspector;
                     cur.IsDeleted = inc.IsDeleted;
                     cur.UpdatedAt = _now;
                 }
