@@ -30,6 +30,8 @@ public sealed class GameLookup
 
     public bool Has(Guid id) => _byId.ContainsKey(id);
 
+    public GameSeason? Find(Guid id) => _byId.GetValueOrDefault(id);
+
     public string Name(Guid id) => _byId.TryGetValue(id, out var g) ? g.DisplayName : "—";
 
     public string Species(Guid id) => _byId.TryGetValue(id, out var g) ? g.SpeciesName : "—";

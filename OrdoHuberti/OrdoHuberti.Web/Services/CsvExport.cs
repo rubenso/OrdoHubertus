@@ -32,7 +32,7 @@ public static class CsvExport
             var names = (await members.GetAllAsync()).ToDictionary(m => m.Id, m => m.DisplayName);
             var game = await catalog.GetAsync();
 
-            var rows = new List<string[]> { new[] { "Datum", "Druh", "Kategorie", "Lovec", "Váha (kg)", "Místo", "Šířka", "Délka", "Poznámka", "Plomba", "Body CIC", "Medaile", "Cena za kg", "Vet. protokol", "Prohlížitel" } };
+            var rows = new List<string[]> { new[] { "Datum", "Druh", "Kategorie", "Lovec", "Váha (kg)", "Místo", "Šířka", "Délka", "Poznámka", "Plomba", "Body CIC", "Medaile", "Cena za kg", "Vet. protokol", "Prohlížitel", "Věková třída", "Původ" } };
             foreach (var r in (await harvest.GetRecordsAsync(year)).OrderBy(r => r.Date))
             {
                 // Člen bez práv správy dostane jen své úlovky.
@@ -46,6 +46,7 @@ public static class CsvExport
                     Text(r.Note),
                     Text(r.TagNumber), r.CicPoints is { } cp ? Number(cp) : "", Text(r.Medal?.Cz()),
                     r.PricePerKg is { } pk ? Number(pk) : "", Text(r.VetProtocolNumber), Text(r.Inspector),
+                    r.AgeClass is { } ac ? ac.ToString(CultureInfo.InvariantCulture) : "", Text(r.Origin?.Cz()),
                 });
             }
 

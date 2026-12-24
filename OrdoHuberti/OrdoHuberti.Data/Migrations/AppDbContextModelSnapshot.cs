@@ -673,6 +673,9 @@ namespace OrdoHuberti.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("AgeClass")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal?>("CicPoints")
                         .HasColumnType("TEXT");
 
@@ -705,6 +708,9 @@ namespace OrdoHuberti.Data.Migrations
 
                     b.Property<string>("Note")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("Origin")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Place")
                         .HasColumnType("TEXT");

@@ -213,6 +213,8 @@ public sealed class LocalSyncStore
                 d.Latitude = s.Latitude; d.Longitude = s.Longitude;
                 d.TagNumber = s.TagNumber; d.CicPoints = s.CicPoints; d.Medal = s.Medal;
                 d.PricePerKg = s.PricePerKg; d.VetProtocolNumber = s.VetProtocolNumber; d.Inspector = s.Inspector;
+                d.AgeClass = s.AgeClass; d.Origin = s.Origin;
+
                 d.MemberId = s.MemberId is { } m && _memberIds.Contains(m) ? m : null;
             }, prepare: r => { if (r.MemberId is { } m && !_memberIds.Contains(m)) r.MemberId = null; });
 

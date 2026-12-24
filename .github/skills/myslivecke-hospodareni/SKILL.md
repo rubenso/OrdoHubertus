@@ -210,7 +210,7 @@ Odznaky `Transfer.Normovana` a `Transfer.Nenormovana` ukazují počet přenesen�
 | Sčítání | `GameCount` (`Year`, `Type` Spring/Autumn/Census, `GameId`, `Count`) | jen součet, bez pozorování, pohlaví/věku, duplicity |
 | Plán | `HuntPlan` (`YearFrom`, `Status`, `HolderSentOn`, `Opinion`, `SubmittedOn`, `CountSentOn`) + `HuntPlanLine` (`GameId`, `AgeClass`, `IsRelease`, řádky A–N) | odpovídá `ManagementPlan` + `PlanSpeciesLine`; chybí revize (`PlanRevision`) |
 | Lhůty a prahy | `PlanParameter` + `PlanCalendar` + `PlanParameterCodes` (`Plans.cs`) | verzování podle účinnosti chybí |
-| Odlov | `HarvestRecord` (+ plomba, CIC, medaile, cena, vet. protokol, prohlížitel) | plnění plánu se počítá z `HarvestRecord` (`PlanProgress`) |
+| Odlov | `HarvestRecord` (+ plomba, CIC, medaile, cena, vet. protokol, prohlížitel, `AgeClass` věková třída samce, `Origin` původ drobné zvěře) | plnění plánu se počítá z `HarvestRecord` (`PlanProgress`) |
 | Úhyn | `FoundGameRecord`, `FoundCause` | oddělený od lovu, drž tak |
 | Škody | `DamageClaim`, `DamageStatus` | |
 | Péče o zvěř | `FeedingRecord`, `FeedType`, `PointOfInterest` | |
@@ -224,7 +224,7 @@ Odznaky `Transfer.Normovana` a `Transfer.Nenormovana` ukazují počet přenesen�
 4. Sčítání s pozorováními a potvrzeným výsledkem, termíny (5 dnů, námitka 1 týden).
 5. Stav plánu „změněno“ a historie revizí.
 6. Plánovací skupinu z tabulky „Druhy v honitbě“ zatím tiskopisy Mysl 1–8 nepoužívají; napájet je až po ověření.
-7. Vyplňování tiskopisů: všech 8 PDF jsou AcroForm. `FilledForms` + `PdfFormFiller` (PDFsharp 6.2.4, pole podle názvu nebo polohy) vyplňují zatím jen Mysl 8 (`/tiskopisy/vyplneny/8?rok=&mesic=`, z úlovků; věkové třídy samců a původ drobné zvěře se neevidují, zůstávají prázdné). Mysl 1–7 zbývají. Vyplněný tiskopis je jen pracovní podklad.
+7. Vyplňování tiskopisů: všech 8 PDF jsou AcroForm. `FilledForms` + `FilledPlanForms` + `PdfFormFiller` (PDFsharp 6.2.4, pole podle názvu nebo polohy). Mysl 8 (`/tiskopisy/vyplneny/8?rok=&mesic=`) se plní z úlovků včetně věkové třídy samců (`HarvestRecord.AgeClass`) a původu drobné zvěře (`HarvestRecord.Origin`, jen kde je zadán). Mysl 1–3 (`/tiskopisy/vyplneny/{1-3}?rok=`) se plní z `HuntPlan`/`HuntPlanLine` (titulní strana + tabulky; prázdné zůstávají JHT, poměr pohlaví, řádek H „očekávaný přírůstek“ v Mysl 2; do Mysl 1 se vejde jen jeden další druh spárkaté zvěře mimo jelena, daňka, muflona, srnce a prase, do Mysl 3 prvních 11 řádků). Mysl 4–7: jen titulní strana, obsah tabulek se doplňuje ručně. Vyplněný tiskopis je jen pracovní podklad; nic se neodesílá. Pozice polí tabulek jsou odvozené z geometrie PDF (strojové názvy) – při výměně vzoru tiskopisu je nutné je znovu ověřit.
 
 ### Rizika při změnách
 

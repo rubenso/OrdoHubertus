@@ -6,9 +6,10 @@
 
 <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Tiskopisy plánů</MudText>
 <MudText Color="Color.Secondary" Class="mb-3">
-    Vyplnitelné tiskopisy Mysl 1 až 8 pro plánování a vykazování (vyhláška č. 553/2004 Sb.). Tiskopis Mysl 8 umí aplikace předvyplnit z evidovaných úlovků (pracovní podklad k ověření a podpisu);
-    ostatní se vyplňují ručně. Plány v aplikaci (Zvěř → Plány) vycházejí z jejich struktury;
-    termíny se berou z Administrace → Číselníky → Lhůty plánování.
+    Vyplnitelné tiskopisy Mysl 1 až 8 pro plánování a vykazování (vyhláška č. 553/2004 Sb.). Aplikace je umí předvyplnit jako pracovní podklad k ověření a podpisu, nic se neodesílá:
+    Mysl 8 z evidovaných úlovků, Mysl 1 až 3 z plánu (Zvěř → Plány) včetně titulní strany, Mysl 4 až 7 jen titulní stranu (honitba, držitel, uživatel, rok).
+    V Mysl 1 a 2 zůstávají prázdné řádky jakostní třídy, poměru pohlaví a očekávaného přírůstku; do Mysl 1 se vejde jen jeden další druh spárkaté zvěře mimo jelena, daňka, muflona, srnce a prase,
+    do Mysl 3 prvních 11 řádků plánu. Termíny se berou z Administrace → Číselníky → Lhůty plánování.
 </MudText>
 
 @if (calendar is null)
@@ -35,6 +36,10 @@ else
                 @if (context.No == 8)
                 {
                     <MudButton Href="hospodareni/mesicni-hlaseni" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.EditNote">Vyplnit z úlovků</MudButton>
+                }
+                else
+                {
+                    <MudButton Href="@($"tiskopisy/vyplneny/{context.No}?rok={year}")" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.EditNote">Vyplněný</MudButton>
                 }
             </MudTd>
         </RowTemplate>

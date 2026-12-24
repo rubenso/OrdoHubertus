@@ -171,9 +171,17 @@ public class HarvestRecord : TenantEntity
 
     /// <summary>Jméno prohlížitele zvěřiny.</summary>
     public string? Inspector { get; set; }
+
+    /// <summary>Věková třída ulovenéhho samce spárkaté zvěře (1 až 3); u ostatní zvěře prázdné.</summary>
+    public int? AgeClass { get; set; }
+
+    /// <summary>Původ ulovené drobné zvěře (divoká populace, voliérový chov); prázdné = neuvedeno.</summary>
+    public GameOrigin? Origin { get; set; }
 }
 
 public enum TrophyMedal { Bronze = 1, Silver = 2, Gold = 3 }
+
+public enum GameOrigin { Wild = 1, Aviary = 2 }
 
 public enum PointType { HighSeat, Feeder, SaltLick, GameField, Other }
 

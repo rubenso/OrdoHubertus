@@ -53,6 +53,13 @@ public static class Labels
         _ => v.ToString()
     };
 
+    public static string Cz(this GameOrigin v) => v switch
+    {
+        GameOrigin.Wild => "Divoká populace",
+        GameOrigin.Aviary => "Voliérový chov",
+        _ => v.ToString()
+    };
+
     public static string Cz(this GameLegalStatus v) => v switch
     {
         GameLegalStatus.NotHuntable => "Zvěř (§ 2 písm. c) – běžně nelovená",

@@ -51,6 +51,27 @@
             <MudItem xs="12" md="6">
                 <MudTextField T="string" Label="Prohlížitel zvěřiny" @bind-Value="model.Inspector" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
+            @if (selected is { } sel && PlanForms.HasAgeClasses(sel))
+            {
+                <MudItem xs="12" md="6">
+                    <MudSelect T="int?" Label="Věková třída samce" @bind-Value="model.AgeClass" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                        <MudSelectItem T="int?" Value="1">I.</MudSelectItem>
+                        <MudSelectItem T="int?" Value="2">II.</MudSelectItem>
+                        <MudSelectItem T="int?" Value="3">III.</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            }
+            @if (selected is { } small && small.Category == GameGroups.Drobna)
+            {
+                <MudItem xs="12" md="6">
+                    <MudSelect T="GameOrigin?" Label="Původ zvěře" @bind-Value="model.Origin" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                        @foreach (var o in Enum.GetValues<GameOrigin>())
+                        {
+                            <MudSelectItem T="GameOrigin?" Value="o">@o.Cz()</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            }
             <MudItem xs="12">
                 <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="model.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
@@ -73,6 +94,7 @@
     private bool saving;
     private string? error;
     private List<string>? freeTags;
+    private GameSeason? selected => lookup.Find(model.GameId);
 
     /// <summary>Upravovaný úlovek; null = nový. Dialog pracuje s kopií.</summary>
     [Parameter] public HarvestRecord? Record { get; set; }
@@ -105,6 +127,7 @@
                 WeightKg = r.WeightKg, Place = r.Place, Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note,
                                 TagNumber = r.TagNumber, CicPoints = r.CicPoints, Medal = r.Medal, PricePerKg = r.PricePerKg,
                                 VetProtocolNumber = r.VetProtocolNumber, Inspector = r.Inspector,
+                                                                AgeClass = r.AgeClass, Origin = r.Origin,
             };
         }
         else
@@ -137,6 +160,8 @@
         if (model.GameId == Guid.Empty) { error = "Vyberte zvěř a její kategorii."; return; }
         if (model.WeightKg is < 0) { error = "Váha nemůže být záporná."; return; }
         if (model.CicPoints is < 0 || model.PricePerKg is < 0) { error = "Body CIC ani cena nemůžou být záporné."; return; }
+        if (selected is not { } game || !PlanForms.HasAgeClasses(game)) model.AgeClass = null;
+        if (selected is not { Category: GameGroups.Drobna }) model.Origin = null;
 
         saving = true;
         try

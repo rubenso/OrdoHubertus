@@ -170,6 +170,10 @@ else
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <MudText Typo="Typo.h6" Class="me-auto">@PlanForms.Get(f).Title</MudText>
                         <MudButton Href="@($"tiskopisy/{PlanForms.Get(f).File}")" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PictureAsPdf">Tiskopis</MudButton>
+                        @if (plan is not null && canEdit)
+                        {
+                            <MudButton Href="@($"tiskopisy/vyplneny/{f}?rok={plan.YearFrom}")" Target="_blank" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.EditNote">Vyplněný (PDF)</MudButton>
+                        }
                         @if (canEdit)
                         {
                             @if (f != 3)

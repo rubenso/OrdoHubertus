@@ -206,7 +206,7 @@ public static class PlanForms
         g.AgeSexCategory?.Contains("věková třída", StringComparison.OrdinalIgnoreCase) == true;
 
     private static readonly string[] MaleNames = ["samec", "jelen", "daněk", "srnec", "muflon", "kamzík", "kozel", "kohout", "krocan"];
-    private static readonly string[] FemaleNames = ["samice", "laň", "daněla", "srna", "muflonka", "kamzice", "koza", "slepice"];
+    private static readonly string[] FemaleNames = ["samice", "laň", "daněla", "srna", "muflonka", "kamzice", "koza", "slepice", "krůta"];
 
     public static GameSex SexOf(GameSeason g)
     {

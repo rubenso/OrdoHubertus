@@ -262,6 +262,8 @@ internal sealed class EfHarvestService : EfServiceBase, IHarvestService
         r.PricePerKg = record.PricePerKg;
         r.VetProtocolNumber = record.VetProtocolNumber;
         r.Inspector = record.Inspector;
+        r.AgeClass = record.AgeClass;
+        r.Origin = record.Origin;
         if (record.MemberId is { } mid && await db.Members.AnyAsync(m => m.Id == mid && m.TenantId == tid))
             r.MemberId = mid;
         else if (record.MemberId is null)

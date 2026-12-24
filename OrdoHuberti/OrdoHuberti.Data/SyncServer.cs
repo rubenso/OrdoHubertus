@@ -310,6 +310,8 @@ public sealed class SyncServer
                     cur.Latitude = inc.Latitude; cur.Longitude = inc.Longitude;
                     cur.TagNumber = inc.TagNumber; cur.CicPoints = inc.CicPoints; cur.Medal = inc.Medal;
                     cur.PricePerKg = inc.PricePerKg; cur.VetProtocolNumber = inc.VetProtocolNumber; cur.Inspector = inc.Inspector;
+                    cur.AgeClass = inc.AgeClass; cur.Origin = inc.Origin;
+
                     cur.IsDeleted = inc.IsDeleted;
                     cur.UpdatedAt = _now;
                 }
