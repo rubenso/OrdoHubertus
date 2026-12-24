@@ -1,4 +1,4 @@
-﻿# Stav projektu
+# Stav projektu
 
 Poslední nasazený stav: commit `95e9f3c` na `main`, nasazeno na Azure (`https://ordohubertus-5980.azurewebsites.net`).
 
@@ -44,6 +44,8 @@ Poslední nasazený stav: commit `95e9f3c` na `main`, nasazeno na Azure (`https:
 - Členové: tituly jsou samostatná pole „Titul před“ a „Titul za“ (dialog Upravit; migrace `AddMemberTitles`, synchronizují se i na mobil). `FullName` je jméno bez titulů, zobrazení `Member.DisplayName` je „Ing. Jan Novák, Ph.D.“ (tabulka Členů, výběry člena, úlovky, akce, brigády, pokladna, přehled, CSV, Diana). V čisté honitbě MS Karvánek je hospodář Ing. Vladislav Dvořák (titul se při startu jednorázově oddělí od jména).
 - Telefon: pole Telefon má výchozí předvolbu +420 (CZ), dále SK, PL, AT, DE nebo bez předvolby.
 - Čistá honitba MS Karvánek (commit aee31bf): při startu se do ní z DEV přenesou data nevázaná na osobu: akce (bez účasti), leče, místa srazu, plán odlovu, plán chovu a lovu s řádky, dokumenty, škody, sčítání zvěře a oznámení bez autora (`DatabaseSeeder.CopyDevDataToClean`). Kategorie se přenese jen tehdy, když v ní čistá honitba nemá nic (ani smazané záznamy), takže se nic neduplikuje a smazané se neobnoví. Nepřenáší se členové, body zájmu a vše vázané na člena (úlovky, brigády, pokladna, krmení, nálezy, polohy, zprávy). Řádky seznamu zvěře se páruje podle skupiny, druhu a kategorie; položky odkazující na neexistující řádek se přeskočí.
+- Plomby (jen web, commit 95c7cfe, migrace `AddGameTagsAndHarvestDetails`): Plomby → Přehled plomb (`/plomby`) a Seznam využitých plomb (`/plomby/vyuzite`). Plomba (`GameTag`: číslo, rok, druh, přidělený člen) se zavádí po jedné nebo hromadně (rozsah A001-A020 či seznam), stav se neukládá: použitá = číslo je u úlovku (`HarvestRecord.TagNumber`), přidělená = má člena, jinak skladem. Duplicitní použití plomby u úlovku server odmítne. Seznam využitých plomb jde filtrovat podle roku, vytisknout a exportovat (`/export/plomby-vyuzite.csv`). Spravuje hospodář, vidí řádní členové; na mobil se plomby nesynchronizují (tam je číslo plomby volný text u úlovku).
+- Úlovek: nová pole číslo plomby (ve webu výběr ze skladových plomb), body CIC, medaile (bronzová/stříbrná/zlatá), cena za kg, číslo veterinárního protokolu a prohlížitel; jsou v dialogu, tabulce deníku, CSV a synchronizují se na mobil. Chybí fotografie a lístek o původu.
 
 ## Rozpracované a k ověření
 
