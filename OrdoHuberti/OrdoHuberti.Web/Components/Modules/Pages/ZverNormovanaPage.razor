@@ -1,6 +1,7 @@
 @page "/administrace/zver-normovana"
 @attribute [Authorize(Policy = Policies.Manage)]
+@inject NavigationManager Nav
 
-<PageTitle>Zvěř obhospodařovaná lovem – normovaná</PageTitle>
-
-<ZverSeznam Title="Zvěř obhospodařovaná lovem – normovaná" Normovana="true" />
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/hospodareni/zver?tab=normovana", replace: true);
+}

@@ -1,0 +1,172 @@
+@inject ICrudService<GameSeason> Seasons
+@inject ISnackbar Snackbar
+
+<MudText Color="Color.Secondary" Class="mb-3">
+    Jedna správa druhů zvěře v honitbě. Zařazení do evidence (Normovaná / Nenormovaná) je něco jiného než oprávnění k lovu: lovit lze jen v době lovu a za podmínek předpisů.
+    Právní status, plánovací skupina a příznaky se evidují u druhu zvlášť a nezávisí na skupině v menu. „Působí škody“ je místní pozorování, ne zákonné zařazení. Nevyplněný údaj znamená neurčeno, ne nulu.
+</MudText>
+
+@if (rows is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <MudSelect T="string" @bind-Value="groupFilter" Label="Skupina" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:16rem">
+            <MudSelectItem T="string" Value="@All">Všechny skupiny</MudSelectItem>
+            @foreach (var g in GameGroups.All)
+            {
+                <MudSelectItem T="string" Value="g">@GameGroups.Label(g)</MudSelectItem>
+            }
+            <MudSelectItem T="string" Value="@Special">Nelovená zvěř a zvláštní režim</MudSelectItem>
+        </MudSelect>
+        <MudTextField T="string" @bind-Value="search" Immediate="true" Label="Hledat druh" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        <MudCheckBox T="bool" @bind-Value="onlySelected" Label="Jen zvěř v evidenci" Color="Color.Primary" Dense="true" />
+    </div>
+
+    <MudTable Items="Filtered" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+        <HeaderContent>
+            <MudTh>Druh</MudTh>
+            <MudTh>Skupina</MudTh>
+            <MudTh>Právní status</MudTh>
+            <MudTh>Plánovací skupina</MudTh>
+            <MudTh>Evidence a stavy</MudTh>
+            <MudTh>Doba lovu</MudTh>
+            <MudTh>Příznaky</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Druh">@context.Species</MudTd>
+            <MudTd DataLabel="Skupina">@GameGroups.Label(context.Category)</MudTd>
+            @if (editing == context.Key)
+            {
+                <MudTd DataLabel="Právní status">
+                    <MudSelect T="GameLegalStatus" @bind-Value="eLegal" Variant="Variant.Outlined" Margin="Margin.Dense" aria-label="Právní status">
+                        @foreach (var v in Enum.GetValues<GameLegalStatus>())
+                        {
+                            <MudSelectItem T="GameLegalStatus" Value="v">@v.Cz()</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudTd>
+                <MudTd DataLabel="Plánovací skupina">
+                    <MudSelect T="PlanGroupKind" @bind-Value="ePlan" Variant="Variant.Outlined" Margin="Margin.Dense" aria-label="Plánovací skupina">
+                        @foreach (var v in Enum.GetValues<PlanGroupKind>())
+                        {
+                            <MudSelectItem T="PlanGroupKind" Value="v">@v.Cz()</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudTd>
+                <MudTd DataLabel="Evidence a stavy">@StateText(context)</MudTd>
+                <MudTd DataLabel="Doba lovu">@SeasonText(context)</MudTd>
+                <MudTd DataLabel="Příznaky">
+                    <MudCheckBox T="bool" @bind-Value="eProtected" Label="Zvláštní ochrana / povolení" Dense="true" Color="Color.Primary" />
+                    <MudCheckBox T="bool" @bind-Value="eDamage" Label="Působí škody" Dense="true" Color="Color.Primary" />
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Check" Color="Color.Primary" Size="Size.Small" OnClick="() => SaveAsync(context)" aria-label="Uložit" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => editing = null" aria-label="Zrušit úpravu" />
+                </MudTd>
+            }
+            else
+            {
+                <MudTd DataLabel="Právní status">@context.Legal.Cz()</MudTd>
+                <MudTd DataLabel="Plánovací skupina">@context.Plan.Cz()</MudTd>
+                <MudTd DataLabel="Evidence a stavy">
+                    <MudChip T="string" Size="Size.Small" Color="@(context.Normovana ? Color.Primary : context.Nenormovana ? Color.Default : Color.Default)" Variant="@(context.Normovana || context.Nenormovana ? Variant.Filled : Variant.Outlined)">@StateText(context)</MudChip>
+                </MudTd>
+                <MudTd DataLabel="Doba lovu">@SeasonText(context)</MudTd>
+                <MudTd DataLabel="Příznaky">
+                    @if (context.Protected) { <MudChip T="string" Size="Size.Small" Color="Color.Warning">Zvláštní ochrana</MudChip> }
+                    @if (context.Damage) { <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">Působí škody</MudChip> }
+                </MudTd>
+                <MudTd>
+                    @if (canEdit)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => StartEdit(context)" aria-label="Upravit zařazení druhu" />
+                    }
+                </MudTd>
+            }
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Color="Color.Secondary">Žádná zvěř neodpovídá filtru.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private const string All = "*";
+    private const string Special = "#";
+
+    private sealed record Row(string Category, string Species, GameLegalStatus Legal, PlanGroupKind Plan, bool Normovana, bool Nenormovana, bool Protected, bool Damage, List<GameSeason> Items)
+    {
+        public (string, string) Key => (Category, Species);
+    }
+
+    private List<Row>? rows;
+    private bool canEdit;
+    private string groupFilter = All;
+    private string? search;
+    private bool onlySelected;
+
+    private (string, string)? editing;
+    private GameLegalStatus eLegal;
+    private PlanGroupKind ePlan;
+    private bool eProtected, eDamage;
+
+    private IEnumerable<Row> Filtered => (rows ?? []).Where(r =>
+        (groupFilter == All || (groupFilter == Special ? r.Legal == GameLegalStatus.NotHuntable || r.Protected : r.Category == groupFilter))
+        && (!onlySelected || r.Normovana || r.Nenormovana)
+        && (string.IsNullOrWhiteSpace(search) || r.Species.Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase)));
+
+    private static string StateText(Row r) =>
+        r.Normovana ? "Normovaná (stavy stanoveny)" : r.Nenormovana ? "Nenormovaná (stavy nestanoveny)" : "Mimo evidenci (neurčeno)";
+
+    private static string SeasonText(Row r)
+    {
+        var listed = r.Normovana || r.Nenormovana;
+        var texts = r.Items.Where(i => listed ? i.HasHuntSeason : i.HasSeason)
+            .Select(i => listed ? i.HuntSeasonText : i.SeasonText).Distinct().ToList();
+        return texts.Count switch { 0 => "bez údaje", 1 => texts[0], _ => "dle kategorií" };
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        canEdit = user?.IsHospodar() == true;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        rows = (await Seasons.GetAllAsync())
+            .GroupBy(s => (s.Category, s.SpeciesName))
+            .Select(g => new Row(g.Key.Category, g.Key.SpeciesName, g.Max(s => s.LegalStatus), g.Max(s => s.PlanGroup),
+                g.Any(s => s.IsNormovana), g.Any(s => s.IsNenormovana), g.Any(s => s.IsProtected), g.Any(s => s.CausesDamage), g.ToList()))
+            .OrderBy(r => GameGroups.Order(r.Category)).ThenBy(r => r.Species)
+            .ToList();
+    }
+
+    private void StartEdit(Row r)
+    {
+        if (!canEdit) return;
+        editing = r.Key;
+        eLegal = r.Legal; ePlan = r.Plan; eProtected = r.Protected; eDamage = r.Damage;
+    }
+
+    // Zařazení platí pro druh jako celek: stejné hodnoty dostanou všechny jeho kategorie.
+    private async Task SaveAsync(Row r)
+    {
+        if (!canEdit) return;
+        foreach (var s in r.Items)
+        {
+            s.LegalStatus = eLegal; s.PlanGroup = ePlan; s.IsProtected = eProtected; s.CausesDamage = eDamage;
+            await Seasons.UpdateAsync(s);
+        }
+        editing = null;
+        Snackbar.Add("Zařazení druhu uloženo.", Severity.Success);
+        await LoadAsync();
+    }
+}

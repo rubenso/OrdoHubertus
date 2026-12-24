@@ -1,0 +1,31 @@
+@page "/hospodareni/zver"
+@attribute [Authorize(Policy = Policies.Manage)]
+@inject NavigationManager Nav
+
+<PageTitle>Zvěř v honitbě</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-2">Zvěř v honitbě</MudText>
+
+@* Jedna správa druhů; původní stránky (Výběr zvěře, Normovaná, Nenormovaná) jsou záložky a jejich adresy přesměrují sem. *@
+<MudTabs Elevation="0" Rounded="true" ActivePanelIndex="index" ActivePanelIndexChanged="OnTab" TabPanelsClass="pt-3">
+    <MudTabPanel Text="Druhy v honitbě"><ZverPrehled /></MudTabPanel>
+    <MudTabPanel Text="Výběr zvěře"><ZverKatalog Selection="true" /></MudTabPanel>
+    <MudTabPanel Text="Normovaná"><ZverSeznam Title="Zvěř obhospodařovaná lovem – normovaná" Normovana="true" /></MudTabPanel>
+    <MudTabPanel Text="Nenormovaná"><ZverSeznam Title="Zvěř obhospodařovaná lovem – nenormovaná" Normovana="false" /></MudTabPanel>
+</MudTabs>
+
+@code {
+    private static readonly string[] Tabs = ["prehled", "vyber", "normovana", "nenormovana"];
+
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    private int index;
+
+    protected override void OnParametersSet() => index = Math.Max(0, Array.IndexOf(Tabs, Tab));
+
+    private void OnTab(int i)
+    {
+        index = i;
+        Nav.NavigateTo($"/hospodareni/zver?tab={Tabs[i]}", replace: true);
+    }
+}

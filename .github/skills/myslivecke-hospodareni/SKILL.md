@@ -186,26 +186,26 @@ V řešení zatím **není testovací projekt**. Pro výpočty (KOP, bilance, v�
 
 ## 10. Mapování na současnou aplikaci (stav k 24. 12. 2026)
 
-### Navigace dnes (`OrdoHuberti.Shared\Layout\NavMenu.razor`, jen web, skupina Hospodaření → Zvěř)
+### Navigace (`OrdoHuberti.Shared\Layout\NavMenu.razor`, jen web, skupina Hospodaření → Zvěř)
 
-| Menu dnes | Routa | Stránka | Cíl |
+| Menu | Routa | Stránka | Stav |
 |---|---|---|---|
-| Doby lovu | `/administrace/doby-lovu` | `DobyLovuPage` | zachovat jako samostatný přehled |
-| Výběr zvěře | `/hospodareni/zver-vyber` | `ZverVyberPage` (`ZverKatalog`) | sloučit do „Zvěř v honitbě“ |
-| Normovaná | `/administrace/zver-normovana` | `ZverNormovanaPage` (`ZverSeznam`) | sloučit (příznak „stavy stanoveny“) |
-| Nenormovaná | `/administrace/zver-nenormovana` | `ZverNenormovanaPage` | sloučit (příznak „stavy nestanoveny“) |
+| Zvěř v honitbě | `/hospodareni/zver` (`?tab=prehled`, `vyber`, `normovana`, `nenormovana`) | `ZverVHonitbePage` se záložkami `ZverPrehled` (druhy, klasifikace), `ZverKatalog` (Výběr), `ZverSeznam` (Normovaná, Nenormovaná) | hotovo; jediná položka menu, odznak přenesených záznamů je u ní |
+| Doby lovu | `/administrace/doby-lovu` | `DobyLovuPage` | zachováno jako samostatný přehled |
+| Výběr zvěře, Normovaná, Nenormovaná | `/hospodareni/zver-vyber`, `/administrace/zver-normovana`, `/administrace/zver-nenormovana` | `ZverVyberPage`, `ZverNormovanaPage`, `ZverNenormovanaPage` | jen přesměrování na záložky (odkazy Diany a záložky fungují); nemazat |
 | Plán chovu a lovu | `/hospodareni/plany` | `PlanyPage` | zachovat |
 | Měsíční hlášení | `/hospodareni/mesicni-hlaseni` | `MesicniHlaseniPage` | zachovat |
 | Tiskopisy | `/hospodareni/tiskopisy` | `TiskopisyPage` | zachovat |
 
-Odznaky `Transfer.Normovana` a `Transfer.Nenormovana` ukazují počet přenesených záznamů; při slučování je zachovej nebo vědomě nahraď. `ZverPaths` v `NavMenu.razor` musí obsahovat všechny routy skupiny (rozbalování menu).
+Odznaky `Transfer.Normovana` a `Transfer.Nenormovana` ukazují počet přenesených záznamů. `ZverPaths` v `NavMenu.razor` musí obsahovat všechny routy skupiny (rozbalování menu). Skupina `GameGroups.Skodici` má uloženou hodnotu „Zvěř myslivosti škodící“ (nemění se, rozbilo by to synchronizaci a přenos dat); v UI se zobrazuje přes `GameGroups.Label()` jako „Ostatní zvěř a predátoři“.
 
 ### Entity dnes (nepřejmenovávat; mapovat)
 
 | Pojem skillu | Dnes v aplikaci | Poznámka |
 |---|---|---|
 | `GameSpecies` + doba lovu | `GameSeason` (`Modules.cs`): `Category`, `SpeciesName`, `AgeSexCategory`, `FromDay`…`ToMonth` | jeden řádek = druh + kategorie pohlaví/věku; není časově platné ani verzované |
-| Zařazení do evidence/normování | `GameSeason.IsNormovana`, `IsNenormovana`, `HuntFromDay`… `HuntNote` | dvě příznaková pole; cílový stav „stavy stanoveny / nestanoveny / neznámo“ potřebuje třetí hodnotu (aditivně) |
+| Zařazení do evidence/normování | `GameSeason.IsNormovana`, `IsNenormovana`, `HuntFromDay`… `HuntNote` | Normovaná = stavy stanoveny, Nenormovaná = nestanoveny, ani jedno = mimo evidenci (neurčeno); platí pro honitbu (tenant), ne globálně |
+| Klasifikace druhu (hotovo) | `GameSeason.LegalStatus` (`GameLegalStatus`), `PlanGroup` (`PlanGroupKind`), `IsProtected`, `CausesDamage` | nepovinné sloupce (migrace `AddGameClassification`), nastavují se u druhu jako celku v záložce „Druhy v honitbě“, kopírují se v `LocalSyncStore`; výchozí hodnota = neurčeno, nic se neodvozuje automaticky |
 | `HuntingGround` | `HuntingGround` (`Domain.cs`), `GroundType` Free/Enclosure | chybí MKS/NKS, KOP, jakostní třídy, rozhodnutí |
 | Sčítání | `GameCount` (`Year`, `Type` Spring/Autumn/Census, `GameId`, `Count`) | jen součet, bez pozorování, pohlaví/věku, duplicity |
 | Plán | `HuntPlan` (`YearFrom`, `Status`, `HolderSentOn`, `Opinion`, `SubmittedOn`, `CountSentOn`) + `HuntPlanLine` (`GameId`, `AgeClass`, `IsRelease`, řádky A–N) | odpovídá `ManagementPlan` + `PlanSpeciesLine`; chybí revize (`PlanRevision`) |
@@ -218,12 +218,12 @@ Odznaky `Transfer.Normovana` a `Transfer.Nenormovana` ukazují počet přenesen�
 
 ### Co ještě v aplikaci chybí (podle části 5–8; pořadí doporučení)
 
-1. Příznaky druhu v honitbě: právní status, skupina UI, plánovací skupina, „stavy: stanoveny / nestanoveny / neznámo“ (aditivní sloupce u `GameSeason` nebo nová tabulka `HuntingGroundSpecies`; po auditu).
+1. Hotovo: příznaky druhu (právní status, plánovací skupina, ochrana, škody) a sloučení menu do „Zvěř v honitbě“ s přesměrováním. Zbývá předvyplnit právní status a plánovací skupinu z ověřeného číselníku § 2 (teď vše „Neurčeno“).
 2. MKS/NKS, KOP, jakostní třída a zdroj rozhodnutí na druh v honitbě.
 3. Doménová služba pro KOP, společný KOP srnce, bilanci a orientační odlov (čisté funkce, `decimal`).
 4. Sčítání s pozorováními a potvrzeným výsledkem, termíny (5 dnů, námitka 1 týden).
 5. Stav plánu „změněno“ a historie revizí.
-6. Sloučení menu Výběr zvěře / Normovaná / Nenormovaná do „Zvěř v honitbě“ (až po bodu 1, s přesměrováním původních rout).
+6. Plánovací skupinu z tabulky „Druhy v honitbě“ zatím tiskopisy Mysl 1–8 nepoužívají; napájet je až po ověření.
 
 ### Rizika při změnách
 

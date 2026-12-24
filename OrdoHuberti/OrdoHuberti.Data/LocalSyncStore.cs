@@ -199,6 +199,7 @@ public sealed class LocalSyncStore
                 d.Category = s.Category; d.SpeciesName = s.SpeciesName; d.AgeSexCategory = s.AgeSexCategory; d.ShortName = s.ShortName;
                 d.FromDay = s.FromDay; d.FromMonth = s.FromMonth; d.ToDay = s.ToDay; d.ToMonth = s.ToMonth; d.Note = s.Note;
                 d.IsNormovana = s.IsNormovana; d.IsNenormovana = s.IsNenormovana;
+                d.LegalStatus = s.LegalStatus; d.PlanGroup = s.PlanGroup; d.IsProtected = s.IsProtected; d.CausesDamage = s.CausesDamage;
                                 d.HuntFromDay = s.HuntFromDay; d.HuntFromMonth = s.HuntFromMonth; d.HuntToDay = s.HuntToDay; d.HuntToMonth = s.HuntToMonth; d.HuntNote = s.HuntNote;
             });
             await ApplySimpleAsync(c.Points, _db.Points, (d, s) =>

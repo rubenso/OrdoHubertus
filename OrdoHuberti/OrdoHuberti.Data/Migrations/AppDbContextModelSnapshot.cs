@@ -441,6 +441,9 @@ namespace OrdoHuberti.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("CausesDamage")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("FromDay")
                         .HasColumnType("INTEGER");
 
@@ -474,8 +477,17 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<bool>("IsNormovana")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsProtected")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LegalStatus")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Note")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("PlanGroup")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ShortName")
                         .HasMaxLength(200)

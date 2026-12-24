@@ -1,4 +1,8 @@
 @page "/hospodareni/zver-vyber"
 @attribute [Authorize(Policy = Policies.Manage)]
+@inject NavigationManager Nav
 
-<ZverKatalog Selection="true" />
+@* Původní adresa zůstává: přesměruje na záložku v Zvěř v honitbě. *@
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/hospodareni/zver?tab=vyber", replace: true);
+}

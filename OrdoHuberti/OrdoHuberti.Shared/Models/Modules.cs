@@ -222,7 +222,20 @@ public class GameSeason : TenantEntity
     public bool IsNormovana { get; set; }
     /// <summary>Zvěř obhospodařovaná lovem: zařazení do seznamu Nenormovaná.</summary>
     public bool IsNenormovana { get; set; }
+
+    /// <summary>Právní status druhu (zákon č. 449/2001 Sb., § 2). Nezávisí na skupině v UI ani na normování; nevyplněno = neurčeno.</summary>
+    public GameLegalStatus LegalStatus { get; set; }
+    /// <summary>Plánovací skupina pro tiskopisy (vyhláška č. 553/2004 Sb.); nevyplněno = neurčeno, nikdy se neodvozuje ze skupiny v UI.</summary>
+    public PlanGroupKind PlanGroup { get; set; }
+    /// <summary>Zvláštní ochrana nebo povolení k lovu; chráněný druh se tím nikdy nestává lovitelným.</summary>
+    public bool IsProtected { get; set; }
+    /// <summary>Místní pozorování: druh v honitbě působí škody (není to zákonné zařazení ani oprávnění k lovu).</summary>
+    public bool CausesDamage { get; set; }
 }
+
+public enum GameLegalStatus { Unspecified = 0, NotHuntable = 1, HuntableByManagement = 2, OtherAnimal = 3 }
+
+public enum PlanGroupKind { Unspecified = 0, Sparkata = 1, Drobna = 2, Ostatni = 3, Vzacna = 4 }
 
 /// <summary>Skupiny zvěře v seznamu Doby lovu.</summary>
 public static class GameGroups
@@ -234,6 +247,9 @@ public static class GameGroups
     public const string Skodici = "Zvěř myslivosti škodící";
 
     public static readonly string[] All = [Sparkata, Drobna, Skodici];
+
+    /// <summary>Název skupiny v UI. Uložená hodnota (Skodici) se nemění; „škodící zvěř“ není zákonná kategorie.</summary>
+    public static string Label(string? group) => group == Skodici ? "Ostatní zvěř a predátoři" : group ?? "";
 
     /// <summary>Pořadí skupin; neznámé skupiny jdou nakonec.</summary>
     public static int Order(string? group)

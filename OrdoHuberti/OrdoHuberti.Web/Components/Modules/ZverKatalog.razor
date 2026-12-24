@@ -19,7 +19,7 @@
             <MudRadioGroup T="string" Value="selected" ValueChanged="SelectGroup" Class="d-flex flex-wrap me-auto" aria-label="Kategorie zvěře">
                 @foreach (var group in GameGroups.All)
                 {
-                    <MudRadio T="string" Value="group" Color="Color.Primary" Dense="true">@group</MudRadio>
+                    <MudRadio T="string" Value="group" Color="Color.Primary" Dense="true">@GameGroups.Label(group)</MudRadio>
                 }
             </MudRadioGroup>
             @if (selection)
@@ -82,7 +82,7 @@
             <MudSelect T="string" Label="Skupina" @bind-Value="s.Category" Variant="Variant.Outlined" Margin="Margin.Dense">
                 @foreach (var g in GameGroups.All)
                 {
-                    <MudSelectItem T="string" Value="g">@g</MudSelectItem>
+                    <MudSelectItem T="string" Value="g">@GameGroups.Label(g)</MudSelectItem>
                 }
             </MudSelect>
         </MudItem>

@@ -53,6 +53,23 @@ public static class Labels
         _ => v.ToString()
     };
 
+    public static string Cz(this GameLegalStatus v) => v switch
+    {
+        GameLegalStatus.NotHuntable => "Zvěř (§ 2 písm. c) – běžně nelovená",
+        GameLegalStatus.HuntableByManagement => "Zvěř (§ 2 písm. d) – obhospodařovaná lovem",
+        GameLegalStatus.OtherAnimal => "Jiný volně žijící živočich",
+        _ => "Neurčeno"
+    };
+
+    public static string Cz(this PlanGroupKind v) => v switch
+    {
+        PlanGroupKind.Sparkata => "Spárkatá",
+        PlanGroupKind.Drobna => "Drobná",
+        PlanGroupKind.Ostatni => "Ostatní",
+        PlanGroupKind.Vzacna => "Vzácná / ohrožená",
+        _ => "Neurčeno"
+    };
+
     public static string Cz(this EventType v) => Get(v, DefaultEventType(v));
 
     private static string DefaultEventType(EventType v) => v switch
@@ -178,6 +195,8 @@ public static class Labels
         FoundCause x => x.Cz(),
         PointType x => x.Cz(),
         TrophyMedal x => x.Cz(),
+        GameLegalStatus x => x.Cz(),
+        PlanGroupKind x => x.Cz(),
         _ => v.ToString()
     };
 }
