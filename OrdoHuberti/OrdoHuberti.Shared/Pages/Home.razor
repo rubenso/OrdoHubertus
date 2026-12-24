@@ -11,11 +11,11 @@
 
 <PageTitle>@overviewTitle</PageTitle>
 
-<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-3">@overviewTitle</MudText>
+<MudText Typo="Typo.h5" HtmlTag="h1" Class="mb-2">@overviewTitle</MudText>
 
 @if (ticker.Length > 0)
 {
-    <a class="news-ticker mb-3" href="nastenka" title="Otevřít Nástěnku" aria-label="Nástěnka: @ticker">
+    <a class="news-ticker mb-2" href="nastenka" title="Otevřít Nástěnku" aria-label="Nástěnka: @ticker">
         <span class="news-ticker-label">📌 Nástěnka</span>
         <span class="news-ticker-viewport">
             <span class="news-ticker-text" style="animation-duration:@tickerSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)s">@ticker</span>
@@ -23,111 +23,45 @@
     </a>
 }
 
-<MudGrid Spacing="3" Class="mb-2">
-    <MudItem xs="12" md="8">
-        <WeatherCard />
-    </MudItem>
-    <MudItem xs="12" md="4">
-        <MudPaper Elevation="1" Class="hunt-card pa-4 h-100">
-            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">@HuntTitle</MudText>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <label for="huntDate">K datu</label>
-                <input id="huntDate" type="date" class="form-control form-control-sm" style="width:auto" @bind="huntDate" @bind:event="onchange" />
-                <MudText HtmlTag="span" Typo="Typo.caption" Color="Color.Secondary">Typ honitby: @groundType.Cz()</MudText>
-            </div>
-            @if (inSeason.Count == 0)
-            {
-                <MudText Color="Color.Secondary">K tomuto datu není v době lovu žádná zvěř ze seznamů Normovaná/Nenormovaná.</MudText>
-            }
-            else
-            {
-                <div class="hunt-ticker @(animateHunt ? "hunt-ticker-run" : "")" style="--hunt-seconds:@huntSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)s" tabindex="0" aria-label="Zvěř v době lovu">
-                    <div class="hunt-ticker-track">
-                        @HuntItems()
-                        @if (animateHunt)
-                        {
-                            @HuntItems(true)
-                        }
-                    </div>
-                </div>
-            }
-        </MudPaper>
-    </MudItem>
-</MudGrid>
-
-<MudGrid Spacing="3" Class="mb-2">
-<MudItem xs="12" md="5" lg="3">
-<MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Rychlé akce</MudText>
-<MudGrid Spacing="2">
-    <AuthorizeView Policy="@Policies.FullMember">
-        <MudItem xs="12">
-            <QuickCard Icon="🦌" Title="Úlovky" Description="Lovecký deník, odlovový plán a zápis nového úlovku včetně GPS polohy.">
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="ulovky">Zobrazit úlovky</MudButton>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="ulovky?pridat=1">Přidat úlovek</MudButton>
-            </QuickCard>
+@if (Auth.SupportsInlineLogin)
+{
+    <MudGrid Spacing="2" Class="mb-2">
+        <MudItem xs="12" md="8">
+            <WeatherCard />
         </MudItem>
-    </AuthorizeView>
-    <AuthorizeView Policy="@Policies.Staff">
-        <MudItem xs="12">
-            <QuickCard Icon="👥" Title="Členové" Description="Evidence členů, platnost zbrojních průkazů a loveckých lístků, příspěvky a brigády.">
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="clenove">Zobrazit členy</MudButton>
-                <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="clenove?pridat=1">Přidat člena</MudButton>
-                </AuthorizeView>
-            </QuickCard>
+        <MudItem xs="12" md="4">
+            @HuntCard
         </MudItem>
-    </AuthorizeView>
+        <MudItem xs="12">
+            @QuickCards
+        </MudItem>
     </MudGrid>
-    </MudItem>
+}
+else
+{
+    @* Web: počasí a rychlé akce vlevo, zvěř k lovu vpravo, aby se Přehled vešel na jednu obrazovku. *@
+    <MudGrid Spacing="2" Class="mb-2">
+        <MudItem xs="12" lg="8">
+            <div class="mb-2">
+                <WeatherCard Minimal="true" />
+            </div>
+            @QuickCards
+        </MudItem>
+        <MudItem xs="12" lg="4">
+            @HuntCard
+        </MudItem>
+    </MudGrid>
+}
 
-    <MudItem xs="12" md="7" lg="9">
-    <MudGrid Spacing="3">
-    <MudItem xs="12" lg="4">
-        <MudText Typo="Typo.h6" Class="mb-2 d-none d-lg-block" aria-hidden="true">&nbsp;</MudText>
-        <MudGrid Spacing="2">
-        <AuthorizeView>
-            <MudItem xs="12">
-                <QuickCard Icon="📅" Title="Akce" Description="Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.">
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="akce">Zobrazit akce</MudButton>
-                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="akce?pridat=1">Přidat akci</MudButton>
-                    </AuthorizeView>
-                </QuickCard>
-            </MudItem>
-        </AuthorizeView>
-        <AuthorizeView Policy="@Policies.MapView">
-            <MudItem xs="12">
-                <AuthorizeView Policy="@Policies.FullMember" Context="full">
-                    <Authorized>
-                        <QuickCard Icon="🗺️" Title="Honitba"
-                                   Description="@("Body zájmu (posedy, krmeliště, solítka) s navigací" + (Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby") + ".")">
-                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</MudButton>
-                            <AuthorizeView Policy="@Policies.Manage" Context="manage">
-                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="honitba?pridat=1">Přidat bod</MudButton>
-                            </AuthorizeView>
-                        </QuickCard>
-                    </Authorized>
-                    <NotAuthorized>
-                        @if (!Auth.SupportsInlineLogin)
-                        {
-                            <QuickCard Icon="🗺️" Title="Honitba" Description="Mapa s hranicí honitby (jen prohlížení).">
-                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="honitba/mapa">Otevřít mapu</MudButton>
-                            </QuickCard>
-                        }
-                    </NotAuthorized>
-                </AuthorizeView>
-            </MudItem>
-        </AuthorizeView>
-        </MudGrid>
+<MudGrid Spacing="2">
+    <MudItem xs="12" lg="7">
+        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="fw-semibold mb-1">Plnění odlovového plánu @year</MudText>
+        <div class="home-scroll">
+            <PlanProgressTable Items="progress" />
+        </div>
     </MudItem>
-<MudItem xs="12" lg="8">
-    <div class="mb-3">
-        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Plnění odlovového plánu @year</MudText>
-        <PlanProgressTable Items="progress" />
-    </div>
-
-    <div class="mb-3">
-        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Nejbližší akce</MudText>
+    <MudItem xs="12" lg="5">
+        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="fw-semibold mb-1">Nejbližší akce</MudText>
         @if (upcoming.Count == 0)
         {
             <MudText Color="Color.Secondary">Žádné plánované akce.</MudText>
@@ -135,10 +69,10 @@
         else
         {
             <MudPaper Elevation="1">
-                <MudList T="string" Dense="true">
+                <MudList T="string" Dense="true" Class="py-0">
                     @foreach (var e in upcoming)
                     {
-                        <MudListItem T="string">
+                        <MudListItem T="string" Class="py-0">
                             <div class="d-flex justify-content-between gap-2">
                                 <span><strong>@e.Title</strong> <MudText HtmlTag="span" Typo="Typo.caption" Color="Color.Secondary">(@e.Type.Cz())</MudText></span>
                                 <span class="text-nowrap">@e.Start.ToString("d. M. HH:mm")</span>
@@ -148,27 +82,22 @@
                 </MudList>
             </MudPaper>
         }
-    </div>
 
-    <div>
-        <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-2">Upozornění na doklady a příspěvky</MudText>
+        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="fw-semibold mt-2 mb-1">Upozornění na doklady a příspěvky</MudText>
         @if (warnings.Count == 0)
         {
             <MudAlert Severity="Severity.Success" Dense="true">Vše v pořádku.</MudAlert>
         }
         else
         {
-            <div class="d-flex flex-column gap-1">
+            <div class="d-flex flex-column gap-1 home-scroll-sm">
                 @foreach (var w in warnings)
                 {
                     <MudAlert Severity="Severity.Warning" Dense="true">@w</MudAlert>
                 }
             </div>
         }
-    </div>
-</MudItem>
-</MudGrid>
-</MudItem>
+    </MudItem>
 </MudGrid>
 
 @code {
@@ -215,6 +144,85 @@
             <li><strong>@s.Species</strong>@(string.IsNullOrEmpty(s.Categories) ? "" : " – " + s.Categories)</li>
         }
     </ul>;
+
+    private RenderFragment HuntCard => @<MudPaper Elevation="1" Class="hunt-card pa-3 h-100">
+        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="fw-semibold mb-1">@HuntTitle</MudText>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <label for="huntDate">K datu</label>
+            <input id="huntDate" type="date" class="form-control form-control-sm" style="width:auto" @bind="huntDate" @bind:event="onchange" />
+            <MudText HtmlTag="span" Typo="Typo.caption" Color="Color.Secondary">Typ honitby: @groundType.Cz()</MudText>
+        </div>
+        @if (inSeason.Count == 0)
+        {
+            <MudText Color="Color.Secondary">K tomuto datu není v době lovu žádná zvěř ze seznamů Normovaná/Nenormovaná.</MudText>
+        }
+        else
+        {
+            <div class="hunt-ticker @(animateHunt ? "hunt-ticker-run" : "")" style="--hunt-seconds:@huntSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)s" tabindex="0" aria-label="Zvěř v době lovu">
+                <div class="hunt-ticker-track">
+                    @HuntItems()
+                    @if (animateHunt)
+                    {
+                        @HuntItems(true)
+                    }
+                </div>
+            </div>
+        }
+    </MudPaper>;
+
+    private RenderFragment QuickCards => @<MudGrid Spacing="2">
+        <AuthorizeView Policy="@Policies.FullMember">
+            <MudItem xs="12" sm="6">
+                <QuickCard Icon="🦌" Title="Úlovky" Description="Lovecký deník, odlovový plán a zápis nového úlovku včetně GPS polohy.">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="ulovky">Zobrazit úlovky</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="ulovky?pridat=1">Přidat úlovek</MudButton>
+                </QuickCard>
+            </MudItem>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Policies.Staff">
+            <MudItem xs="12" sm="6">
+                <QuickCard Icon="👥" Title="Členové" Description="Evidence členů, platnost zbrojních průkazů a loveckých lístků, příspěvky a brigády.">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="clenove">Zobrazit členy</MudButton>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="clenove?pridat=1">Přidat člena</MudButton>
+                    </AuthorizeView>
+                </QuickCard>
+            </MudItem>
+        </AuthorizeView>
+        <AuthorizeView>
+            <MudItem xs="12" sm="6">
+                <QuickCard Icon="📅" Title="Akce" Description="Honitby, brigády, schůze a zkoušky s pozvánkami a účastí.">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="akce">Zobrazit akce</MudButton>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="akce?pridat=1">Přidat akci</MudButton>
+                    </AuthorizeView>
+                </QuickCard>
+            </MudItem>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Policies.MapView">
+            <MudItem xs="12" sm="6">
+                <AuthorizeView Policy="@Policies.FullMember" Context="full">
+                    <Authorized>
+                        <QuickCard Icon="🗺️" Title="Honitba"
+                                   Description="@("Body zájmu (posedy, krmeliště, solítka) s navigací" + (Auth.SupportsInlineLogin ? "" : " a mapa s hranicí honitby") + ".")">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@(Auth.SupportsInlineLogin ? "honitba" : "honitba/mapa")">@(Auth.SupportsInlineLogin ? "Zobrazit body" : "Otevřít mapu")</MudButton>
+                            <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="honitba?pridat=1">Přidat bod</MudButton>
+                            </AuthorizeView>
+                        </QuickCard>
+                    </Authorized>
+                    <NotAuthorized>
+                        @if (!Auth.SupportsInlineLogin)
+                        {
+                            <QuickCard Icon="🗺️" Title="Honitba" Description="Mapa s hranicí honitby (jen prohlížení).">
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="honitba/mapa">Otevřít mapu</MudButton>
+                            </QuickCard>
+                        }
+                    </NotAuthorized>
+                </AuthorizeView>
+            </MudItem>
+        </AuthorizeView>
+    </MudGrid>;
 
     protected override async Task OnInitializedAsync()
     {

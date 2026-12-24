@@ -20,27 +20,31 @@
 @inject LocationPrefs Prefs
 
 <PageTitle>Mapa honitby</PageTitle>
-<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Mapa honitby@(string.IsNullOrWhiteSpace(Tenant.Current.Name) ? "" : " – " + Tenant.Current.Name.ToUpper(new System.Globalization.CultureInfo("cs-CZ")))</MudText>
-<MudLink Href="@(settings?.CanChat == false ? "" : "honitba")" Class="mb-3 d-inline-block">@(settings?.CanChat == false ? "← Zpět na přehled" : "← Zpět na honitbu")</MudLink>
+<div class="d-flex flex-wrap align-items-baseline column-gap-3 mb-1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" Class="mb-0">Mapa honitby@(string.IsNullOrWhiteSpace(Tenant.Current.Name) ? "" : " – " + Tenant.Current.Name.ToUpper(new System.Globalization.CultureInfo("cs-CZ")))</MudText>
+    <MudLink Href="@(settings?.CanChat == false ? "" : "honitba")">@(settings?.CanChat == false ? "← Zpět na přehled" : "← Zpět na honitbu")</MudLink>
+    @if (settings is not null)
+    {
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@settings.Name</MudText>
+    }
+</div>
 @if (message is not null)
 {
-    <MudAlert Severity="@(isError ? Severity.Error : Severity.Success)" Class="mb-3">@message</MudAlert>
+    <MudAlert Severity="@(isError ? Severity.Error : Severity.Success)" Dense="true" Class="mb-2">@message</MudAlert>
 }
 @if (settings is not null)
 {
-    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-1">@settings.Name</MudText>
-    <MudText Class="mb-2">Mapa ukazuje hranice katastrálních území (ČÚZK, fialově) a hranici honitby (ÚHÚL, červeně); tyto služby obdrží vaši IP adresu a zobrazenou oblast. Podklad OpenStreetMap je volitelný a platí pro něj totéž.</MudText>
-    <MudToggleGroup T="string" Value="baseKind" ValueChanged="SetBase" Disabled="@(!mapReady)" SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary" Class="mb-3">
+    <div class="map-toolbar d-flex flex-wrap align-items-center gap-2 mb-2">
+    <MudToggleGroup T="string" Value="baseKind" ValueChanged="SetBase" Disabled="@(!mapReady)" SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary" Size="Size.Small" Class="mb-0">
         @if (hasStatic)
         {
-            <MudToggleItem Value="@("static-plain")" Text="Statický snímek – mapa" />
-            <MudToggleItem Value="@("static-aerial")" Text="Statický snímek – letecký" />
+            <MudToggleItem Value="@("static-plain")" Text="Statická mapa" />
+            <MudToggleItem Value="@("static-aerial")" Text="Statický letecký" />
         }
         <MudToggleItem Value="@("plain")" Text="Mapa s hranicemi" />
-        <MudToggleItem Value="@("aerial")" Text="Letecký snímek" />
-        <MudToggleItem Value="@("osm")" Text="OpenStreetMap" />
+        <MudToggleItem Value="@("aerial")" Text="Letecký" />
+        <MudToggleItem Value="@("osm")" Text="OSM" />
     </MudToggleGroup>
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <style>
             .ground-tabs.idle .mud-tab-active { color: inherit; background: transparent; }
             .ground-tabs.idle .mud-tab-slider { display: none; }
@@ -64,30 +68,38 @@
         }
         @if (settings.CanRecord)
         {
-            <MudCheckBox T="bool" Value="showTrack" ValueChanged="SetShowTrack" Label="Ukazovat moji trasu" Color="Color.Primary" Disabled="@(!mapReady)" />
+            <MudCheckBox T="bool" Value="showTrack" ValueChanged="SetShowTrack" Label="Ukazovat moji trasu" Color="Color.Primary" Size="Size.Small" Dense="true" Disabled="@(!mapReady)" />
+        }
+        @if (settings.CanManage)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(!mapReady || saving)" OnClick="Save" title="Posuňte mapu a nastavte přiblížení; uložení zachová aktuální výřez mapy.">@(saving ? "Ukládám…" : "Uložit mapu")</MudButton>
         }
     </div>
     @if (here is { DistanceM: > 0 } outside)
     {
-        <MudText Color="Color.Error" Class="mb-3">Nejste v honitbě, ale @FormatDistance(outside.DistanceM!.Value) od ní.</MudText>
+        <MudText Color="Color.Error" Class="mb-1">Nejste v honitbě, ale @FormatDistance(outside.DistanceM!.Value) od ní.</MudText>
     }
     @if (settings.CanChat && lastCommand is not null)
     {
-        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-3"><strong>PŘÍKAZ</strong> (@ChatService.ToLocal(lastCommand.SentAt).ToString("H:mm"), @lastCommand.FromName): @lastCommand.Text</MudAlert>
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Dense="true" Class="mb-2"><strong>PŘÍKAZ</strong> (@ChatService.ToLocal(lastCommand.SentAt).ToString("H:mm"), @lastCommand.FromName): @lastCommand.Text</MudAlert>
     }
     @if (picking is not null)
     {
-        <MudAlert Severity="Severity.Info" Class="mb-3">Kliknutím do mapy vyberte místo @(picking == PickKind.Harvest ? "úlovku" : "nového bodu").</MudAlert>
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Kliknutím do mapy vyberte místo @(picking == PickKind.Harvest ? "úlovku" : "nového bodu").</MudAlert>
     }
     @if (here is not null)
     {
-        <MudText Class="mb-2">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</MudText>
+        <MudText Class="mb-1">Vaše poloha: @FormatCoordinates(here) (přesnost asi @here.Accuracy.ToString("0") m)</MudText>
     }
     <LocationHelp />
-    <MudGrid>
+    <MudGrid Spacing="2">
         <MudItem xs="12" md="@(settings.CanChat ? 8 : 12)">
             <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanChat ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě).")</MudText>
+            <details class="map-help mt-1">
+            <summary>Nápověda k mapě</summary>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">Mapa ukazuje hranice katastrálních území (ČÚZK, fialově) a hranici honitby (ÚHÚL, červeně); tyto služby obdrží vaši IP adresu a zobrazenou oblast. Podklad OpenStreetMap je volitelný a platí pro něj totéž.</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@(settings.CanChat ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě).")</MudText>
+            </details>
         </MudItem>
         @if (settings.CanChat)
         {
@@ -143,13 +155,8 @@
     {
         <PointDialog Position="dialogPosition" OnSaved="PointSaved" OnClose="CloseDialogs" />
     }
-    @if (settings.CanManage)
-    {
-        <MudText Class="mt-3 mb-2">Posuňte mapu a nastavte přiblížení. Uložení zachová aktuální výřez mapy.</MudText>
-        @* Kreslení a odstranění hranice (tlačítka Kreslit/Odstranit hranici) a pole GeoJSON jsou zatím skryté. *@
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!mapReady || saving)" OnClick="Save">@(saving ? "Ukládám…" : "Uložit mapu")</MudButton>
-    }
-    else if (string.IsNullOrEmpty(settings.BoundaryGeoJson))
+    @* Kreslení a odstranění hranice (tlačítka Kreslit/Odstranit hranici) a pole GeoJSON jsou zatím skryté. *@
+    @if (!settings.CanManage && string.IsNullOrEmpty(settings.BoundaryGeoJson))
     {
         <MudText Color="Color.Secondary" Class="mt-2">Hranice honitby zatím není nastavena.</MudText>
     }

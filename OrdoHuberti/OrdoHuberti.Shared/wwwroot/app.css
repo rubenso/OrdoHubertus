@@ -85,6 +85,22 @@ h1:focus {
     line-height: 1.1;
 }
 
+.weather-icon-sm {
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+.weather-temp-sm {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.weather-more {
+    cursor: pointer;
+    font-size: .8rem;
+    color: #5d6d63;
+}
+
 .weather-facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

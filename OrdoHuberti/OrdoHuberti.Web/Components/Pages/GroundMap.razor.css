@@ -1,6 +1,5 @@
 .ground-map {
-    height: min(60vh, 550px);
-    min-height: 320px;
+    height: max(320px, calc(100vh - 16.5rem));
     width: 100%;
     border: 1px solid #9aaca1;
     border-radius: 0.35rem;
@@ -15,11 +14,32 @@
 }
 
 .ground-map.ground-map-full {
-    position: fixed !important; /* Leaflet nastavuje position: relative pøímo na prvek */
+    position: fixed !important; /* Leaflet nastavuje position: relative pï¿½ï¿½mo na prvek */
     inset: 0;
     z-index: 2000;
     height: 100vh;
     width: 100vw;
     border: 0;
     border-radius: 0;
+}
+
+.chat-log {
+    max-height: calc(100vh - 20rem);
+}
+
+.map-help summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: #5d6d63;
+}
+
+.map-toolbar ::deep .mud-tab {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+}
+
+.map-toolbar ::deep .mud-tabs-tabbar-inner,
+.map-toolbar ::deep .mud-tabs-tabbar {
+    min-height: 34px;
 }
