@@ -26,6 +26,12 @@ public static class UserExtensions
 
     public static bool CanSwitchHonitba(this ClaimsPrincipal user) => user.HasClaim(OrdoClaims.CanSwitchHonitba, "1");
 
+    public static bool CanViewAs(this ClaimsPrincipal user) => user.HasClaim(OrdoClaims.CanViewAs, "1");
+
+    /// <summary>Skutečná role administrátora, pokud aplikaci právě vidí jako jiná role.</summary>
+    public static MemberRole? GetViewAsRealRole(this ClaimsPrincipal user) =>
+        Enum.TryParse<MemberRole>(user.FindFirst(OrdoClaims.ViewAs)?.Value, out var r) ? r : null;
+
     public static ClaimsPrincipal ToPrincipal(this UserProfile p, string authenticationType = "ordo")
     {
         var claims = new List<Claim>

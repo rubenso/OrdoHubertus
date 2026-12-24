@@ -49,5 +49,23 @@ public sealed class HonitbyAdmin
         return null;
     }
 
+    /// <summary>Doplní testovací data jen do vývojové honitby; výsledek je zpráva pro uživatele.</summary>
+    public async Task<string> SeedTestDataAsync(Guid id)
+    {
+        if (!await IsAdminAsync()) return "Honitby může spravovat jen administrátor.";
+        await using var db = await _factory.CreateDbContextAsync();
+        var tenant = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);
+        if (tenant is null) return "Honitba neexistuje.";
+        if (tenant.Name != DatabaseSeeder.DefaultHonitbaName) return "Testovací data lze doplnit jen do vývojové honitby.";
+        try
+        {
+            return TestDataSeeder.Seed(_factory, id).Message;
+        }
+        catch (Exception ex)
+        {
+            return "Doplnění testovacích dat selhalo: " + ex.GetBaseException().Message;
+        }
+    }
+
     private async Task<bool> IsAdminAsync() => (await _auth.GetAuthenticationStateAsync()).User.IsAdministrator();
 }

@@ -62,6 +62,7 @@ public sealed class MemberClaimsTransformation : IClaimsTransformation
     {
         ClaimTypes.Role, ClaimTypes.Name, OrdoClaims.TenantId, OrdoClaims.MemberId,
         OrdoClaims.HomeTenantId, OrdoClaims.HomeMemberId, OrdoClaims.CanSwitchHonitba, OrdoClaims.IsAdmin,
+        OrdoClaims.CanViewAs, OrdoClaims.ViewAs,
     };
 
     private readonly IDbContextFactory<AppDbContext> _factory;
@@ -114,8 +115,25 @@ public sealed class MemberClaimsTransformation : IClaimsTransformation
                     }
                 }
 
-                identity.AddClaim(new Claim(ClaimTypes.Role, member.Role.ToString()));
-                if (member.IsAdmin) identity.AddClaim(new Claim(OrdoClaims.IsAdmin, "1"));
+                var role = member.Role;
+                var isAdmin = member.IsAdmin;
+
+                // Skutečný administrátor na webu smí vidět aplikaci jako jiná role; ověřuje se při každém požadavku.
+                if (src.AuthenticationType == IdentityConstants.ApplicationScheme && Policies.IsAdministrator(member.Role, member.IsAdmin))
+                {
+                    identity.AddClaim(new Claim(OrdoClaims.CanViewAs, "1"));
+                    if (Enum.TryParse<MemberRole>(_http.HttpContext?.Request.Cookies[ViewAsSwitch.CookieName], out var viewAs)
+                        && Enum.IsDefined(viewAs) && viewAs != member.Role)
+                    {
+                        identity.AddClaim(new Claim(OrdoClaims.ViewAs, member.Role.ToString()));
+                        role = viewAs;
+                        isAdmin = false;
+                        canSwitch = Policies.IsManage(role);
+                    }
+                }
+
+                identity.AddClaim(new Claim(ClaimTypes.Role, role.ToString()));
+                if (isAdmin) identity.AddClaim(new Claim(OrdoClaims.IsAdmin, "1"));
                 if (!string.IsNullOrWhiteSpace(member.FullName)) name = member.FullName;
             }
         }

@@ -17,6 +17,12 @@ public static class OrdoClaims
 
     /// <summary>Člen má příznak administrátora (viz Member.IsAdmin).</summary>
     public const string IsAdmin = "ordo:admin";
+
+    /// <summary>Skutečný administrátor smí zobrazit aplikaci očima jiné role.</summary>
+    public const string CanViewAs = "ordo:can-view-as";
+
+    /// <summary>Právě zobrazená role se liší od skutečné; hodnotou je skutečná role administrátora.</summary>
+    public const string ViewAs = "ordo:view-as";
 }
 
 public static class Policies

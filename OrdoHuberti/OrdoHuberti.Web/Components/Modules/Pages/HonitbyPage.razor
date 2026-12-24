@@ -15,6 +15,10 @@
 {
     <MudAlert Severity="Severity.Error" Class="mb-3">@message</MudAlert>
 }
+@if (info is not null)
+{
+    <MudAlert Severity="Severity.Info" Class="mb-3">@info</MudAlert>
+}
 
 <MudTable Items="rows" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm" Loading="rows is null">
     <HeaderContent>
@@ -23,6 +27,7 @@
         <MudTh>Členů</MudTh>
         <MudTh>Zapnuto</MudTh>
         <MudTh>Jen pro členy</MudTh>
+        <MudTh>Testovací data</MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Honitba">@context.Name</MudTd>
@@ -34,6 +39,12 @@
         <MudTd DataLabel="Jen pro členy">
             <MudSwitch T="bool" Value="context.MembersOnly" ValueChanged="@(v => Set(context, context.IsEnabled, v))" Color="Color.Primary" aria-label="@("Jen pro členy " + context.Name)" />
         </MudTd>
+        <MudTd DataLabel="Testovací data">
+            @if (context.Name == OrdoHuberti.Data.DatabaseSeeder.DefaultHonitbaName)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="busy" OnClick="@(() => Seed(context))">Doplnit testovací data</MudButton>
+            }
+        </MudTd>
     </RowTemplate>
     <NoRecordsContent><MudText Color="Color.Secondary">Žádné honitby.</MudText></NoRecordsContent>
 </MudTable>
@@ -41,8 +52,18 @@
 @code {
     private IReadOnlyList<HonitbaRow>? rows;
     private string? message;
+    private string? info;
+    private bool busy;
 
     protected override async Task OnInitializedAsync() => rows = await Admin.ListAsync();
+
+    private async Task Seed(HonitbaRow row)
+    {
+        busy = true;
+        info = await Admin.SeedTestDataAsync(row.Id);
+        rows = await Admin.ListAsync();
+        busy = false;
+    }
 
     private async Task Set(HonitbaRow row, bool enabled, bool membersOnly)
     {

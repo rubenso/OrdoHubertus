@@ -1,0 +1,32 @@
+.viewas-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+}
+
+    .viewas-picker label {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    .viewas-picker select {
+        height: 2rem;
+        padding: 0 0.4rem;
+        border: 1px solid #adb5bd;
+        border-radius: 4px;
+        background-color: white;
+        font-size: 0.85rem;
+    }
+
+    .viewas-picker.active select {
+        border-color: #e67700;
+        background-color: #fff3bf;
+        font-weight: 600;
+    }
+
+    .viewas-picker.active label {
+        color: #e67700;
+        font-weight: 600;
+    }

@@ -19,6 +19,7 @@
             <span class="text-muted me-auto">@Tenant.Current.Name<AuthorizeView><Authorized><HonitbaName @key="dataVersion" /></Authorized></AuthorizeView></span>
             <AuthorizeView>
                 <Authorized>
+                    <ViewAsPicker />
                     <span>@context.User.Identity?.Name <small class="text-muted">(@RoleLabel(context.User))</small></span>
                     <LocationShareToggle MemberId="context.User.GetMemberId()" />
                     @if (sync is not null)

@@ -1,0 +1,27 @@
+@* Jen na webu a jen pro skutečného administrátora: zobrazí aplikaci očima zvolené role. *@
+<AuthorizeView Context="auth">
+    @if (auth.User.CanViewAs())
+    {
+        var active = auth.User.GetViewAsRealRole() is not null;
+        var current = active ? auth.User.GetRole() : null;
+        <form method="post" action="role/zobrazit" class="viewas-picker @(active ? "active" : "")">
+            <AntiforgeryToken />
+            <label for="viewas-select">Zobrazit jako</label>
+            <select id="viewas-select" name="role" onchange="this.form.submit()" title="Zobrazí aplikaci tak, jak ji vidí zvolená role">
+                <option value="" selected="@(current is null)">Jako já</option>
+                @foreach (var r in Roles)
+                {
+                    <option value="@r" selected="@(current == r)">@r.Cz()</option>
+                }
+            </select>
+        </form>
+    }
+</AuthorizeView>
+
+@code {
+    private static readonly MemberRole[] Roles =
+    [
+        MemberRole.Manager, MemberRole.Chairman, MemberRole.Treasurer, MemberRole.Admin,
+        MemberRole.Member, MemberRole.Candidate, MemberRole.Beater, MemberRole.Guest,
+    ];
+}

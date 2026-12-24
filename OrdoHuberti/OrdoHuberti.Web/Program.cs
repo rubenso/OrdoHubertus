@@ -130,6 +130,7 @@ app.MapStaticAssets();
 
 app.MapOrdoApi();
 app.MapHonitbaSwitch();
+app.MapViewAsSwitch();
 app.MapCsvExport();
 app.MapFilledForms();
 
