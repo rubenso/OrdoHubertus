@@ -1,0 +1,98 @@
+@page "/mapa"
+@attribute [Authorize(Policy = Policies.MapView)]
+@implements IAsyncDisposable
+@inject IGroundService Ground
+@inject IJSRuntime JS
+
+<PageTitle>Mapa</PageTitle>
+
+<div class="mm-wrap">
+    <div id="mobile-map" class="mm-map"></div>
+
+    <div class="mm-tools">
+        <button type="button" class="mm-btn" aria-label="Moje poloha" @onclick="CenterOnMe">📍</button>
+        <button type="button" class="mm-btn" aria-label="@(aerial ? "Mapa" : "Letecký snímek")" @onclick="ToggleBase">@(aerial ? "🗺️" : "🛰️")</button>
+    </div>
+
+    @if (message is not null)
+    {
+        <div class="mm-msg" role="status">@message</div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private IJSObjectReference? module;
+    private bool aerial;
+    private string? message;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var user = AuthState is null ? null : (await AuthState).User;
+        var ground = await Ground.GetGroundAsync();
+        // Body zájmu vidí jen plnoprávný člen; ostatní mají jen hranici a polohu.
+        var points = user?.GetRole() is { } r && Policies.IsFullMember(r)
+            ? (await Ground.GetPointsAsync())
+                .Where(p => p.Latitude is not null && p.Longitude is not null)
+                .Select(p => new { lat = p.Latitude, lon = p.Longitude, name = p.Name, type = p.Type.Cz(), note = p.Note, icon = Icon(p.Type) })
+                .ToArray()
+            : [];
+
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/OrdoHuberti.Shared/mobile-map.js");
+        var ok = await module.InvokeAsync<bool>("create", "mobile-map",
+            ground?.MapLatitude ?? 49.8, ground?.MapLongitude ?? 15.5, ground?.MapZoom ?? (ground?.MapLatitude is null ? 7 : 13),
+            ground?.BoundaryGeoJson, points, ".mm-tabbar");
+        if (!ok)
+        {
+            message = "Mapu se nepodařilo načíst. Zkontrolujte připojení k internetu.";
+            StateHasChanged();
+            return;
+        }
+
+        var state = await module.InvokeAsync<string>("locate", false);
+        message = state switch
+        {
+            "denied" => "Poloha není povolená. Povolte ji v nastavení telefonu.",
+            "unavailable" => "Polohu se nepodařilo zjistit.",
+            "unsupported" => "Zařízení polohu nepodporuje.",
+            _ => null
+        };
+        if (message is not null) StateHasChanged();
+    }
+
+    private static string Icon(PointType t) => t switch
+    {
+        PointType.HighSeat => "🪜",
+        PointType.Feeder => "🌾",
+        PointType.SaltLick => "🧂",
+        PointType.GameField => "🌱",
+        _ => "📍"
+    };
+
+    private async Task CenterOnMe()
+    {
+        if (module is null) return;
+        message = await module.InvokeAsync<bool>("centerOnMe") ? null : "Poloha zatím není k dispozici.";
+    }
+
+    private async Task ToggleBase()
+    {
+        if (module is null) return;
+        aerial = !aerial;
+        await module.InvokeVoidAsync("setBase", aerial ? "aerial" : "osm");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("dispose");
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

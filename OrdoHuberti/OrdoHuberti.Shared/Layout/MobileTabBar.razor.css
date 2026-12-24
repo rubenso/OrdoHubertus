@@ -1,0 +1,34 @@
+.mm-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1100;
+    display: flex;
+    background: #fff;
+    border-top: 1px solid #d6d5d5;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mm-tabbar ::deep .mm-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .1rem;
+    padding: .35rem 0;
+    font-size: .72rem;
+    color: #5d6b63;
+    text-decoration: none;
+}
+
+.mm-tabbar ::deep .mm-tab span {
+    font-size: 1.35rem;
+    line-height: 1.5rem;
+}
+
+.mm-tabbar ::deep .mm-tab.active {
+    color: #183d2e;
+    font-weight: 600;
+    background: #e6efe8;
+}

@@ -79,6 +79,16 @@ h1:focus {
     line-height: 1;
 }
 
+.weather-icon-sm {
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+.weather-temp-sm {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
 .weather-temp {
     font-size: 1.5rem;
     font-weight: 600;

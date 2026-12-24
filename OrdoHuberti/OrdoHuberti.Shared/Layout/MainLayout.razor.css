@@ -98,3 +98,8 @@ main {
         right: 0.75rem;
         top: 0.5rem;
     }
+
+/* Misto pro dolni listu mobilni aplikace */
+.content.has-tabbar {
+    padding-bottom: 4.5rem;
+}

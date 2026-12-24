@@ -8,9 +8,74 @@
 @inject IGameCatalogService Catalog
 @inject IGroundService Ground
 @inject IServiceProvider Services
+@inject NavigationManager Nav
 
 <PageTitle>@overviewTitle</PageTitle>
 
+@if (mobile)
+{
+    <div class="m-home">
+        <WeatherCard />
+
+        <AuthorizeView Policy="@Policies.FullMember">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" Href="ulovky?pridat=1" Class="m-primary">🦌 Zapsat úlovek</MudButton>
+        </AuthorizeView>
+
+        <MudExpansionPanels MultiExpansion="true" Elevation="1" Class="m-panels">
+            <MudExpansionPanel Text="@HuntTitle" Dense="true">
+                @if (inSeason.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Dnes není v době lovu žádná zvěř ze seznamů Normovaná/Nenormovaná.</MudText>
+                }
+                else
+                {
+                    <div class="m-chips">
+                        @foreach (var s in inSeason.OrderByDescending(x => x.Left))
+                        {
+                            <span class="m-chip">@s.Species</span>
+                        }
+                    </div>
+                }
+            </MudExpansionPanel>
+            <MudExpansionPanel Text="@("📅 Nejbližší akce (" + upcoming.Count + ")")" Dense="true">
+                @if (upcoming.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Žádné plánované akce.</MudText>
+                }
+                else
+                {
+                    @foreach (var e in upcoming.Take(3))
+                    {
+                        <a class="m-event" href="akce">
+                            <span class="m-event-date">@e.Start.ToString("d. M.")<small>@e.Start.ToString("HH:mm")</small></span>
+                            <span><strong>@e.Title</strong><small>@e.Type.Cz()</small></span>
+                        </a>
+                    }
+                }
+            </MudExpansionPanel>
+            <MudExpansionPanel Text="@("📊 Plnění odlovového plánu " + year)" Dense="true">
+                <PlanProgressTable Items="progress" />
+            </MudExpansionPanel>
+            <MudExpansionPanel Text="@((warnings.Count == 0 ? "✅ " : "⚠️ ") + "Doklady a příspěvky" + (warnings.Count == 0 ? "" : " (" + warnings.Count + ")"))" Dense="true">
+                @if (warnings.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Vše v pořádku.</MudText>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-1">
+                        @foreach (var w in warnings)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true">@w</MudAlert>
+                        }
+                    </div>
+                }
+            </MudExpansionPanel>
+        </MudExpansionPanels>
+    </div>
+}
+else
+{
 <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-3">@overviewTitle</MudText>
 
 @if (ticker.Length > 0)
@@ -171,8 +236,14 @@
 </MudItem>
 </MudGrid>
 
+}
+
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    // V mobilní aplikaci se po přihlášení jednou otevře mapa; Přehled zůstává v dolní liště.
+    private static bool mapOpened;
+    private bool mobile => Auth.SupportsInlineLogin;
 
     private readonly int year = DateTime.Today.Year;
     private List<HuntEvent> upcoming = new();
@@ -220,6 +291,15 @@
     {
         var user = AuthState is null ? null : (await AuthState).User;
         var staff = user?.GetRole() is { } role && Policies.IsStaff(role);
+        if (mobile && !mapOpened)
+        {
+            mapOpened = true;
+            if (user?.GetRole() is { } r && Policies.IsMapViewer(r))
+            {
+                Nav.NavigateTo("mapa", replace: true);
+                return;
+            }
+        }
         overviewTitle = user?.GetRole() switch
         {
             MemberRole.Manager => "Přehled hospodáře",

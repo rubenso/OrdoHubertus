@@ -44,11 +44,12 @@
             </AuthorizeView>
         </div>
 
-        <article class="content px-4">
+        <article class="content px-4 @(Auth.SupportsInlineLogin ? "has-tabbar" : null)">
             @* Nová hodnota klíče po synchronizaci znovu vytvoří stránku, aby se načetla aktuální data. *@
             <div @key="dataVersion">@Body</div>
         </article>
     </main>
+    <MobileTabBar />
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>

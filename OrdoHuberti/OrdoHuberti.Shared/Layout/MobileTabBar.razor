@@ -1,0 +1,18 @@
+@inject IAuthService Auth
+
+@* Dolní lišta jako v mobilní aplikaci; ve webu se nezobrazuje. *@
+@if (Auth.SupportsInlineLogin)
+{
+    <AuthorizeView>
+        <nav class="mm-tabbar" aria-label="Hlavní navigace">
+            <AuthorizeView Policy="@Policies.MapView" Context="map">
+                <NavLink class="mm-tab" href="mapa" Match="NavLinkMatch.Prefix"><span aria-hidden="true">🗺️</span>Mapa</NavLink>
+            </AuthorizeView>
+            <NavLink class="mm-tab" href="" Match="NavLinkMatch.All"><span aria-hidden="true">🏠</span>Přehled</NavLink>
+            <AuthorizeView Policy="@Policies.FullMember" Context="full">
+                <NavLink class="mm-tab" href="ulovky" Match="NavLinkMatch.Prefix"><span aria-hidden="true">🦌</span>Úlovky</NavLink>
+            </AuthorizeView>
+            <NavLink class="mm-tab" href="akce" Match="NavLinkMatch.Prefix"><span aria-hidden="true">📅</span>Akce</NavLink>
+        </nav>
+    </AuthorizeView>
+}

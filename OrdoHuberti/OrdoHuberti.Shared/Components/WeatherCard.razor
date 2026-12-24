@@ -2,10 +2,10 @@
 @inject IWeatherService Weather
 @inject IAuthService Auth
 
-<MudPaper Elevation="1" Class="weather-card pa-3 h-100" aria-label="Počasí v honitbě">
-    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
-        <MudText Typo="Typo.subtitle1" Class="fw-semibold" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
-        @if (place is not null)
+<MudPaper Elevation="1" Class="@("weather-card h-100 " + (compact ? "pa-2 px-3" : "pa-3"))" aria-label="Počasí v honitbě">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 @(compact ? "mb-1" : "mb-2")">
+        <MudText Typo="@(compact ? Typo.subtitle2 : Typo.subtitle1)" Class="fw-semibold" HtmlTag="h2"><span aria-hidden="true">🌦️</span> Počasí v honitbě</MudText>
+        @if (place is not null && !compact)
         {
             <MudText Typo="Typo.caption" Color="Color.Secondary">@place</MudText>
         }
@@ -35,19 +35,17 @@
             {
                 // Mobilní aplikace: aktuální stav a další 3 hodiny, zbytek je v rozbalovacím panelu.
                 var nextThree = report.Hours.Where(h => h.Time > from && h.Time <= from.AddHours(3)).ToList();
-                <div class="d-flex align-items-center gap-3">
-                    <span class="weather-icon" aria-hidden="true">@icon</span>
-                    <div>
-                        <div class="weather-temp">@Math.Round(now.TempC)&nbsp;°C</div>
-                        <div>@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</div>
-                        <small class="text-muted">Vítr @Math.Round(now.WindKmh) km/h · srážky @now.PrecipMm.ToString("0.#") mm</small>
-                    </div>
+                <div class="d-flex flex-wrap align-items-center column-gap-2">
+                    <span class="weather-icon-sm" aria-hidden="true">@icon</span>
+                    <span class="weather-temp-sm">@Math.Round(now.TempC)&nbsp;°C</span>
+                    <span>@text</span>
+                    <small class="text-muted">pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C · vítr @Math.Round(now.WindKmh) km/h · srážky @now.PrecipMm.ToString("0.#") mm</small>
                 </div>
-                <div class="fw-semibold mt-3 mb-1">Další 3 hodiny</div>
-                @HoursRow(nextThree)
-                <MudExpansionPanels Class="mt-3" Elevation="0" Dense="true">
-                    <MudExpansionPanel Text="Dalších 24 hodin a podrobnosti">
-                        @Facts(now, today, moon)
+                <MudExpansionPanels Class="mt-1" Elevation="0" Dense="true">
+                    <MudExpansionPanel Text="Předpověď a podrobnosti">
+                        <div class="fw-semibold mb-1">Další 3 hodiny</div>
+                        @HoursRow(nextThree)
+                        <div class="mt-3">@Facts(now, today, moon)</div>
                         @Outlook(from, 3)
                     </MudExpansionPanel>
                 </MudExpansionPanels>
@@ -73,7 +71,7 @@
                 @Outlook(from, 0)
             </div>
             }
-            <small class="text-muted d-block mt-2">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
+            <small class="text-muted d-block @(compact ? "mt-1" : "mt-2")">Zdroj: Open-Meteo. Předpověď pro střed honitby, aktualizace po 30 minutách.</small>
     }
 </MudPaper>
 
