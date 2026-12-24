@@ -131,6 +131,7 @@ app.MapStaticAssets();
 app.MapOrdoApi();
 app.MapHonitbaSwitch();
 app.MapCsvExport();
+app.MapFilledForms();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

@@ -27,7 +27,8 @@ else
                 <MudSelectItem T="int" Value="m.Key">@m.Value</MudSelectItem>
             }
         </MudSelect>
-        <MudButton Href="@($"tiskopisy/{PlanForms.Get(8).File}")" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PictureAsPdf">Tiskopis Mysl 8</MudButton>
+        <MudButton Href="@($"tiskopisy/vyplneny/8?rok={planYear}&mesic={month}")" Target="_blank" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf">Vyplněný Mysl 8 (PDF)</MudButton>
+        <MudButton Href="@($"tiskopisy/{PlanForms.Get(8).File}")" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PictureAsPdf">Prázdný tiskopis</MudButton>
     </div>
 
     <MudText Class="mb-2">
@@ -72,7 +73,8 @@ else
         </MudSimpleTable>
         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
             Pohlaví se určuje podle kategorie zvěře (samec, samice, zvěř do 2 let věku jako mláďata); zvěř bez rozlišení pohlaví se počítá do sloupce samců.
-            Původ zvěře (z divoké populace / z voliérového chovu) se zatím neeviduje.
+            Věkové třídy samců a původ zvěře (z divoké populace / z voliérového chovu) se zatím neevidují, proto je vyplněný tiskopis u nich nechává prázdné (u drobné zvěře jen sloupce „celkem“).
+            Vyplněný tiskopis je pracovní podklad: před podáním ho zkontrolujte, doplňte údaje, které aplikace nezná, a podepište.
         </MudText>
     }
 }

@@ -224,6 +224,7 @@ Odznaky `Transfer.Normovana` a `Transfer.Nenormovana` ukazují počet přenesen�
 4. Sčítání s pozorováními a potvrzeným výsledkem, termíny (5 dnů, námitka 1 týden).
 5. Stav plánu „změněno“ a historie revizí.
 6. Plánovací skupinu z tabulky „Druhy v honitbě“ zatím tiskopisy Mysl 1–8 nepoužívají; napájet je až po ověření.
+7. Vyplňování tiskopisů: všech 8 PDF jsou AcroForm. `FilledForms` + `PdfFormFiller` (PDFsharp 6.2.4, pole podle názvu nebo polohy) vyplňují zatím jen Mysl 8 (`/tiskopisy/vyplneny/8?rok=&mesic=`, z úlovků; věkové třídy samců a původ drobné zvěře se neevidují, zůstávají prázdné). Mysl 1–7 zbývají. Vyplněný tiskopis je jen pracovní podklad.
 
 ### Rizika při změnách
 
