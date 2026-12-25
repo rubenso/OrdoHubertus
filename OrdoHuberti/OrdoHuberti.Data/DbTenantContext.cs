@@ -38,7 +38,10 @@ public sealed class DbTenantContext : ITenantContext
 public sealed record ProvisionRequest(
     string TenantName, string? Ico, string? GroundName, string? UhulCode, decimal AreaHa, double? Latitude, double? Longitude,
     string? HospodarName, string? HospodarEmail, string? HospodarPhone, bool HospodarHunts = true,
-    string? HospodarTitleBefore = null, string? HospodarTitleAfter = null);
+    string? HospodarTitleBefore = null, string? HospodarTitleAfter = null,
+    // Volitelné údaje z katalogu honiteb (null = jako dříve).
+    int? MapZoom = null, string? BoundaryGeoJson = null, string? Region = null, string? District = null, string? Municipality = null,
+    GroundPartyType? HolderType = null, string? HolderName = null, GroundPartyType? UserType = null, string? UserName = null, string? UserIco = null);
 
 public static class DatabaseSeeder
 {
@@ -110,7 +113,9 @@ public static class DatabaseSeeder
         db.Grounds.Add(new HuntingGround
         {
             TenantId = tenant.Id, Name = request.GroundName ?? "Honitba " + request.TenantName, UhulCode = request.UhulCode,
-            AreaHa = request.AreaHa, MapLatitude = request.Latitude, MapLongitude = request.Longitude, MapZoom = request.Latitude is null ? null : 13,
+            AreaHa = request.AreaHa, MapLatitude = request.Latitude, MapLongitude = request.Longitude, MapZoom = request.MapZoom ?? (request.Latitude is null ? null : 13),
+            BoundaryGeoJson = request.BoundaryGeoJson, Region = request.Region, District = request.District, Municipality = request.Municipality,
+            HolderType = request.HolderType, HolderName = request.HolderName, UserType = request.UserType, UserName = request.UserName, UserIco = request.UserIco,
         });
         if (!string.IsNullOrWhiteSpace(request.HospodarName))
             db.Members.Add(new Member { TenantId = tenant.Id, FullName = request.HospodarName, TitleBefore = request.HospodarTitleBefore, TitleAfter = request.HospodarTitleAfter, Email = request.HospodarEmail, Phone = request.HospodarPhone, Role = MemberRole.Manager, IsAdmin = true, Hunts = request.HospodarHunts });
