@@ -97,6 +97,7 @@ builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<LocationPrefs>();
 builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddScoped<IServerBackup, ServerBackup>();
+builder.Services.AddScoped<OrdoHuberti.Web.Services.Import.EMyslivostImporter>();
 builder.Services.AddHostedService<BackupWorker>();
 
 var app = builder.Build();

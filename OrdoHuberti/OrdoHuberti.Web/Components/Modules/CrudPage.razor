@@ -4,6 +4,7 @@
 @inject IAuthorizationService AuthZ
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject NavigationManager Nav
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <MudText Typo="@(TitleTag == "h1" ? Typo.h4 : Typo.h5)" Class="me-auto" HtmlTag="@TitleTag">@Title</MudText>
@@ -130,6 +131,9 @@ else
 
     [Parameter, EditorRequired] public Func<T> Create { get; set; } = default!;
 
+    /// <summary>Adresa s ?pridat=1 (odkaz z menu nebo od Diany) rovnou otevře formulář nového záznamu.</summary>
+    [Parameter] public bool AddFromQuery { get; set; } = true;
+
     /// <summary>Řazení seznamu; bez něj se použije pořadí z databáze.</summary>
     [Parameter] public Func<IEnumerable<T>, IEnumerable<T>>? Sort { get; set; }
 
@@ -145,6 +149,22 @@ else
             canDelete = (await AuthZ.AuthorizeAsync(user, DeletePolicy)).Succeeded;
         }
         await Load();
+        if (AddFromQuery && canWrite && AllowAdd && HasAddFlag())
+        {
+            OpenNew();
+            openedFromQuery = true;
+        }
+    }
+
+    private bool openedFromQuery;
+
+    private bool HasAddFlag() => Nav.ToAbsoluteUri(Nav.Uri).Query.TrimStart('?').Split('&').Contains("pridat=1");
+
+    private void ClearAddFlag()
+    {
+        if (!openedFromQuery) return;
+        openedFromQuery = false;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("pridat", (string?)null), replace: true);
     }
 
     protected override void OnParametersSet() =>
@@ -185,9 +205,17 @@ else
         dialogOpen = true;
     }
 
-    private void OnVisibleChanged(bool visible) => dialogOpen = visible;
+    private void OnVisibleChanged(bool visible)
+    {
+        dialogOpen = visible;
+        if (!visible) ClearAddFlag();
+    }
 
-    private void CloseDialog() => dialogOpen = false;
+    private void CloseDialog()
+    {
+        dialogOpen = false;
+        ClearAddFlag();
+    }
 
     private async Task Save()
     {
@@ -201,6 +229,7 @@ else
             if (isNew) await Service.AddAsync(editing);
             else await Service.UpdateAsync(editing);
             dialogOpen = false;
+            ClearAddFlag();
             await Load();
             Snackbar.Add("Záznam byl uložen.", Severity.Success);
         }

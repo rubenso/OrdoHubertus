@@ -11,7 +11,7 @@ namespace OrdoHuberti.Shared.Services;
 /// Oprávnění se kontrolují stejně jako u stránek: kdo stránku nesmí vidět, nedozví se z ní údaje ani od Diany.
 /// Vrací null, když dotaz není datový; pak rozhoduje pravidlový <see cref="DianaAssistant"/>.
 /// </summary>
-public sealed class DianaDataAnswers
+public sealed partial class DianaDataAnswers
 {
     private static readonly CultureInfo Cs = OrdoTheme.Czech;
 
@@ -20,15 +20,17 @@ public sealed class DianaDataAnswers
     private readonly IEventService _events;
     private readonly IMemberService _members;
     private readonly ICrudService<BrigadeEntry> _brigades;
+    private readonly IServiceProvider _services;
 
     public DianaDataAnswers(IHarvestService harvest, IGameCatalogService catalog, IEventService events,
-        IMemberService members, ICrudService<BrigadeEntry> brigades)
+        IMemberService members, ICrudService<BrigadeEntry> brigades, IServiceProvider services)
     {
         _harvest = harvest;
         _catalog = catalog;
         _events = events;
         _members = members;
         _brigades = brigades;
+        _services = services;
     }
 
     private static readonly (string[] Words, EventType Type)[] EventTypeWords =
@@ -43,7 +45,7 @@ public sealed class DianaDataAnswers
         (new[] { "spolecny lov", "spolecne lov" }, EventType.Hunt),
     };
 
-    public async Task<DianaReply?> TryAnswerAsync(string? text, ClaimsPrincipal user, DateTime now)
+    public async Task<DianaReply?> TryAnswerAsync(string? text, ClaimsPrincipal user, DateTime now, bool web = true)
     {
         var folded = DianaAssistant.Fold((text ?? "").Trim());
         if (folded.Length == 0 || DianaAssistant.AddWords.Any(w => DianaAssistant.ContainsWord(folded, DianaAssistant.Fold(w)))) return null;
@@ -51,10 +53,14 @@ public sealed class DianaDataAnswers
 
         var asksCount = Has(folded, "kolik");
 
+        if (IsRsvp(folded, out var rsvp)) return await RsvpAsync(folded, user, rsvp, now);
+
         // Pořadí je důležité: „plán odlovu“ i „úlovky“ jsou krátké dotazy a nesmí je zachytit obecnější pravidlo.
         if (IsPlanQuestion(folded)) return await PlanAsync(folded, role, now);
-        if (Has(folded, "brigad") && (asksCount || Has(folded, "hodin") || Has(folded, "odpracov"))) return await BrigadesAsync(folded, user, role, now);
+        if (Has(folded, "brigad") && (asksCount || Has(folded, "hodin") || Has(folded, "odpracov")))
+            return web ? await BrigadesAsync(folded, user, role, now) : WebOnlyAnswer("Brigády");
         if (IsAttendanceQuestion(folded)) return await AttendanceAsync(folded, role, now);
+        if (await TryMoreAsync(folded, user, role, now, web) is { } more) return more;
         if (IsNextEventQuestion(folded)) return await NextEventsAsync(folded, now);
         if (asksCount && (Has(folded, "ulov") || await MentionsSpeciesAsync(folded))) return await HarvestAsync(folded, user, role, now);
         return null;
@@ -64,6 +70,9 @@ public sealed class DianaDataAnswers
 
     private static DianaReply Denied(string what, string who) =>
         new($"{what} vidí jen {who}. Pro vaši roli není dostupné.");
+
+    private static DianaReply WebOnlyAnswer(string what) =>
+        new($"{what} jsou jen ve webové aplikaci (v prohlížeči); v mobilní aplikaci nejsou data k dispozici.");
 
     // ---------------- úlovky ----------------
 

@@ -52,18 +52,29 @@
             }
             else
             {
-            <div class="row g-3 align-items-center">
-                <div class="col-md-5 col-xl-4">
-                    <div class="d-flex align-items-center gap-3">
+            var moonNext = WeatherText.MoonNext(DateOnly.FromDateTime(from.Date));
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4 col-xl-3">
+                    <div class="d-flex align-items-center gap-2">
                         <span class="weather-icon" aria-hidden="true">@icon</span>
                         <div>
                             <div class="weather-temp">@Math.Round(now.TempC)&nbsp;°C</div>
-                            <div>@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</div>
+                            <div class="small">@text, pocitově @Math.Round(now.FeelsLikeC)&nbsp;°C</div>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-7 col-xl-8">
-                    @Facts(now, today, moon)
+                <div class="col-md-5 col-xl-6">
+                    @Facts(now, today, moon, false)
+                </div>
+                <div class="col-md-3">
+                    <div class="weather-moon" aria-label="@($"Fáze měsíce: {moon.Name}, osvětleno {moon.IlluminationPct} %")">
+                        <span class="weather-moon-icon" aria-hidden="true">@moon.Icon</span>
+                        <div>
+                            <div class="fw-semibold lh-sm">@moon.Name</div>
+                            <small class="text-muted d-block lh-sm">osvětleno @moon.IlluminationPct %</small>
+                            <small class="text-muted d-block lh-sm">🌑 @moonNext.NextNew.ToString("d. M.") · 🌕 @moonNext.NextFull.ToString("d. M.")</small>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -107,7 +118,7 @@
 
     private void CloseDetail() => detail = null;
 
-    private RenderFragment Facts(WeatherNow now, WeatherDay? today, (string Icon, string Name, int IlluminationPct) moon) => @<dl class="weather-facts mb-0">
+    private RenderFragment Facts(WeatherNow now, WeatherDay? today, (string Icon, string Name, int IlluminationPct) moon, bool withMoon = true) => @<dl class="weather-facts mb-0">
         <div><dt>Vítr</dt><dd>od @WeatherText.WindFrom(now.WindFromDeg), @Math.Round(now.WindKmh) km/h (nárazy @Math.Round(now.GustKmh))</dd></div>
         <div><dt>Srážky</dt><dd>@now.PrecipMm.ToString("0.#") mm</dd></div>
         <div><dt>Oblačnost</dt><dd>@now.CloudPct %</dd></div>
@@ -117,7 +128,10 @@
         {
             <div><dt>Slunce</dt><dd>🌅 @sr.ToString("H:mm") – 🌇 @ss.ToString("H:mm")</dd></div>
         }
-        <div class="text-nowrap"><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
+        @if (withMoon)
+        {
+            <div class="text-nowrap"><dt>Měsíc</dt><dd>@moon.Icon @moon.Name (@moon.IlluminationPct %)</dd></div>
+        }
     </dl>;
 
     private RenderFragment HoursRow(IReadOnlyList<WeatherHour> hours) => @<div class="weather-hours weather-hours-one">

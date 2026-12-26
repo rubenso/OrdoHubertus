@@ -52,7 +52,7 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Livechat | A | – | – | **A** | `ChatService` |
 | Datová schránka | A | – | – | **–** | Jen iHonitba; nejnáročnější (ISDS) |
 | Dokumenty honitby | A | – | – | **A** | `/dokumenty` |
-| Přenos dat z jiné aplikace | A | – | – | **–** | Jen iHonitba (z eMyslivosti a Hunterry); důležité pro získávání zákazníků |
+| Přenos dat z jiné aplikace | A | – | – | **Č** | Máme import z eMyslivosti (Administrace → Migrace dat → eMyslivost, XLSX: členové, poplatkoví lovci, plomby, úlovky, peněžní deník, s kontrolou před importem). Chybí Hunterra |
 | Nastavení upozornění | A | A | A | **Č** | Upozornění na Přehledu; chybí push a e-mail s nastavením |
 | Podpora dronů (DJI, ortofoto) | – | – | A | **–** | Jen Hunterra |
 | Kniha návštěv honitby | – | – | A | **Č** | `/kniha-navstev` (web), zápis ručně; chybí automatická evidence |
@@ -62,7 +62,7 @@ Souhrn: z 36 funkcí máme celé **21**, částečně **8**, chybí **7** (od 26
 
 ## Co máme navíc (žádná ze tří aplikací to v srovnání neuvádí)
 
-Editor leče s přepočtem rozlohy a zastoupením pozemků (pole, les, voda, ostatní); asistentka Diana, která umí zapsat zvěř do honitby i libovolnou hodnotu plánu; „Co smím dnes lovit“ s počasím; honitba z katalogu (hranice, kraj, okres, držitel); normovaná a nenormovaná zvěř s plánem chovu a lovu a doby lovu; krmení a solení; uhynulá zvěř; škody zvěří; nástěnka; číselníky po honitbách; oddělená databáze a záloha pro každý spolek; zakládání zákaznických instancí (`OrdoHuberti.Control`).
+Editor leče s přepočtem rozlohy a zastoupením pozemků (pole, les, voda, ostatní); asistentka Diana (pravidlová, bez externí AI), která umí zapsat zvěř do honitby i libovolnou hodnotu plánu, otevřít formuláře s předvyplněním ve většině modulů, odpovídat nad daty (doby lovu, plomby, krmení, úhyn, škody, pokladna, rezervace, stavy zvěře, platnost průkazů) a potvrdit účast na akci, vše podle role a s rozlišením web × mobil; počasí s fází měsíce; „Co smím dnes lovit“ s počasím; honitba z katalogu (hranice, kraj, okres, držitel); normovaná a nenormovaná zvěř s plánem chovu a lovu a doby lovu; krmení a solení; uhynulá zvěř; škody zvěří; nástěnka; číselníky po honitbách; oddělená databáze a záloha pro každý spolek; zakládání zákaznických instancí (`OrdoHuberti.Control`).
 
 ## Funkce, které má jedna aplikace a ostatní ne (hlídat jako první)
 
@@ -82,7 +82,7 @@ Mezery rozdělené podle toho, kolik konkurentů funkci má (čím víc, tím sp
 4. **Lístek o původu zvěře** a **tisk povolenky v kartovém formátu**, **generování povolenky** (PDF z dat).
 5. **Štítky k trofejím** a **veterinární žádanka** (PDF z úlovku).
 6. **Zbylé tiskopisy MYSL 4–7** (iHonitba všechny, Hunterra 4, 5, 7) a **export XLSX** (pokladna, úlovky, plomby).
-7. **Přenos dat z eMyslivosti a Hunterry** (kontrola před importem) – získávání zákazníků.
+7. ~~Přenos dat z eMyslivosti~~ hotovo (`/administrace/migrace-dat/emyslivost`, ověřeno na kopii DB v čisté honitbě; zařízení a psi se neimportují). Zbývá **import z Hunterry** (úlovky a plomby z XLSX).
 8. **Lovecké úseky** a **mapa padlých ran**.
 9. **Evidence loveckých psů** (odloženo uživatelem), poté **GPS obojky** (Garmin, Dogtrace).
 10. **Organizátor společných lovů** (průvodce, bezpečnostní protokol, veřejná stránka) a **kniha návštěv**.

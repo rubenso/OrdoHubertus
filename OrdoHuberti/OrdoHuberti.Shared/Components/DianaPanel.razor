@@ -37,6 +37,7 @@
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private DianaDataAnswers Data { get; set; } = default!;
+    [Inject] private IAuthService Auth { get; set; } = default!;
     // Zvěř a plány má jen web; v mobilní aplikaci služba není a panel se bez ní obejde.
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
@@ -91,11 +92,12 @@
             return;
         }
 
+        var web = !Auth.SupportsInlineLogin;
         try
         {
             var game = Services.GetService(typeof(DianaGameActions)) as DianaGameActions;
             if (game is not null) reply = await game.TryHandleAsync(asked, user, DateTime.Now);
-            reply ??= await Data.TryAnswerAsync(asked, user, DateTime.Now);
+            reply ??= await Data.TryAnswerAsync(asked, user, DateTime.Now, web);
         }
         catch (Exception)
         {
@@ -103,7 +105,7 @@
             return;
         }
 
-        reply ??= DianaAssistant.Interpret(asked, role, DateTime.Now);
+        reply ??= DianaAssistant.Interpret(asked, role, DateTime.Now, web);
         if (reply.Go && reply.Url is not null) Nav.NavigateTo(reply.Url);
     }
 

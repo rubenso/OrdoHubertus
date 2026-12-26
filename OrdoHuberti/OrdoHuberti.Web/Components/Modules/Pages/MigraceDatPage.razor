@@ -1,0 +1,365 @@
+@page "/administrace/migrace-dat/emyslivost"
+@attribute [Authorize(Policy = Policies.Manage)]
+@using OrdoHuberti.Web.Services.Import
+@inject EMyslivostImporter Importer
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Migrace dat z eMyslivosti</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Migrace dat z eMyslivosti</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Průvodce převede exporty z eMyslivosti (soubory .xlsx) do aktuální honitby: členy a poplatkové lovce do Členů, plomby do Plomb, úlovky do Úlovků a peněžní deník do Pokladny.
+    Nic se nepřepisuje ani nemaže, záznamy, které už v aplikaci jsou, se přeskočí. Starý formát .xls uložte nejdřív jako .xlsx.
+</MudText>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @foreach (var (n, title) in Steps)
+    {
+        <MudChip T="string" Size="Size.Medium" Color="@(step == n ? Color.Primary : step > n ? Color.Success : Color.Default)" Variant="@(step == n ? Variant.Filled : Variant.Outlined)">@n. @title</MudChip>
+    }
+</div>
+
+@if (error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3">@error</MudAlert>
+}
+@if (busy)
+{
+    <MudProgressLinear Indeterminate="true" Class="mb-3" />
+}
+
+@if (step == 1)
+{
+    <MudText Class="mb-2">Nahrajte jeden nebo více souborů (členové spolku, poplatkoví lovci, plomby, úlovky, peněžní deník). Typ se pozná podle hlaviček tabulky.</MudText>
+    <MudFileUpload T="IReadOnlyList<IBrowserFile>" Accept=".xlsx" MaximumFileCount="10" FilesChanged="OnFiles" Disabled="busy">
+        <ActivatorContent>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile" Disabled="busy">Vybrat soubory .xlsx</MudButton>
+        </ActivatorContent>
+    </MudFileUpload>
+
+    @if (files.Count > 0)
+    {
+        <MudTable Items="files" Dense="true" Hover="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mt-3">
+            <HeaderContent>
+                <MudTh>Soubor</MudTh>
+                <MudTh>Obsah</MudTh>
+                <MudTh>Řádků</MudTh>
+                <MudTh>Honitba</MudTh>
+                <MudTh>Export</MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Soubor">@context.FileName</MudTd>
+                <MudTd DataLabel="Obsah">
+                    @if (context.Error is { } e)
+                    {
+                        <MudText Color="Color.Error" Typo="Typo.body2">@e</MudText>
+                    }
+                    else
+                    {
+                        @context.Kind.Cz()
+                    }
+                </MudTd>
+                <MudTd DataLabel="Řádků">@(context.Error is null ? context.RowCount.ToString() : "")</MudTd>
+                <MudTd DataLabel="Honitba">@context.GroundCode</MudTd>
+                <MudTd DataLabel="Export">@(context.ExportedOn?.ToString("d. M. yyyy"))</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="Odebrat soubor" OnClick="() => files.Remove(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+        @foreach (var w in files.SelectMany(f => f.Warnings.Select(x => $"{f.FileName}: {x}")).Take(10))
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@w</MudAlert>
+        }
+        <MudButton Class="mt-3" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(busy || !files.Any(f => f.Error is null))" OnClick="BuildPlan">Pokračovat ke kontrole</MudButton>
+    }
+}
+else if (step == 2 && plan is not null)
+{
+    var o = Importer.Preview(plan);
+
+    @foreach (var w in plan.Warnings)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-2">@w</MudAlert>
+    }
+
+    <MudText Typo="Typo.h6" Class="mb-1">Co se importuje</MudText>
+    <MudTable Items="Summary(o)" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+        <HeaderContent>
+            <MudTh>Do části</MudTh>
+            <MudTh>Nové</MudTh>
+            <MudTh>Už existuje</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Do části">@context.Name</MudTd>
+            <MudTd DataLabel="Nové">@context.New</MudTd>
+            <MudTd DataLabel="Už existuje">@context.Existing</MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    @if (plan.Files.Any(f => f.Kind == ImportFileKind.Members))
+    {
+        <MudSwitch T="bool" @bind-Value="plan.ApplyRoles" Color="Color.Primary" Label="Převzít funkce (hospodář, předseda, pokladník…) z eMyslivosti" />
+    }
+    @if (o.Members.Count > 0)
+    {
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-1">Nové osoby:</MudText>
+        <div class="d-flex flex-wrap gap-1 mb-4">
+            @foreach (var m in o.Members.Take(30))
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@m.FullName (@m.Role.Cz())</MudChip>
+            }
+            @if (o.Members.Count > 30)
+            {
+                <MudText Typo="Typo.caption">… a dalších @(o.Members.Count - 30)</MudText>
+            }
+        </div>
+    }
+
+    @if (plan.Species.Count > 0)
+    {
+        <MudText Typo="Typo.h6" Class="mb-1">Přiřazení zvěře</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Zvěř z eMyslivosti se přiřadí k řádku seznamu zvěře v honitbě. Nepřiřazené řádky se přeskočí.</MudText>
+        <MudTable Items="plan.Species" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+            <HeaderContent>
+                <MudTh>Druh v eMyslivosti</MudTh>
+                <MudTh>Pohlaví</MudTh>
+                <MudTh>Řádků</MudTh>
+                <MudTh>Zvěř v aplikaci</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Druh">@context.Species</MudTd>
+                <MudTd DataLabel="Pohlaví">@context.Sex</MudTd>
+                <MudTd DataLabel="Řádků">@context.Rows</MudTd>
+                <MudTd DataLabel="Zvěř v aplikaci">
+                    <MudSelect T="Guid?" @bind-Value="context.GameId" Dense="true" Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="Přeskočit" Clearable="true">
+                        @foreach (var s in plan.Seasons)
+                        {
+                            <MudSelectItem T="Guid?" Value="@((Guid?)s.Id)">@s.DisplayName (@s.Category)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+
+    @if (plan.People.Count > 0)
+    {
+        <MudText Typo="Typo.h6" Class="mb-1">Lovci a držitelé plomb, které nelze najít mezi členy</MudText>
+        <MudTable Items="plan.People" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
+            <HeaderContent>
+                <MudTh>Jméno v eMyslivosti</MudTh>
+                <MudTh>Výskytů</MudTh>
+                <MudTh>Postup</MudTh>
+                <MudTh>Existující člen</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Jméno">@context.Name</MudTd>
+                <MudTd DataLabel="Výskytů">@context.Rows</MudTd>
+                <MudTd DataLabel="Postup">
+                    <MudSelect T="PersonAction" @bind-Value="context.Action" Dense="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem T="PersonAction" Value="PersonAction.CreateGuest">Založit jako hosta</MudSelectItem>
+                        <MudSelectItem T="PersonAction" Value="PersonAction.Existing">Přiřadit existujícímu členovi</MudSelectItem>
+                        <MudSelectItem T="PersonAction" Value="PersonAction.Unassigned">Nepřiřazovat</MudSelectItem>
+                    </MudSelect>
+                </MudTd>
+                <MudTd DataLabel="Člen">
+                    @if (context.Action == PersonAction.Existing)
+                    {
+                        <MudSelect T="Guid?" @bind-Value="context.PickedId" Dense="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+                            @foreach (var m in plan.ExistingMembers)
+                            {
+                                <MudSelectItem T="Guid?" Value="@((Guid?)m.Id)">@m.FullName</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+
+    @if (o.Issues.Count > 0)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3">
+            <MudText Typo="Typo.subtitle2">K ověření</MudText>
+            <ul class="mb-0">
+                @foreach (var i in o.Issues)
+                {
+                    <li>@i</li>
+                }
+            </ul>
+        </MudAlert>
+    }
+
+    <MudSwitch T="bool" @bind-Value="plan.BackupFirst" Color="Color.Primary" Label="Před importem vytvořit zálohu dat" />
+    <div class="d-flex gap-2 mt-3">
+        <MudButton OnClick="@(() => step = 1)">Zpět</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => step = 3)">Pokračovat</MudButton>
+    </div>
+}
+else if (step == 3 && plan is not null)
+{
+    var o = Importer.Preview(plan);
+    var total = o.Members.Count + o.Tags.Count + o.Harvests.Count + o.Ledger.Count;
+    <MudText Class="mb-2">Do honitby se přidá: <b>@o.Members.Count</b> osob, <b>@o.Tags.Count</b> plomb, <b>@o.Harvests.Count</b> úlovků a <b>@o.Ledger.Count</b> záznamů v pokladně.
+        @(plan.BackupFirst ? "Před importem se vytvoří záloha." : "Záloha se nevytvoří.") Import je jednorázový; již existující záznamy se nezdvojí.</MudText>
+    @if (total == 0)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3">Není co importovat, všechna data už v honitbě jsou.</MudAlert>
+    }
+    <div class="d-flex gap-2 mt-3">
+        <MudButton OnClick="@(() => step = 2)" Disabled="busy">Zpět</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(busy || total == 0)" OnClick="Run">Importovat</MudButton>
+    </div>
+}
+else if (step == 4 && result is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-3">Import dokončen: přidáno @result.Members.Count osob, @result.Tags.Count plomb, @result.Harvests.Count úlovků a @result.Ledger.Count záznamů v pokladně.
+        Přeskočeno jako už existující: @(result.MembersExisting + result.TagsExisting + result.HarvestsExisting + result.LedgerExisting), jinak vynecháno: @result.Skipped.</MudAlert>
+    @if (result.BackupName is not null)
+    {
+        <MudText Typo="Typo.body2" Class="mb-2">Záloha před importem: @result.BackupName (Administrace → Záloha).</MudText>
+    }
+    @if (result.BackupError is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-2">Zálohu se nepodařilo vytvořit: @result.BackupError</MudAlert>
+    }
+    @if (result.Issues.Count > 0)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3">
+            <ul class="mb-0">
+                @foreach (var i in result.Issues)
+                {
+                    <li>@i</li>
+                }
+            </ul>
+        </MudAlert>
+    }
+    <div class="d-flex flex-wrap gap-2">
+        <MudButton Href="clenove" Variant="Variant.Outlined">Členové</MudButton>
+        <MudButton Href="plomby" Variant="Variant.Outlined">Plomby</MudButton>
+        <MudButton Href="ulovky" Variant="Variant.Outlined">Úlovky</MudButton>
+        <MudButton Href="pokladna" Variant="Variant.Outlined">Pokladna</MudButton>
+        <MudButton OnClick="Restart">Nový import</MudButton>
+    </div>
+}
+
+@code {
+    private const long MaxFileBytes = 5 * 1024 * 1024;
+    private static readonly (int, string)[] Steps = [(1, "Soubory"), (2, "Kontrola"), (3, "Potvrzení"), (4, "Výsledek")];
+
+    private readonly List<ParsedFile> files = new();
+    private ImportPlan? plan;
+    private ImportOutcome? result;
+    private int step = 1;
+    private bool busy;
+    private string? error;
+
+    private sealed record SummaryRow(string Name, int New, int Existing);
+
+    private static List<SummaryRow> Summary(ImportOutcome o) => new()
+    {
+        new("Členové a hosté", o.Members.Count, o.MembersExisting),
+        new("Plomby", o.Tags.Count, o.TagsExisting),
+        new("Úlovky", o.Harvests.Count, o.HarvestsExisting),
+        new("Pokladna (peněžní deník)", o.Ledger.Count, o.LedgerExisting)
+    };
+
+    private async Task OnFiles(IReadOnlyList<IBrowserFile>? picked)
+    {
+        if (picked is null || picked.Count == 0) return;
+        error = null;
+        busy = true;
+        try
+        {
+            foreach (var f in picked)
+            {
+                files.RemoveAll(x => x.FileName == f.Name);
+                if (!f.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+                {
+                    files.Add(new ParsedFile { FileName = f.Name, Error = "Podporován je jen formát .xlsx." });
+                    continue;
+                }
+                if (f.Size > MaxFileBytes)
+                {
+                    files.Add(new ParsedFile { FileName = f.Name, Error = "Soubor je příliš velký (nejvýše 5 MB)." });
+                    continue;
+                }
+                using var ms = new MemoryStream();
+                await using (var s = f.OpenReadStream(MaxFileBytes)) await s.CopyToAsync(ms);
+                ms.Position = 0;
+                files.Add(Importer.Parse(f.Name, ms));
+            }
+        }
+        catch (Exception)
+        {
+            error = "Soubor se nepodařilo načíst.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task BuildPlan()
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            var user = (await AuthState.GetAuthenticationStateAsync()).User;
+            plan = await Importer.BuildPlanAsync(user, files.Where(f => f.Error is null).ToList());
+            step = 2;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            error = "Import smí provést hospodář nebo předseda aktivní honitby.";
+        }
+        catch (Exception)
+        {
+            error = "Kontrolu se nepodařilo připravit.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task Run()
+    {
+        if (plan is null || busy) return;
+        error = null;
+        busy = true;
+        try
+        {
+            var user = (await AuthState.GetAuthenticationStateAsync()).User;
+            result = await Importer.ExecuteAsync(user, plan);
+            step = 4;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            error = "Import smí provést hospodář nebo předseda aktivní honitby.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception)
+        {
+            error = "Import se nepodařil, v honitbě se nic nezměnilo.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Restart()
+    {
+        files.Clear();
+        plan = null;
+        result = null;
+        step = 1;
+    }
+}

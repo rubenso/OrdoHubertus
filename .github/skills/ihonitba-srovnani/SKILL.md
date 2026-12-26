@@ -47,7 +47,7 @@ Stav: **Máme** (obdobná funkce existuje), **Částečně** (základ je, chybí
 | Nastavení upozornění (`/nastaveni-upozorneni`) | Mobilní push a e-mailová upozornění po typech událostí, nastavení podle oprávnění, hromadné nastavení správcem | **Chybí** | Máme jen upozornění na Přehledu (platnost dokladů apod.). Chybí push (MAUI) a e-mailové upozornění s nastavením po typech. |
 | Peněžní deník (`/penezni-denik`) | Příjmy a výdaje, **přednabízené záznamy** (přidat/ignorovat), export XLSX | **Máme** (Pokladna, `/pokladna`) | Chybí přednabízení záznamů (např. členské příspěvky, povolenky) a export XLSX. |
 | Dokumenty (`/dokumenty`) | Hromadné nahrávání, přejmenování, hledání, přístup podle oprávnění | **Máme** (`/dokumenty`) | Ověřit hromadné nahrávání a přístup podle oprávnění. |
-| Migrace dat (`/migrace-dat`) | Import z **EMyslivosti** (členové, plomby, úlovky, zařízení) a z **Hunterry** (úlovky a plomby z XLSX) s kontrolou před importem | **Chybí** | Import a průvodce. Pro získávání zákazníků od konkurence a z e-Myslivosti velmi důležité. |
+| Migrace dat (`/migrace-dat`) | Import z **EMyslivosti** (členové, plomby, úlovky, zařízení) a z **Hunterry** (úlovky a plomby z XLSX) s kontrolou před importem | **Částečně** | Import z eMyslivosti hotov (`/administrace/migrace-dat/emyslivost`); chybí Hunterra. |
 | Mobilní aplikace | Web, iOS, Android | **Částečně** | Máme web a MAUI Blazor Hybrid. Android build po poslední změně sdíleného kódu neověřen, iOS neřešeno. |
 
 ## Co máme navíc (iHonitba to ve veřejném popisu nemá)
@@ -61,7 +61,7 @@ Pořadí vychází z toho, co iHonitba sama označuje za hlavní důvod existenc
 1. **Plomby** a rozšíření **úlovku** (číslo plomby, fotografie, CIC body a medaile, cena za kg, prohlížitel). Odblokuje trofeje, lístek o původu, veterinární žádanku a formuláře.
 2. **Lístek o původu zvěře** (PDF z úlovku) a **předvyplnění tiskopisů MYSL** z dat aplikace (MYSL 1, 1-01, 2, 5, 6, 7), archiv po mysliveckých rocích.
 3. **Export PDF/XLSX** (úlovky, plomby, členové, pokladna) místo samotného CSV a **statistiky** po věkových třídách s tiskem.
-4. **Import z EMyslivosti a Hunterry** (kontrola dat před importem).
+4. ~~Import z EMyslivosti~~ hotovo (`/administrace/migrace-dat/emyslivost`, kontrola dat před importem); zbývá **import z Hunterry**.
 5. **Lovečtí psi**, **trofeje** a štítky, **veterinární žádanka**.
 6. **Upozornění** (e-mail, push v MAUI) a pozvánky členů e-mailem; nastavitelná **oprávnění**.
 7. **Lovecké úseky**, **rezervace zařízení** (kontrola 300 m), **mapa padlých ran**.

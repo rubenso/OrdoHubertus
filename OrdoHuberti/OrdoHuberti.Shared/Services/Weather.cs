@@ -171,6 +171,18 @@ public static class WeatherText
         var illumination = (int)Math.Round((1 - Math.Cos(2 * Math.PI * age / synodic)) / 2 * 100);
         return (MoonIcons[index], MoonNames[index], illumination);
     }
+
+    /// <summary>Datum nejbližšího novu a úplňku po zadaném dni (přesnost řádu dne).</summary>
+    public static (DateOnly NextNew, DateOnly NextFull) MoonNext(DateOnly date)
+    {
+        const double synodic = 29.530588853;
+        var reference = new DateTime(2000, 1, 6, 18, 14, 0, DateTimeKind.Utc);
+        var days = (date.ToDateTime(new TimeOnly(12, 0)) - reference).TotalDays;
+        var age = ((days % synodic) + synodic) % synodic;
+        var toNew = (int)Math.Round(synodic - age);
+        var toFull = (int)Math.Round(((synodic / 2 - age) % synodic + synodic) % synodic);
+        return (date.AddDays(toNew), date.AddDays(toFull));
+    }
 }
 
 /// <summary>Poloha honitby pro předpověď.</summary>

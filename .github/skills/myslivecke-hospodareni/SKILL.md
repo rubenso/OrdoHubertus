@@ -196,6 +196,7 @@ V řešení zatím **není testovací projekt**. Pro výpočty (KOP, bilance, v�
 | Plán chovu a lovu | `/hospodareni/plany` | `PlanyPage` | zachovat |
 | Měsíční hlášení | `/hospodareni/mesicni-hlaseni` | `MesicniHlaseniPage` | zachovat |
 | Tiskopisy | `/hospodareni/tiskopisy` | `TiskopisyPage` | zachovat |
+| Migrace dat → eMyslivost (Administrace) | `/administrace/migrace-dat/emyslivost` | `MigraceDatPage`, služba `EMyslivostImporter` (`Services\Import`) | průvodce importem XLSX (členové, poplatkoví lovci, plomby, úlovky, peněžní deník); deduplikace, záloha před importem, jen aditivní, bez přidělování role Admin |
 
 Odznaky `Transfer.Normovana` a `Transfer.Nenormovana` ukazují počet přenesených záznamů. `ZverPaths` v `NavMenu.razor` musí obsahovat všechny routy skupiny (rozbalování menu). Skupina `GameGroups.Skodici` má uloženou hodnotu „Zvěř myslivosti škodící“ (nemění se, rozbilo by to synchronizaci a přenos dat); v UI se zobrazuje přes `GameGroups.Label()` jako „Ostatní zvěř a predátoři“.
 
