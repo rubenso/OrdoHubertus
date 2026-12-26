@@ -71,6 +71,14 @@
             }
         </MudTd>
         <MudTd Class="text-nowrap" Style="text-align:right">
+            @if (!Auth.SupportsInlineLogin && CanEdit(context))
+            {
+                <MudMenu Icon="@Icons.Material.Filled.Print" Size="Size.Small" AriaLabel="Tisk" title="Tisk" Dense="true">
+                    <MudMenuItem Href="@PrintUrl(context, "puvod")" Target="_blank">Lístek o původu zvěře</MudMenuItem>
+                    <MudMenuItem Href="@PrintUrl(context, "stitek")" Target="_blank">Štítek k trofeji</MudMenuItem>
+                    <MudMenuItem Href="@PrintUrl(context, "vet")" Target="_blank">Žádanka o veterinární vyšetření</MudMenuItem>
+                </MudMenu>
+            }
             @if (CanEdit(context))
             {
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" title="Upravit" aria-label="Upravit" OnClick="() => OpenEdit(context)" />
@@ -122,6 +130,8 @@
 
     // Hospodář upravuje vše, ostatní jen své úlovky.
     private bool CanEdit(HarvestRecord r) => canManage || (myId is not null && r.MemberId == myId);
+
+    private static string PrintUrl(HarvestRecord r, string kind) => $"tisk/ulovek/{r.Id}/{kind}?rok={r.Date.Year}";
 
     private async Task Reload()
     {

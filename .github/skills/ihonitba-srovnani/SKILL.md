@@ -5,6 +5,8 @@ description: Srovnání OrdoHuberti s konkurenční aplikací iHonitba (app.ihon
 
 # OrdoHuberti vs. iHonitba: co nám chybí
 
+Srovnání se všemi třemi konkurenty (iHonitba, eMyslivost, Hunterra) a aktuální stav je ve skillu `konkurence-srovnani`; tento soubor je hloubkový rozbor jen iHonitby.
+
 iHonitba (`https://ihonitba.cz`, vlastní aplikace `https://app.ihonitba.cz`) je web + iOS + Android pro správu honitby. Cílí hlavně na vyplňování formulářů MYSL, evidenci úlovků a plomb. Je to nejbližší srovnatelný produkt.
 
 ## Zdroje a jejich omezení

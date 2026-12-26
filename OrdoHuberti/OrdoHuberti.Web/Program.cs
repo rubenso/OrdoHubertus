@@ -134,6 +134,7 @@ app.MapHonitbaSwitch();
 app.MapViewAsSwitch();
 app.MapCsvExport();
 app.MapFilledForms();
+app.MapHarvestPrints();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

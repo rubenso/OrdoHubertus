@@ -114,3 +114,19 @@ a{color:inherit}
 .defs{position:absolute}
 .c-pole{background:#8d6e3f}.c-les{background:#2e7d32}.c-voda{background:#1e88e5}.c-ost{background:#9e9e9e}
 .w34{width:34%}.w52{width:52%}.w6{width:6%}.w8{width:8%}
+
+.cmp-hero{padding:56px 0 110px}
+.cmp-hero h1{max-width:18em}
+.cmp-scroll{overflow-x:auto;border:1px solid #ddd5b8;border-radius:6px;background:#fffdf6}
+.cmp{width:100%;min-width:720px;border-collapse:collapse;font-size:.95rem}
+.cmp th,.cmp td{padding:10px 12px;border-bottom:1px solid #ece6cf;text-align:center}
+.cmp thead th{position:sticky;top:0;background:var(--forest);color:#fff;font-size:.95rem}
+.cmp thead th.us{background:var(--gold);color:var(--forest)}
+.cmp tbody th{text-align:left;font-weight:bold;color:var(--forest)}
+.cmp tbody th small{display:block;font-weight:normal;color:var(--muted);font-size:.8rem}
+.cmp .grp th{background:var(--paper-d);color:var(--green);text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;text-align:left}
+.cmp td.us{background:rgba(217,173,82,.14);font-weight:bold}
+.cmp .y{color:var(--green);font-weight:bold}
+.cmp .p{color:#9a6b00;font-weight:bold}
+.cmp .n{color:#a5a89f}
+.note{margin-top:14px}
