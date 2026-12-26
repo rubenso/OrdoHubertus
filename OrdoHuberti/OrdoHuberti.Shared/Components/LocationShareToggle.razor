@@ -4,8 +4,12 @@
 
 @if (service is not null && MemberId is not null)
 {
-    <div class="d-flex align-center gap-2">
-        <MudSwitch T="bool" Value="sharing" ValueChanged="OnToggled" Label="Sdílet polohu" Color="Color.Success" />
+    <div class="d-flex align-center gap-2 flex-wrap">
+        <MudSwitch T="bool" Value="sharing" ValueChanged="OnToggled" Label="@(session is null ? "Sdílet polohu" : "Sdílení polohy (povinné při akci)")" Color="Color.Success" Disabled="@(session is not null)" />
+        @if (session is not null)
+        {
+            <small role="status">Akce „@session.Title“ je zahájena, sdílení nelze vypnout.</small>
+        }
         @if (message is not null)
         {
             <small class="text-danger" role="alert">@message</small>
@@ -21,6 +25,9 @@
     private CancellationTokenSource? loopCts;
     private bool sharing;
     private string? message;
+    private string? notice;
+    private HuntSessionInfo? session;
+    private CancellationTokenSource? sessionCts;
 
     [Parameter] public Guid? MemberId { get; set; }
 
@@ -36,7 +43,11 @@
     private void OnRetryRequested() => _ = InvokeAsync(async () =>
     {
         if (!sharing) return;
-        try { await SendOnceAsync(); StateHasChanged(); }
+        try
+        {
+            if (!await SendOnceAsync() && notice is not null) await StopAsync();
+            StateHasChanged();
+        }
         catch (JSDisconnectedException) { }
     });
 
@@ -58,13 +69,50 @@
             self = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("watchReturn", self);
             if (await module.InvokeAsync<string>("getPermissionState") == "denied") prefs?.SetIssue("denied");
-            if (await module.InvokeAsync<bool>("getFlag", FlagKey))
+            await RefreshSessionAsync();
+            if (session is not null || await module.InvokeAsync<bool>("getFlag", FlagKey))
                 await StartAsync();
+            sessionCts = new CancellationTokenSource();
+            _ = SessionLoopAsync(sessionCts.Token);
+            StateHasChanged();
         }
         catch (JSDisconnectedException) { }
     }
 
-    private Task OnToggled(bool on) => on ? StartAsync() : StopAsync();
+    private Task OnToggled(bool on)
+    {
+        // Při zahájené akci sdílení nejde vypnout.
+        if (session is not null) return Task.CompletedTask;
+        return on ? StartAsync() : StopAsync();
+    }
+
+    private async Task RefreshSessionAsync()
+    {
+        if (service is null) return;
+        try { session = await service.GetSessionAsync(); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { }
+    }
+
+    /// <summary>Hlídá, jestli vedení zahájilo nebo ukončilo akci; při zahájení se sdílení zapne samo.</summary>
+    private async Task SessionLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                await InvokeAsync(async () =>
+                {
+                    var before = session?.Id;
+                    await RefreshSessionAsync();
+                    if (session is not null && !sharing) await StartAsync();
+                    if (before != session?.Id) StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
+    }
 
     private async Task StartAsync()
     {
@@ -84,7 +132,8 @@
     private async Task StopAsync()
     {
         sharing = false;
-        message = null;
+        message = notice;
+        notice = null;
         if (prefs is not null)
         {
             prefs.Sharing = false;
@@ -128,7 +177,11 @@
         prefs?.SetIssue(fix.Accuracy > LiveLocation.ImpreciseAboveM ? "imprecise" : null, fix.Accuracy);
         try
         {
-            await service.ShareAsync(id, fix.Lat!.Value, fix.Lon!.Value, fix.Accuracy);
+            if (await service.ShareAsync(id, fix.Lat!.Value, fix.Lon!.Value, fix.Accuracy) == ShareOutcome.OutsideBoundary)
+            {
+                notice = $"Jste dál než {LiveTracking.AutoOffMeters:0} m za hranicí honitby, sdílení polohy se vypnulo.";
+                return false;
+            }
             message = null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -166,6 +219,8 @@
     {
         loopCts?.Cancel();
         loopCts = null;
+        sessionCts?.Cancel();
+        sessionCts = null;
         if (prefs is not null) prefs.RetryRequested -= OnRetryRequested;
         if (module is not null)
         {

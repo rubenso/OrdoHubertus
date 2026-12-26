@@ -66,10 +66,33 @@
         {
             <MudCheckBox T="bool" Value="showTrack" ValueChanged="SetShowTrack" Label="Ukazovat moji trasu" Color="Color.Primary" Disabled="@(!mapReady)" />
         }
+        @if (settings.CanChat)
+        {
+            <MudCheckBox T="bool" Value="showMemberTracks" ValueChanged="SetShowMemberTracks" Label="Trasy členů" Color="Color.Primary" Disabled="@(!mapReady)" />
+            <MudCheckBox T="bool" Value="showRadar" ValueChanged="SetShowRadar" Label="Radar" Color="Color.Primary" Disabled="@(!mapReady)" />
+        }
     </div>
     @if (here is { DistanceM: > 0 } outside)
     {
         <MudText Color="Color.Error" Class="mb-3">Nejste v honitbě, ale @FormatDistance(outside.DistanceM!.Value) od ní.</MudText>
+    }
+    @if (session is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-3">
+            <strong>Akce „@session.Title“ je zahájena</strong> (@ChatService.ToLocal(session.StartedAt).ToString("H:mm")@(session.StartedBy is null ? "" : ", " + session.StartedBy)). Všichni členové sdílejí polohu a sdílení nelze vypnout, dokud vedení akci neukončí.
+            @if (settings.CanManage)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Small" Class="ml-2" Disabled="@sessionBusy" OnClick="EndSession">Ukončit akci</MudButton>
+            }
+        </MudAlert>
+    }
+    else if (settings.CanManage && myId is not null)
+    {
+        <div class="d-flex flex-wrap align-center gap-2 mb-3">
+            <MudTextField T="string" @bind-Value="sessionTitle" Label="Název akce" MaxLength="100" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 18rem" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@sessionBusy" OnClick="StartSession">Zahájit akci</MudButton>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Po zahájení musí všichni členové sdílet polohu a nemohou ji vypnout.</MudText>
+        </div>
     }
     @if (settings.CanChat && lastCommand is not null)
     {
@@ -87,11 +110,42 @@
     <MudGrid>
         <MudItem xs="12" md="@(settings.CanChat ? 8 : 12)">
             <div id="ground-map" class="ground-map" role="region" aria-label="Mapa honitby"></div>
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanChat ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat. Zelené postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě).")</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">@(settings.CanChat ? "Značky s ikonami jsou body zájmu (posed, krmelec, solnisko, políčko), oranžová kolečka jsou úlovky letos. Postavy jsou členové, kteří sdílejí polohu, každý svou barvou (aktualizace podle volby „Obnova“ vpravo nahoře v mapě); kliknutím jim můžete napsat zprávu. Modrá čára je vaše dnešní trasa, „Trasy členů“ ukážou dnešní trasy ostatních a „Radar“ kruhy vzdálenosti (100, 250 a 500 m) kolem vás. Sdílení se samo vypne, když jste víc než 300 m za hranicí honitby." : "Mapa je jen pro prohlížení: můžete měnit podklad a přibližovat. Postavy jsou členové, kteří sdílejí polohu (aktualizace podle volby „Obnova“ vpravo nahoře v mapě).")</MudText>
         </MudItem>
         @if (settings.CanChat)
         {
             <MudItem xs="12" md="4">
+                @if (showRadar)
+                {
+                    <MudText Typo="Typo.h6" HtmlTag="h3" Class="mb-1">Radar</MudText>
+                    @if (radarCenter is null)
+                    {
+                        <MudText Color="Color.Secondary" Class="mb-3">Radar potřebuje vaši polohu. Zapněte sdílení polohy nebo klikněte na „Moje poloha“.</MudText>
+                    }
+                    else if (radarRows.Count == 0)
+                    {
+                        <MudText Color="Color.Secondary" Class="mb-3">Nikdo další zatím polohu nesdílí. Kruhy na mapě jsou po 100, 250 a 500 m.</MudText>
+                    }
+                    else
+                    {
+                        <ul class="list-unstyled mb-3">
+                            @foreach (var r in radarRows)
+                            {
+                                <li><span class="member-dot" style="background:@r.Color"></span>@r.Name – @FormatDistance(r.DistanceM), směr @r.Direction</li>
+                            }
+                        </ul>
+                    }
+                }
+                else if (memberLegend.Count > 0)
+                {
+                    <MudText Typo="Typo.h6" HtmlTag="h3" Class="mb-1">Členové v terénu</MudText>
+                    <ul class="list-unstyled mb-3">
+                        @foreach (var m in memberLegend)
+                        {
+                            <li><span class="member-dot" style="background:@m.Color"></span>@m.Name</li>
+                        }
+                    </ul>
+                }
                 <MudText Typo="Typo.h6" HtmlTag="h3" Class="mb-1">Zprávy dnes</MudText>
                 <div class="chat-log" id="chat-log" aria-live="polite">
                     @if (chat.Count == 0)
@@ -323,7 +377,8 @@
         if (module is null || mapId is null) return;
         var now = DateTime.UtcNow;
         var canChat = settings?.CanChat == true;
-        var positions = (await Locations.GetActiveAsync())
+        var active = await Locations.GetActiveAsync();
+        var positions = active
             .Where(p => p.MemberId != myId)
             .Select(p => new
             {
@@ -331,11 +386,100 @@
                 p.Name,
                 p.Latitude,
                 p.Longitude,
+                Color = LiveTracking.ColorFor(p.MemberId),
                 MinutesAgo = Math.Max(0, (int)(now - p.UpdatedAt).TotalMinutes),
             })
             .ToList();
         await module.InvokeVoidAsync("showLocations", mapId, positions);
         await RefreshTrackAsync();
+        session = await Locations.GetSessionAsync();
+
+        memberLegend = canChat
+            ? active.Where(p => p.MemberId != myId).Select(p => new LegendRow(p.Name, LiveTracking.ColorFor(p.MemberId))).ToList()
+            : new List<LegendRow>();
+
+        if (canChat && showMemberTracks)
+        {
+            var tracks = (await Locations.GetTracksAsync(ChatService.TodayStartUtc()))
+                .Where(t => t.MemberId != myId)
+                .Select(t => new { t.Name, t.Color, Points = t.Points.Select(x => new[] { x.Latitude, x.Longitude }).ToList() })
+                .ToList();
+            await module.InvokeVoidAsync("showMemberTracks", mapId, tracks);
+        }
+
+        if (canChat && showRadar)
+        {
+            var mine = active.FirstOrDefault(p => p.MemberId == myId);
+            radarCenter = mine is not null ? (mine.Latitude, mine.Longitude) : here is not null ? (here.Latitude, here.Longitude) : null;
+            radarRows = radarCenter is { } c
+                ? active.Where(p => p.MemberId != myId)
+                    .Select(p => new RadarRow(p.Name, LiveTracking.ColorFor(p.MemberId),
+                        LiveTracking.DistanceMeters(c.Lat, c.Lon, p.Latitude, p.Longitude),
+                        LiveTracking.Compass(c.Lat, c.Lon, p.Latitude, p.Longitude)))
+                    .OrderBy(r => r.DistanceM).ToList()
+                : new List<RadarRow>();
+            await module.InvokeVoidAsync("showRadar", mapId, radarCenter?.Lat, radarCenter?.Lon, RadarRadii);
+        }
+        StateHasChanged();
+    }
+
+    private sealed record LegendRow(string Name, string Color);
+    private sealed record RadarRow(string Name, string Color, double DistanceM, string Direction);
+    private static readonly int[] RadarRadii = { 100, 250, 500 };
+
+    private bool showMemberTracks;
+    private bool showRadar;
+    private HuntSessionInfo? session;
+    private string sessionTitle = "Hon";
+    private bool sessionBusy;
+    private (double Lat, double Lon)? radarCenter;
+    private List<RadarRow> radarRows = new();
+    private List<LegendRow> memberLegend = new();
+
+    private async Task SetShowMemberTracks(bool value)
+    {
+        showMemberTracks = value;
+        try
+        {
+            if (!value && module is not null && mapId is not null) await module.InvokeVoidAsync("showMemberTracks", mapId, Array.Empty<object>());
+            else await RefreshLocationsAsync();
+        }
+        catch (JSException) { }
+    }
+
+    private async Task SetShowRadar(bool value)
+    {
+        showRadar = value;
+        try
+        {
+            if (!value && module is not null && mapId is not null) await module.InvokeVoidAsync("showRadar", mapId, null, null, Array.Empty<int>());
+            else await RefreshLocationsAsync();
+        }
+        catch (JSException) { }
+    }
+
+    private async Task StartSession()
+    {
+        if (myId is not { } me || settings?.CanManage != true) return;
+        sessionBusy = true;
+        try
+        {
+            await Locations.StartSessionAsync(me, sessionTitle);
+            session = await Locations.GetSessionAsync();
+        }
+        finally { sessionBusy = false; }
+    }
+
+    private async Task EndSession()
+    {
+        if (settings?.CanManage != true) return;
+        sessionBusy = true;
+        try
+        {
+            await Locations.EndSessionAsync();
+            session = await Locations.GetSessionAsync();
+        }
+        finally { sessionBusy = false; }
     }
 
     private async Task RefreshTrackAsync()

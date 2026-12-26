@@ -70,6 +70,7 @@ public class AppDbContext : DbContext
     public DbSet<MemberLocation> MemberLocations => Set<MemberLocation>();
     public DbSet<LocationTrackPoint> LocationTrackPoints => Set<LocationTrackPoint>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<HuntSession> HuntSessions => Set<HuntSession>();
     public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
 
     public bool ClientMode => _settings.ClientMode;
@@ -80,6 +81,10 @@ public class AppDbContext : DbContext
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter = new(
         v => v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : v,
         v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+    private static readonly ValueConverter<DateTime?, DateTime?> UtcNullableConverter = new(
+        v => v.HasValue && v.Value.Kind == DateTimeKind.Local ? v.Value.ToUniversalTime() : v,
+        v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -188,6 +193,16 @@ public class AppDbContext : DbContext
             e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.TenantId, x.MemberId, x.At });
             e.Property(x => x.At).HasConversion(UtcConverter);
+        });
+
+        b.Entity<HuntSession>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.TenantId, x.StartedAt });
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.StartedAt).HasConversion(UtcConverter);
+            e.Property(x => x.EndedAt).HasConversion(UtcNullableConverter);
         });
 
         b.Entity<ChatMessage>(e =>

@@ -943,6 +943,36 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("HuntPlanLines");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("StartedByMemberId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "StartedAt");
+
+                    b.ToTable("HuntSessions");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntingGround", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1691,6 +1721,15 @@ namespace OrdoHuberti.Data.Migrations
                 });
 
             modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntPlanLine", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HuntSession", b =>
                 {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()

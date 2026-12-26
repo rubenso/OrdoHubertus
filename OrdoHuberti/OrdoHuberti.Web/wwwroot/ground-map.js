@@ -277,9 +277,10 @@ export function showLocations(id, positions) {
     for (const p of positions) {
         if (typeof p.latitude !== 'number' || typeof p.longitude !== 'number') continue;
         const when = p.minutesAgo < 1 ? 'právě teď' : 'před ' + p.minutesAgo + ' min';
+        const color = /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '#1f5c1a';
         const icon = L.divIcon({
             className: 'live-pos',
-            html: '<span class="hunter-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="#1f5c1a" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8z"/></svg></span>',
+            html: `<span class="hunter-icon" style="border-color:${color}"><svg viewBox="0 0 24 24" width="16" height="16" fill="${color}" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8z"/></svg></span>`,
             iconSize: [24, 24],
             iconAnchor: [12, 12],
         });
@@ -316,6 +317,38 @@ export function showTrack(id, points) {
     L.circleMarker(points[0], { radius: 5, color: '#1565c0', fillColor: '#fff', fillOpacity: 1, weight: 2 }).bindTooltip('Začátek trasy').addTo(group);
     L.circleMarker(points[points.length - 1], { radius: 6, color: '#fff', fillColor: '#1565c0', fillOpacity: 1, weight: 2 }).bindTooltip('Moje poslední poloha').addTo(group);
     state.trackLayer = group;
+}
+
+// Trasy ostatních členů; tracks je pole { name, color, points: [[lat, lon], ...] }, každý člen má svou barvu.
+export function showMemberTracks(id, tracks) {
+    const state = maps.get(id);
+    if (state.memberTrackLayer) { state.memberTrackLayer.remove(); state.memberTrackLayer = null; }
+    if (!tracks || tracks.length === 0) return;
+    const group = L.layerGroup().addTo(state.map);
+    for (const t of tracks) {
+        if (!t.points || t.points.length < 2) continue;
+        const color = /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#555555';
+        L.polyline(t.points, { color, weight: 4, opacity: 0.8 }).bindTooltip(`Trasa: ${t.name}`, { sticky: true }).addTo(group);
+        L.circleMarker(t.points[0], { radius: 4, color, fillColor: '#fff', fillOpacity: 1, weight: 2 }).bindTooltip(`${t.name}: začátek trasy`).addTo(group);
+    }
+    state.memberTrackLayer = group;
+}
+
+// Radar: kruhy vzdálenosti kolem zadané polohy; radii v metrech.
+export function showRadar(id, latitude, longitude, radii) {
+    const state = maps.get(id);
+    if (state.radarLayer) { state.radarLayer.remove(); state.radarLayer = null; }
+    if (typeof latitude !== 'number' || typeof longitude !== 'number' || !radii || radii.length === 0) return;
+    const group = L.layerGroup().addTo(state.map);
+    for (const r of radii) {
+        L.circle([latitude, longitude], { radius: r, color: '#265a3e', weight: 1.5, dashArray: '6 6', fill: false, interactive: false }).addTo(group);
+        const north = L.latLng(latitude, longitude).toBounds(r * 2).getNorth();
+        L.marker([north, longitude], {
+            interactive: false,
+            icon: L.divIcon({ className: 'radar-label', html: `<span>${r} m</span>`, iconSize: [48, 16], iconAnchor: [24, 8] }),
+        }).addTo(group);
+    }
+    state.radarLayer = group;
 }
 
 const placeStyles = {

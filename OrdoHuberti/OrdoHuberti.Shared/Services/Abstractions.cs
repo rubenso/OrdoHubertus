@@ -73,9 +73,17 @@ public interface ICrudService<T> where T : TenantEntity
 /// <summary>Sdílení polohy účastníků v honitbě. Používá webová aplikace v prohlížeči telefonu.</summary>
 public interface ILocationService
 {
-    Task ShareAsync(Guid memberId, double latitude, double longitude, double accuracy);
+    /// <summary>Uloží polohu. Mimo zahájenou akci ji nepřijme, je-li člen dál za hranicí honitby než <see cref="LiveTracking.AutoOffMeters"/>.</summary>
+    Task<ShareOutcome> ShareAsync(Guid memberId, double latitude, double longitude, double accuracy);
+    /// <summary>Vypne sdílení. Při zahájené akci se nevypne.</summary>
     Task StopAsync(Guid memberId);
     Task<IReadOnlyList<SharedPosition>> GetActiveAsync();
+    /// <summary>Trasy členů, kteří právě sdílejí polohu, od zadaného okamžiku (UTC).</summary>
+    Task<IReadOnlyList<MemberTrack>> GetTracksAsync(DateTime sinceUtc);
+    /// <summary>Právě zahájená akce, nebo null.</summary>
+    Task<HuntSessionInfo?> GetSessionAsync();
+    Task StartSessionAsync(Guid memberId, string title);
+    Task EndSessionAsync();
     /// <summary>Trasa člena od zadaného okamžiku (UTC), nejstarší bod první.</summary>
     Task<IReadOnlyList<TrackPoint>> GetTrackAsync(Guid memberId, DateTime sinceUtc);
 }
