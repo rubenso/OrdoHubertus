@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OrdoHuberti – aplikace pro myslivecké hospodaření</title>
+  <meta name="description" content="OrdoHuberti: web pro hospodáře a mobilní aplikace pro myslivce. Evidence úlovků a plomb, mapa honitby, plán chovu a lovu, měsíční hlášení a tiskopisy Mysl na jednom místě.">
+  <meta name="theme-color" content="#183d2e">
+  <meta property="og:title" content="OrdoHuberti – řád v honitbě">
+  <meta property="og:description" content="Evidence, mapa honitby a hlášení pro myslivecké spolky. Web pro hospodáře, mobil pro myslivce.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="oak" viewBox="0 0 64 64">
+      <path d="M32 60V34M32 34c-6 0-9-3-9-7-4 0-8-3-8-7 0-3 2-5 5-6-2-5 1-10 7-10 3 0 4 1 5 3 1-2 2-3 5-3 6 0 9 5 7 10 3 1 5 3 5 6 0 4-4 7-8 7 0 4-3 7-9 7z" fill="currentColor"/>
+    </symbol>
+    <symbol id="spruce" viewBox="0 0 64 64">
+      <path d="M32 4 24 20h6L20 34h7L16 50h14v10h4V50h14L37 34h7L34 20h6z" fill="currentColor"/>
+    </symbol>
+    <symbol id="horn" viewBox="0 0 64 64">
+      <path d="M6 40c8 8 24 10 36 2 6-4 10-10 12-18l4-2-2 10c-2 10-10 20-22 24C20 60 6 56 2 44z" fill="currentColor"/>
+      <circle cx="58" cy="20" r="4" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#"><svg class="ico"><use href="#oak"/></svg><span>OrdoHuberti</span></a>
+    <nav>
+      <a href="#funkce">Funkce</a>
+      <a href="#role">Pro koho</a>
+      <a href="#mapa">Mapa</a>
+      <a href="#start">Jak začít</a>
+      <a class="btn btn-gold" href="https://ordohubertus-5980.azurewebsites.net">Vstup do aplikace</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-text">
+      <p class="eyebrow">Myslivecké hospodaření · Česká republika</p>
+      <h1>Řád v honitbě.<br>Hlášení bez papírů.</h1>
+      <p class="lead">OrdoHuberti spojí hospodáře a myslivce spolku. Úlovky, plomby, plán lovu, mapa honitby a měsíční hlášení máte na jednom místě, v počítači i v mobilu.</p>
+      <div class="cta">
+        <a class="btn btn-gold" href="https://ordohubertus-5980.azurewebsites.net">Vyzkoušet aplikaci</a>
+        <a class="btn btn-ghost" href="#funkce">Co umí</a>
+      </div>
+      <p class="muted">Pro spolky, sdružení i hospodáře jednotlivých honiteb.</p>
+    </div>
+    <div class="phone" aria-label="Ukázka mapy honitby v mobilní aplikaci">
+      <div class="phone-top"><span></span></div>
+      <div class="screen">
+        <svg viewBox="0 0 240 300" role="img" aria-label="Hranice honitby na mapě">
+          <rect width="240" height="300" fill="#e9e3cf"/>
+          <path d="M0 220c40-20 70 10 110-10s80-30 130-10v100H0z" fill="#cfd9b8"/>
+          <path d="M0 90c50 10 90-30 150-20s60 30 90 20V0H0z" fill="#d6dfc0"/>
+          <path d="M20 250c60-10 80-60 140-90" stroke="#8fb4cf" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M44 70 118 42l78 22 24 64-30 70-76 28-68-26-30-60z" fill="rgba(38,90,62,.18)" stroke="#265a3e" stroke-width="3" stroke-dasharray="8 5" stroke-linejoin="round"/>
+          <g fill="#183d2e"><circle cx="96" cy="108" r="6"/><circle cx="150" cy="96" r="6"/><circle cx="128" cy="170" r="6"/><circle cx="82" cy="190" r="6"/></g>
+          <g fill="#b8892b"><circle cx="150" cy="96" r="3"/></g>
+          <text x="104" y="104" font-size="10" fill="#183d2e" font-family="Georgia,serif">Kazatelna</text>
+          <text x="134" y="190" font-size="10" fill="#183d2e" font-family="Georgia,serif">Krmelec</text>
+          <text x="66" y="212" font-size="10" fill="#183d2e" font-family="Georgia,serif">Posed</text>
+        </svg>
+        <div class="screen-card"><strong>Honitba Třebějice</strong><span>Hranice a body zájmu</span></div>
+      </div>
+    </div>
+  </div>
+  <svg class="treeline" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 90V60l20-40 20 40 18-30 22 50 20-60 22 70 20-50 18 30 22-60 22 70 20-40 20 50 18-70 22 80 20-50 18 30 22-60 22 70 20-40 20 50 18-30 22 40 20-60 22 70 20-30 18 40 22-60 20 70 22-40 18 30 22-50 20 60 22-40 20 30 18-60 22 70 20-30 22 50 18-60 22 70 20-40 20 30 22-50 18 60 22-30 20 40 22-60 20 70 18-40 22 30 20-50 22 60 18-30V90z" fill="#f4efe0"/>
+  </svg>
+</section>
+
+<section class="band">
+  <div class="wrap facts">
+    <div><strong>Mysl 1–8</strong><span>tiskopisy a hlášení z dat v aplikaci</span></div>
+    <div><strong>Web i mobil</strong><span>jedna evidence pro hospodáře i myslivce</span></div>
+    <div><strong>Data v EU</strong><span>běží v Azure v západní Evropě</span></div>
+    <div><strong>Vytvořeno myslivcem</strong><span>podle skutečné práce hospodáře</span></div>
+  </div>
+</section>
+
+<section id="funkce" class="sec">
+  <div class="wrap">
+    <h2><svg class="ico"><use href="#spruce"/></svg> Vše, co hospodář eviduje</h2>
+    <p class="sub">Od zápisu úlovku po měsíční hlášení. Bez přepisování z lístečků.</p>
+    <div class="grid">
+      <article class="card"><h3>Lovecký deník a úlovky</h3><p>Zápis úlovku s druhem, pohlavím, věkem a místem. Přehled pro hospodáře s filtry.</p></article>
+      <article class="card"><h3>Plomby</h3><p>Přehled vydaných a využitých plomb. Hospodář vidí, kdo a kdy plombu použil.</p></article>
+      <article class="card"><h3>Plán chovu a lovu</h3><p>Plnění plánu podle druhů zvěře a tříd. Víte, kolik zbývá ulovit.</p></article>
+      <article class="card"><h3>Měsíční hlášení a Mysl</h3><p>Hlášení a tiskopisy Mysl se vyplní z dat, která v aplikaci už máte.</p></article>
+      <article class="card"><h3>Mapa honitby</h3><p>Hranice honitby, kazatelny, posedy, krmelce a další body zájmu na jedné mapě.</p></article>
+      <article class="card"><h3>Stavy a sčítání zvěře</h3><p>Stavy zvěře, uhynulá zvěř, škody a krmení. Podklady pro plánování.</p></article>
+      <article class="card"><h3>Akce a společné lovy</h3><p>Pozvánky, přehled akcí, leče a brigády. Členové vědí, kdy a kde.</p></article>
+      <article class="card"><h3>Povolenky hostů a pokladna</h3><p>Evidence povolenek hostů, hospodaření spolku a dokumenty ke stažení.</p></article>
+      <article class="card"><h3>Členové a role</h3><p>Hospodář, správce a myslivec vidí a upravují jen to, co jim patří.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="role" class="sec dark">
+  <div class="wrap two">
+    <div>
+      <h2><svg class="ico"><use href="#horn"/></svg> Pro hospodáře</h2>
+      <ul class="ticks">
+        <li>Přehled úlovků a plomb v počítači</li>
+        <li>Měsíční hlášení a výkazy bez ručního sčítání</li>
+        <li>Plán chovu a lovu s průběžným plněním</li>
+        <li>Správa členů, dokumentů, pokladny a povolenek</li>
+        <li>Záloha dat a jasný přehled o honitbě</li>
+      </ul>
+    </div>
+    <div>
+      <h2><svg class="ico"><use href="#oak"/></svg> Pro myslivce</h2>
+      <ul class="ticks">
+        <li>Zápis úlovku přímo z honitby v mobilu</li>
+        <li>Mapa honitby a body zájmu po ruce</li>
+        <li>Přehled svých plomb a lovů</li>
+        <li>Pozvánky na akce a společné lovy</li>
+        <li>Žádné papíry a telefonáty hospodáři</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="mapa" class="sec">
+  <div class="wrap two center">
+    <div>
+      <h2><svg class="ico"><use href="#spruce"/></svg> Honitba na mapě</h2>
+      <p>Honitbu najdete v katalogu honiteb podle čísla nebo názvu. Aplikace si převezme hranici honitby, střed mapy, kraj, okres a obec. Zbývá doplnit body zájmu a můžete začít.</p>
+      <p>Hranice jsou informativní. O zařazení honitby rozhoduje její střed.</p>
+    </div>
+    <ul class="steps">
+      <li><b>1</b><div><strong>Vyberete honitbu</strong><span>z katalogu všech honiteb ČR</span></div></li>
+      <li><b>2</b><div><strong>Převezmeme údaje</strong><span>hranice, kraj, okres, obec, držitele</span></div></li>
+      <li><b>3</b><div><strong>Doplníte zařízení</strong><span>kazatelny, posedy, krmelce</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section id="start" class="sec paper">
+  <div class="wrap">
+    <h2><svg class="ico"><use href="#oak"/></svg> Jak začít</h2>
+    <div class="grid three">
+      <article class="card"><span class="num">I.</span><h3>Domluvíme se</h3><p>Ozvěte se nám a ukážeme vám aplikaci na vaší honitbě.</p></article>
+      <article class="card"><span class="num">II.</span><h3>Založíme honitbu</h3><p>Nastavíme spolek, hospodáře a členy. Údaje honitby převezmeme z katalogu.</p></article>
+      <article class="card"><span class="num">III.</span><h3>Zapisujete</h3><p>Myslivci zapisují úlovky a hospodář vidí hlášení rovnou hotové.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sec trust">
+  <div class="wrap two">
+    <div>
+      <h2>Vaše data jsou vaše</h2>
+      <p>Každý spolek má vlastní oddělenou databázi. Aplikace běží na serverech v Evropské unii a data se pravidelně zálohují. Osobní údaje členů zpracováváme jen pro potřeby spolku.</p>
+    </div>
+    <div class="cta-box">
+      <h2>Myslivecký zdar!</h2>
+      <p>Podívejte se, jak by vypadalo hospodaření ve vaší honitbě.</p>
+      <a class="btn btn-gold" href="https://ordohubertus-5980.azurewebsites.net">Vstup do aplikace</a>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span><svg class="ico"><use href="#oak"/></svg> OrdoHuberti</span>
+    <span class="muted">Řád svatého Huberta v praxi. Vytvořeno myslivcem pro myslivce.</span>
+  </div>
+</footer>
+
+</body>
+</html>
