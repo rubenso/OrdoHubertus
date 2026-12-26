@@ -628,6 +628,58 @@ namespace OrdoHuberti.Data.Migrations
                     b.ToTable("GuestPermits");
                 });
 
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HarvestPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<Guid>("HarvestRecordId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("TakenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HarvestRecordId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "HarvestRecordId");
+
+                    b.HasIndex("TenantId", "UpdatedAt");
+
+                    b.ToTable("HarvestPhotos");
+                });
+
             modelBuilder.Entity("OrdoHuberti.Shared.Models.HarvestPlanItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1741,6 +1793,21 @@ namespace OrdoHuberti.Data.Migrations
                         .WithMany()
                         .HasForeignKey("IssuedByMemberId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.HarvestPhoto", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.HarvestRecord", null)
+                        .WithMany()
+                        .HasForeignKey("HarvestRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()

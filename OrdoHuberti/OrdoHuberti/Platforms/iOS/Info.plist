@@ -45,5 +45,9 @@
     </dict>
     <key>XSAppIconAssets</key>
     <string>Assets.xcassets/appicon.appiconset</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Fotoaparát slouží k pořízení fotografie úlovku.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Poloha se připojí k fotografii úlovku.</string>
 </dict>
 </plist>

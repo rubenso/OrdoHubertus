@@ -79,6 +79,7 @@ public sealed class LocalSyncStore
     {
         await db.Database.ExecuteSqlRawAsync("DELETE FROM EventAttendances");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Events");
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM HarvestPhotos");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Records");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM PlanItems");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM GameSeasons");
@@ -87,6 +88,25 @@ public sealed class LocalSyncStore
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Members");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Tenants");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM SyncState");
+    }
+
+    /// <summary>Fotografie čekající na odeslání (nové) nebo na smazání na serveru. Běžná synchronizace je neposílá, nahrávají se zvlášť.</summary>
+    public async Task<IReadOnlyList<HarvestPhoto>> GetPendingPhotosAsync()
+    {
+        await using var db = await _factory.CreateDbContextAsync();
+        return await Dirty(db.HarvestPhotos).OrderBy(p => p.TakenAt).ToListAsync();
+    }
+
+    /// <summary>Fotografie je na serveru (nebo na něm byla smazána): přestane být „neodeslaná“, smazaná se odstraní úplně.</summary>
+    public async Task CompletePhotoAsync(Guid photoId)
+    {
+        await using var db = await _factory.CreateDbContextAsync();
+        db.TrackChanges = false;
+        var p = await db.HarvestPhotos.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == photoId);
+        if (p is null) return;
+        if (p.IsDeleted) db.HarvestPhotos.Remove(p);
+        else db.Entry(p).Property<bool>("IsDirty").CurrentValue = false;
+        await db.SaveChangesAsync();
     }
 
     public async Task<(SyncRequest Request, SentSnapshot Snapshot)> BuildRequestAsync()

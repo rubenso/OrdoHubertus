@@ -1,0 +1,186 @@
+@inject IHarvestPhotoService Photos
+@inject IHarvestService Harvest
+@inject IAuthService Auth
+@inject IServiceProvider Services
+@inject IDialogService Dialogs
+
+<Modal Title="@Title" OnClose="OnClose" Large="true">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        @if (capture is not null)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PhotoCamera" Disabled="busy" OnClick="Capture">Vyfotit</MudButton>
+        }
+        @if (!Auth.SupportsInlineLogin)
+        {
+            <MudFileUpload T="IBrowserFile" Accept="image/*" FilesChanged="OnFilePicked" Disabled="busy">
+                <ActivatorContent>
+                    <MudButton Variant="@(capture is null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AddPhotoAlternate" Disabled="busy">Přiložit fotografii</MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+        }
+    </div>
+
+    @if (error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@error</MudAlert>
+    }
+    @if (busy)
+    {
+        <MudProgressLinear Indeterminate="true" Class="mb-3" />
+    }
+
+    @if (photos.Count == 0)
+    {
+        <MudText Color="Color.Secondary">K úlovku zatím není žádná fotografie.</MudText>
+    }
+    else
+    {
+        <MudGrid Spacing="2">
+            @foreach (var p in photos)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudPaper Outlined="true" Class="pa-2">
+                        @if (Source(p) is { } src)
+                        {
+                            <a href="@src" target="_blank" rel="noopener noreferrer">
+                                <img src="@src" alt="Fotografie úlovku" style="width:100%;max-height:320px;object-fit:contain;display:block" loading="lazy" />
+                            </a>
+                        }
+                        <div class="d-flex align-center mt-1">
+                            <MudText Typo="Typo.caption" Class="me-auto">
+                                @p.TakenAt.ToLocalTime().ToString("d. M. yyyy H:mm")
+                                @if (p.Latitude is { } la && p.Longitude is { } lo)
+                                {
+                                    <MudLink Href="@GeoCoordinate.NavigationUrl(la, lo)" Target="_blank" rel="noopener noreferrer" Class="ms-1">GPS</MudLink>
+                                }
+                            </MudText>
+                            @if (CanEdit)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Smazat" aria-label="Smazat fotografii" OnClick="() => Remove(p)" />
+                            }
+                        </div>
+                    </MudPaper>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+
+    <div class="d-flex justify-content-end mt-3">
+        <MudButton OnClick="@(() => OnClose.InvokeAsync())">Zavřít</MudButton>
+    </div>
+</Modal>
+
+@code {
+    private const long MaxPickedBytes = 12 * 1024 * 1024;
+
+    private IReadOnlyList<HarvestPhoto> photos = Array.Empty<HarvestPhoto>();
+    // Mobilní aplikace nemá webový endpoint se snímky, proto je zobrazuje z místní databáze.
+    private readonly Dictionary<Guid, string> inline = new();
+    private IPhotoCapture? capture;
+    private bool busy;
+    private string? error;
+
+    /// <summary>Úlovek, ke kterému fotografie patří.</summary>
+    [Parameter, EditorRequired] public HarvestRecord Record { get; set; } = null!;
+    /// <summary>Smí uživatel fotografie přidávat a mazat (hospodář, nebo lovec úlovku).</summary>
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public string Title { get; set; } = "Fotografie úlovku";
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        capture = CanEdit ? Services.GetService<IPhotoCapture>() : null;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        photos = await Photos.GetListAsync(Record.Id);
+        if (!Auth.SupportsInlineLogin) return;
+        foreach (var p in photos.Where(p => !inline.ContainsKey(p.Id)))
+            if (await Photos.GetDataAsync(p.Id) is { Length: > 0 } data)
+                inline[p.Id] = $"data:{p.ContentType};base64,{Convert.ToBase64String(data)}";
+    }
+
+    private string? Source(HarvestPhoto p) =>
+        Auth.SupportsInlineLogin ? inline.GetValueOrDefault(p.Id) : $"foto/{p.Id}";
+
+    private async Task Capture()
+    {
+        if (capture is null) return;
+        error = null;
+        busy = true;
+        try
+        {
+            if (await capture.CaptureAsync() is not { } shot) return;
+            await Photos.AddAsync(Record.Id, shot.Data, shot.ContentType, shot.TakenAtUtc, shot.Latitude, shot.Longitude);
+
+            // Úlovek bez souřadnic dostane polohu z fotografie.
+            if (Record.Latitude is null && Record.Longitude is null && shot.Latitude is { } la && shot.Longitude is { } lo)
+            {
+                Record.Latitude = la;
+                Record.Longitude = lo;
+                await Harvest.UpdateRecordAsync(Record);
+            }
+            await Load();
+            await OnChanged.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception)
+        {
+            error = "Fotografii se nepodařilo pořídit. Zkontrolujte, zda má aplikace povolený fotoaparát.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task OnFilePicked(IBrowserFile? file)
+    {
+        if (file is null) return;
+        error = null;
+        busy = true;
+        try
+        {
+            if (file.Size > MaxPickedBytes) { error = "Soubor je příliš velký (nejvýše 12 MB)."; return; }
+            if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) { error = "Vyberte obrázek (JPEG, PNG)."; return; }
+
+            // Zmenšení proběhne v prohlížeči, takže se nenahrává celý snímek z foťáku.
+            var resized = await file.RequestImageFileAsync("image/jpeg", 1600, 1600);
+            await using var stream = resized.OpenReadStream(HarvestPhoto.MaxBytes);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            await Photos.AddAsync(Record.Id, ms.ToArray(), "image/jpeg", DateTime.UtcNow, null, null);
+            await Load();
+            await OnChanged.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception)
+        {
+            error = "Fotografii se nepodařilo nahrát.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task Remove(HarvestPhoto p)
+    {
+        if (!CanEdit) return;
+        var ok = await Dialogs.ShowMessageBoxAsync("Smazat fotografii?", "Fotografie bude odstraněna z úlovku.", yesText: "Smazat", cancelText: "Zrušit");
+        if (ok != true) return;
+        await Photos.RemoveAsync(p.Id);
+        inline.Remove(p.Id);
+        await Load();
+        await OnChanged.InvokeAsync();
+    }
+}

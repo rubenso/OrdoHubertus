@@ -136,6 +136,7 @@ app.MapCsvExport();
 app.MapFilledForms();
 app.MapHarvestPrints();
 app.MapPermitPrints();
+app.MapHarvestPhotos();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

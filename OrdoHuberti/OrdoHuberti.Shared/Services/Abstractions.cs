@@ -88,6 +88,27 @@ public interface ILocationService
     Task<IReadOnlyList<TrackPoint>> GetTrackAsync(Guid memberId, DateTime sinceUtc);
 }
 
+/// <summary>Fotografie úlovků. Seznam je bez obsahu snímků (<see cref="HarvestPhoto.Data"/> je prázdné); obsah vrací <see cref="GetDataAsync"/>.</summary>
+public interface IHarvestPhotoService
+{
+    Task<IReadOnlyDictionary<Guid, int>> GetCountsAsync();
+    Task<IReadOnlyList<HarvestPhoto>> GetListAsync(Guid recordId);
+    Task<byte[]?> GetDataAsync(Guid photoId);
+    /// <summary>Uloží snímek k úlovku; vrací jeho id.</summary>
+    Task<Guid> AddAsync(Guid recordId, byte[] data, string contentType, DateTime takenAtUtc, double? latitude, double? longitude);
+    Task RemoveAsync(Guid photoId);
+}
+
+/// <summary>Snímek pořízený fotoaparátem zařízení, případně s polohou v okamžiku focení.</summary>
+public sealed record CapturedPhoto(byte[] Data, string ContentType, DateTime TakenAtUtc, double? Latitude, double? Longitude);
+
+/// <summary>Fotoaparát a GPS zařízení. Registruje ho jen mobilní aplikace; na webu služba není.</summary>
+public interface IPhotoCapture
+{
+    /// <summary>Otevře fotoaparát. Vrací null, když uživatel focení zrušil nebo není povolen přístup.</summary>
+    Task<CapturedPhoto?> CaptureAsync();
+}
+
 public interface IGroundService
 {
     Task<HuntingGround?> GetGroundAsync();

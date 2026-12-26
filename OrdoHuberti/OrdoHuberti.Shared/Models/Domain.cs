@@ -179,6 +179,20 @@ public class HarvestRecord : TenantEntity
     public GameOrigin? Origin { get; set; }
 }
 
+/// <summary>Fotografie úlovku (zmenšený JPEG). Nesynchronizuje se běžnou synchronizací: mobil ji nahrává zvlášť.</summary>
+public class HarvestPhoto : TenantEntity
+{
+    public Guid HarvestRecordId { get; set; }
+    public string ContentType { get; set; } = "image/jpeg";
+    public byte[] Data { get; set; } = Array.Empty<byte>();
+    public DateTime TakenAt { get; set; } = DateTime.UtcNow;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+
+    public const int MaxPerRecord = 10;
+    public const int MaxBytes = 6 * 1024 * 1024;
+}
+
 public enum TrophyMedal { Bronze = 1, Silver = 2, Gold = 3 }
 
 public enum GameOrigin { Wild = 1, Aviary = 2 }

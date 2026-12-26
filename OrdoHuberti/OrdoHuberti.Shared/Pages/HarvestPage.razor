@@ -6,11 +6,17 @@
 @inject IAuthService Auth
 @inject NavigationManager Nav
 @inject IDialogService Dialogs
+@inject IHarvestPhotoService Photos
+@inject IServiceProvider Services
 
 <PageTitle>Odlov</PageTitle>
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <MudText Typo="Typo.h4" HtmlTag="h1" Class="me-auto">Odlovový plán a úlovky @year</MudText>
+    @if (capture is not null)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PhotoCamera" Disabled="capturing" OnClick="QuickCapture">Vyfotit úlovek</MudButton>
+    }
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">Zapsat úlovek</MudButton>
     @if (!Auth.SupportsInlineLogin)
     {
@@ -71,6 +77,12 @@
             }
         </MudTd>
         <MudTd Class="text-nowrap" Style="text-align:right">
+            @if (PhotoCount(context) > 0 || CanEdit(context))
+            {
+                <MudBadge Content="@PhotoCount(context)" Visible="@(PhotoCount(context) > 0)" Color="Color.Primary" Overlap="true" Class="me-1">
+                    <MudIconButton Icon="@Icons.Material.Filled.PhotoCamera" Size="Size.Small" title="Fotografie" aria-label="Fotografie" OnClick="() => OpenPhotos(context)" />
+                </MudBadge>
+            }
             @if (!Auth.SupportsInlineLogin && CanEdit(context))
             {
                 <MudMenu Icon="@Icons.Material.Filled.Print" Size="Size.Small" AriaLabel="Tisk" title="Tisk" Dense="true">
@@ -93,7 +105,12 @@
 
 @if (dialogOpen)
 {
-    <HarvestDialog Record="editing" Members="members" CanManage="canManage" MyId="myId" OnSaved="Saved" OnClose="CloseDialog" />
+    <HarvestDialog Record="editing" Position="newPosition" Photo="newPhoto" Members="members" CanManage="canManage" MyId="myId" OnSaved="Saved" OnClose="CloseDialog" />
+}
+
+@if (photoRecord is not null)
+{
+    <HarvestPhotosDialog Record="photoRecord" CanEdit="CanEdit(photoRecord)" OnChanged="Reload" OnClose="ClosePhotos" />
 }
 
 @code {
@@ -112,9 +129,16 @@
     private int planCount;
     private bool canManage;
     private Guid? myId;
+    private IReadOnlyDictionary<Guid, int> photoCounts = new Dictionary<Guid, int>();
+    private HarvestRecord? photoRecord;
+    private IPhotoCapture? capture;
+    private bool capturing;
+    private CapturedPhoto? newPhoto;
+    private (double Lat, double Lon)? newPosition;
 
     protected override async Task OnInitializedAsync()
     {
+        capture = Services.GetService<IPhotoCapture>();
         var user = AuthState is null ? null : (await AuthState).User;
         canManage = user?.GetRole() is { } r && Policies.IsManage(r);
         myId = user?.GetMemberId();
@@ -137,11 +161,43 @@
     {
         progress = await Harvest.GetPlanProgressAsync(year);
         records = await Harvest.GetRecordsAsync(year);
+        photoCounts = await Photos.GetCountsAsync();
+    }
+
+    private int PhotoCount(HarvestRecord r) => photoCounts.GetValueOrDefault(r.Id);
+
+    private void OpenPhotos(HarvestRecord r) => photoRecord = r;
+
+    private void ClosePhotos() => photoRecord = null;
+
+    // Otevře fotoaparát a po vyfocení založí nový úlovek s polohou a fotografií.
+    private async Task QuickCapture()
+    {
+        if (capture is null || capturing) return;
+        capturing = true;
+        try
+        {
+            if (await capture.CaptureAsync() is not { } shot) return;
+            editing = null;
+            newPhoto = shot;
+            newPosition = shot.Latitude is { } la && shot.Longitude is { } lo ? (la, lo) : null;
+            dialogOpen = true;
+        }
+        catch (Exception)
+        {
+            await Dialogs.ShowMessageBoxAsync("Fotoaparát", "Fotografii se nepodařilo pořídit. Zkontrolujte, zda má aplikace povolený fotoaparát.", yesText: "Zavřít");
+        }
+        finally
+        {
+            capturing = false;
+        }
     }
 
     private void OpenNew()
     {
         editing = null;
+        newPhoto = null;
+        newPosition = null;
         dialogOpen = true;
     }
 
@@ -149,12 +205,16 @@
     {
         if (!CanEdit(r)) return;
         editing = r;
+        newPhoto = null;
+        newPosition = null;
         dialogOpen = true;
     }
 
     private void CloseDialog()
     {
         dialogOpen = false;
+        newPhoto = null;
+        newPosition = null;
         ClearAddFlag();
     }
 
@@ -166,6 +226,8 @@
     private async Task Saved()
     {
         dialogOpen = false;
+        newPhoto = null;
+        newPosition = null;
         ClearAddFlag();
         await Reload();
     }

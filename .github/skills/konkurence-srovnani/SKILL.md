@@ -43,7 +43,7 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Offline režim | – | A | A | **A** | Mobilní aplikace se synchronizací (`LocalSyncStore`) |
 | Mapové podklady | A | A | A | **A** | Hranice, body zájmu, leče, letecký snímek; chybí lovecké úseky |
 | Rezervace kazatelen a posedů | A | A | A | **Č** | `/rezervace` (web): den + část dne, kolize stejného místa; chybí kontrola okruhu 300 m a mobil |
-| Fotodokumentace úlovků | A | A | A | **–** | **Mají všichni tři**, my ne |
+| Fotodokumentace úlovků | A | A | A | **A** | Mobil: tlačítko „Vyfotit úlovek“ rovnou s GPS; web: přiložení souboru; max. 10 fotek po 6 MB; mobil vidí jen fotky pořízené na tomto zařízení (fotky z webu se do mobilu nestahují) |
 | GPS lokace úlovků | A | A | A | **A** | Souřadnice u úlovku |
 | Správa více honiteb | A | A | A | **A** | Výběr honitby, administrace honiteb |
 | Sdílení polohy lovců | – | – | A | **A** | Barvy, trasy, radar, automatické vypnutí; v tomto jsme s Hunterrou |
@@ -58,7 +58,7 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Kniha návštěv honitby | – | – | A | **Č** | `/kniha-navstev` (web), zápis ručně; chybí automatická evidence |
 | Vícejazyčná podpora | A | – | A | **–** | Máme jen češtinu |
 
-Souhrn: z 36 funkcí máme celé **20**, částečně **8**, chybí **8** (od 26. 12. 2026: tisk úlovku, povolenka, rezervace a kniha návštěv jsou jen na webu).
+Souhrn: z 36 funkcí máme celé **21**, částečně **8**, chybí **7** (od 26. 12. 2026: tisk úlovku, povolenka, rezervace a kniha návštěv jsou jen na webu).
 
 ## Co máme navíc (žádná ze tří aplikací to v srovnání neuvádí)
 
@@ -76,7 +76,7 @@ Editor leče s přepočtem rozlohy a zastoupením pozemků (pole, les, voda, ost
 
 Mezery rozdělené podle toho, kolik konkurentů funkci má (čím víc, tím spíš ji zákazník čeká):
 
-1. **Fotografie úlovků** (všichni tři). Odblokuje trofeje, lístek o původu a vet. žádanku. Mobil i web, úložiště v Azure Blob.
+1. ~~Fotografie úlovků~~ hotovo (ukládají se v databázi honitby, ne v Azure Blob). Zbývá stahování fotek z webu do mobilu a fotka na tištěném lístku/štítku.
 2. **Rezervace kazatelen a posedů** (všichni tři), včetně kontroly kolize v okruhu 300 m (podle iHonitby). Navazuje na Body zájmu.
 3. **Upozornění**: e-mail a push v MAUI, nastavení po typech. Dnes máme jen upozornění na Přehledu.
 4. **Lístek o původu zvěře** a **tisk povolenky v kartovém formátu**, **generování povolenky** (PDF z dat).

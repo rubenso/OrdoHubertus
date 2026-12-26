@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.Logging;
 using OrdoHuberti.Data;
 using OrdoHuberti.Shared.Services;
@@ -94,6 +95,7 @@ public sealed class SyncCoordinator : ISyncService, IDisposable
             try
             {
                 var received = await _store.ApplyAsync(response, snapshot);
+                await UploadPhotosAsync(ct);
                 return new SyncResult(true, null, request.Changes.Count, received, response.Rejected);
             }
             catch (TenantChangedException) when (attempt == 0)
@@ -101,6 +103,29 @@ public sealed class SyncCoordinator : ISyncService, IDisposable
                 // Server patří jinému spolku: místní data nelze použít, stáhne se vše znovu.
                 await _store.WipeAsync();
             }
+        }
+    }
+
+    // Fotografie se nahrávají po jedné až po synchronizaci úlovků, aby na serveru už byl úlovek, ke kterému patří.
+    private async Task UploadPhotosAsync(CancellationToken ct)
+    {
+        try
+        {
+            foreach (var photo in await _store.GetPendingPhotosAsync())
+            {
+                var status = photo.IsDeleted
+                    ? await _api.DeletePhotoAsync(photo.Id, ct)
+                    : await _api.UploadPhotoAsync(photo, ct);
+
+                // Úlovek na serveru zatím není: fotografie počká na další synchronizaci. Jiná odmítnutí se neopakují.
+                if (status == HttpStatusCode.NotFound && !photo.IsDeleted) continue;
+                await _store.CompletePhotoAsync(photo.Id);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or ApiException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            // Výpadek spojení nemá shodit synchronizaci; fotografie zůstanou ve frontě.
+            _log.LogWarning(ex, "Nahrání fotografií se nepodařilo.");
         }
     }
 

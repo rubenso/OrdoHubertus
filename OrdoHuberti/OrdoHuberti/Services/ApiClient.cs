@@ -184,6 +184,33 @@ public sealed class ApiClient
     public Task<SyncResponse> SyncAsync(SyncRequest request, CancellationToken ct) =>
         SendAsync<SyncResponse>(HttpMethod.Post, "api/sync", request, ct);
 
+    /// <summary>Nahraje fotografii úlovku a vrátí stav serveru. Chyba spojení se šíří výjimkou.</summary>
+    public Task<HttpStatusCode> UploadPhotoAsync(HarvestPhoto photo, CancellationToken ct) =>
+        SendStatusAsync(HttpMethod.Put, $"api/photos/{photo.Id}", photo, ct);
+
+    public Task<HttpStatusCode> DeletePhotoAsync(Guid photoId, CancellationToken ct) =>
+        SendStatusAsync(HttpMethod.Delete, $"api/photos/{photoId}", null, ct);
+
+    private async Task<HttpStatusCode> SendStatusAsync(HttpMethod method, string path, object? body, CancellationToken ct)
+    {
+        await LoadAsync();
+        if (ServerUrl is not { } server || _access is null) throw new ApiException(HttpStatusCode.Unauthorized, "Nejste přihlášeni.");
+
+        for (var attempt = 0; ; attempt++)
+        {
+            var token = _access;
+            using var req = new HttpRequestMessage(method, new Uri(new Uri(server), path));
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (body is not null) req.Content = JsonContent.Create(body, body.GetType(), options: Json);
+
+            using var resp = await _http.SendAsync(req, ct);
+            if (resp.StatusCode == HttpStatusCode.Unauthorized && attempt == 0 && await RefreshTokenAsync(token, ct)) continue;
+            if (resp.StatusCode == HttpStatusCode.Unauthorized) throw new ApiException(HttpStatusCode.Unauthorized, "Server odmítl přihlášení.");
+            if ((int)resp.StatusCode >= 500) throw new ApiException(resp.StatusCode, $"Server odpověděl chybou ({(int)resp.StatusCode}).");
+            return resp.StatusCode;
+        }
+    }
+
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         await LoadAsync();
