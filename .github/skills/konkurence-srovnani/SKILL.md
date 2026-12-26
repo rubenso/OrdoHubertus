@@ -27,8 +27,8 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Lístek o původu zvěře | A | – | – | **–** | Č: tisk z úlovku (`HarvestPrints`, web); chybí úřední vzor a PDF |
 | Správa plomb | A | A | A | **A** | `/plomby`, rozsah, přidělení členu |
 | Formulář „Seznam využitých plomb“ | A | – | – | **A** | `/plomby/vyuzite` |
-| Generování povolenky | A | A | A | **Č** | Povolenky hostů se evidují (`/povolenky`), chybí generování dokumentu |
-| Tisk povolenky (formát karty) | A | A | A | **–** | Chybí |
+| Generování povolenky | A | A | A | **A** | Tisk z `/povolenky` (`PermitPrints`, web) |
+| Tisk povolenky (formát karty) | A | A | A | **A** | Karta 85,6 × 54 mm a podmínky, tisk z prohlížeče |
 | Formuláře MYSL | vše | 1–4, 6–8 | 1–5, 7, 8 | **Č** | Vyplněné Mysl 1, 2, 3 a 8; u 4–7 jen titulní strana |
 | Peněžní deník | A | A | – | **A** | Pokladna `/pokladna`; chybí export XLSX a přednabízení záznamů |
 | Deník brigád | A | – | – | **A** | `/brigady`, hodiny členů |
@@ -42,7 +42,7 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Optimalizace pro mobil | A | A | A | **A** | Web i MAUI aplikace |
 | Offline režim | – | A | A | **A** | Mobilní aplikace se synchronizací (`LocalSyncStore`) |
 | Mapové podklady | A | A | A | **A** | Hranice, body zájmu, leče, letecký snímek; chybí lovecké úseky |
-| Rezervace kazatelen a posedů | A | A | A | **–** | **Mají všichni tři**, my ne |
+| Rezervace kazatelen a posedů | A | A | A | **Č** | `/rezervace` (web): den + část dne, kolize stejného místa; chybí kontrola okruhu 300 m a mobil |
 | Fotodokumentace úlovků | A | A | A | **–** | **Mají všichni tři**, my ne |
 | GPS lokace úlovků | A | A | A | **A** | Souřadnice u úlovku |
 | Správa více honiteb | A | A | A | **A** | Výběr honitby, administrace honiteb |
@@ -55,10 +55,10 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Přenos dat z jiné aplikace | A | – | – | **–** | Jen iHonitba (z eMyslivosti a Hunterry); důležité pro získávání zákazníků |
 | Nastavení upozornění | A | A | A | **Č** | Upozornění na Přehledu; chybí push a e-mail s nastavením |
 | Podpora dronů (DJI, ortofoto) | – | – | A | **–** | Jen Hunterra |
-| Kniha návštěv honitby | – | – | A | **–** | Jen Hunterra; příbuzné s povolenkami hostů |
+| Kniha návštěv honitby | – | – | A | **Č** | `/kniha-navstev` (web), zápis ručně; chybí automatická evidence |
 | Vícejazyčná podpora | A | – | A | **–** | Máme jen češtinu |
 
-Souhrn: z 36 funkcí máme celé **18**, částečně **7**, chybí **11** (štítek, lístek o původu a žádanka jsou od 26. 12. 2026 částečně: tisk HTML z úlovku).
+Souhrn: z 36 funkcí máme celé **20**, částečně **8**, chybí **8** (od 26. 12. 2026: tisk úlovku, povolenka, rezervace a kniha návštěv jsou jen na webu).
 
 ## Co máme navíc (žádná ze tří aplikací to v srovnání neuvádí)
 

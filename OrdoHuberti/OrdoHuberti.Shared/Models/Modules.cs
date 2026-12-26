@@ -147,6 +147,34 @@ public class GuestPermit : TenantEntity
     public string? Note { get; set; }
 }
 
+/// <summary>Záznam v knize návštěv honitby (host, spolupracovník, hořký kontrola).</summary>
+public class VisitorEntry : TenantEntity
+{
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public string VisitorName { get; set; } = "";
+    public string? Contact { get; set; }
+    public string? Purpose { get; set; }
+    public string? Place { get; set; }
+    /// <summary>Člen, který návštěvníka přijal nebo doprovázel.</summary>
+    public Guid? HostMemberId { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>Část dne, na kterou se zařízení rezervuje.</summary>
+public enum ReservationPart { Morning = 1, Evening = 2, AllDay = 3 }
+
+/// <summary>Rezervace zařízení honitby (posed, krmelec) na den a část dne; kolize stejného místa se hlídají při uložení.</summary>
+public class PointReservation : TenantEntity
+{
+    public Guid PointId { get; set; }
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public ReservationPart Part { get; set; } = ReservationPart.Morning;
+    public Guid? MemberId { get; set; }
+    public string? Note { get; set; }
+
+    public static bool Overlaps(ReservationPart a, ReservationPart b) => a == ReservationPart.AllDay || b == ReservationPart.AllDay || a == b;
+}
+
 /// <summary>Doba lovu druhu zvěře podle zákona o myslivosti. Seznam zadává hospodář. Všechny údaje o dni prázdné = bez doby lovu.</summary>
 public class GameSeason : TenantEntity
 {

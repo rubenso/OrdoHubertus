@@ -1,0 +1,60 @@
+@page "/rezervace"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IMemberService Members
+@inject IGroundService Ground
+
+<PageTitle>Rezervace zařízení</PageTitle>
+
+<CrudPage T="PointReservation" Title="Rezervace zařízení" Description="Rezervace posedů, krmelců a dalších bodů honitby na den a část dne. Stejné místo nelze zarezervovat dvakrát."
+          AddText="Nová rezervace" EditText="Upravit rezervaci" EmptyText="Zatím není žádná rezervace."
+          Create="() => new PointReservation()" Sort="Sort" Validate="Validate"
+          WritePolicy="@Policies.FullMember" DeletePolicy="@Policies.FullMember">
+    <Header>
+        <SortTh T="PointReservation" By="r => r.Date">Datum</SortTh>
+        <SortTh T="PointReservation" By="r => r.Part">Část dne</SortTh>
+        <SortTh T="PointReservation" By="r => points.FirstOrDefault(p => p.Id == r.PointId)?.Name">Zařízení</SortTh>
+        <SortTh T="PointReservation" By="r => members.FirstOrDefault(m => m.Id == r.MemberId)?.FullName">Rezervoval</SortTh>
+        <SortTh T="PointReservation" By="r => r.Note">Poznámka</SortTh>
+    </Header>
+    <Row Context="r">
+        <MudTd DataLabel="Datum">@r.Date.ToString("d. M. yyyy") @(r.Date < Today ? "(proběhlo)" : "")</MudTd>
+        <MudTd DataLabel="Část dne">@r.Part.Cz()</MudTd>
+        <MudTd DataLabel="Zařízení">@(points.FirstOrDefault(p => p.Id == r.PointId) is { } p ? $"{p.Name} ({p.Type.Cz()})" : "—")</MudTd>
+        <MudTd DataLabel="Rezervoval">@members.FirstOrDefault(m => m.Id == r.MemberId)?.DisplayName</MudTd>
+        <MudTd DataLabel="Poznámka">@r.Note</MudTd>
+    </Row>
+    <Form Context="r">
+        <MudItem xs="12">
+            <MudSelect T="Guid" Label="Zařízení (bod honitby)" @bind-Value="r.PointId" Variant="Variant.Outlined" Margin="Margin.Dense" AnchorOrigin="Origin.BottomCenter">
+                @foreach (var p in points)
+                {
+                    <MudSelectItem T="Guid" Value="@p.Id">@p.Name (@p.Type.Cz())</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="6"><DateField Label="Datum" @bind-Value="r.Date" /></MudItem>
+        <MudItem xs="12" md="6"><EnumSelect T="ReservationPart" Label="Část dne" @bind-Value="r.Part" /></MudItem>
+        <MudItem xs="12"><MemberSelect Label="Rezervoval" Members="members" @bind-Value="r.MemberId" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" @bind-Value="r.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+    </Form>
+</CrudPage>
+
+@code {
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private IReadOnlyList<PointOfInterest> points = Array.Empty<PointOfInterest>();
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    protected override async Task OnInitializedAsync()
+    {
+        members = await Members.GetAllAsync();
+        points = (await Ground.GetPointsAsync()).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    private static IEnumerable<PointReservation> Sort(IEnumerable<PointReservation> all) =>
+        all.OrderByDescending(r => r.Date).ThenBy(r => r.Part);
+
+    private static string? Validate(PointReservation r) =>
+        r.PointId == Guid.Empty ? "Vyberte zařízení." : null;
+}

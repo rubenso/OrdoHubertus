@@ -60,6 +60,8 @@ public class AppDbContext : DbContext
     public DbSet<GameCount> GameCounts => Set<GameCount>();
     public DbSet<FoundGameRecord> FoundGame => Set<FoundGameRecord>();
     public DbSet<GuestPermit> GuestPermits => Set<GuestPermit>();
+    public DbSet<VisitorEntry> Visitors => Set<VisitorEntry>();
+    public DbSet<PointReservation> PointReservations => Set<PointReservation>();
     public DbSet<GameSeason> GameSeasons => Set<GameSeason>();
     public DbSet<LookupLabel> LookupLabels => Set<LookupLabel>();
     public DbSet<MeetingPlace> MeetingPlaces => Set<MeetingPlace>();
@@ -132,6 +134,14 @@ public class AppDbContext : DbContext
         ConfigureTenantEntity<GameCount>(b);
         ConfigureTenantEntity<FoundGameRecord>(b);
         ConfigureTenantEntity<GuestPermit>(b);
+        ConfigureTenantEntity<VisitorEntry>(b);
+        b.Entity<VisitorEntry>().Property(x => x.VisitorName).HasMaxLength(200);
+        b.Entity<VisitorEntry>().HasOne<Member>().WithMany().HasForeignKey(x => x.HostMemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<VisitorEntry>().HasIndex(x => new { x.TenantId, x.Date });
+        ConfigureTenantEntity<PointReservation>(b);
+        b.Entity<PointReservation>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<PointReservation>().HasOne<PointOfInterest>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<PointReservation>().HasIndex(x => new { x.TenantId, x.PointId, x.Date });
         ConfigureTenantEntity<GameSeason>(b);
         ConfigureTenantEntity<LookupLabel>(b);
         ConfigureTenantEntity<MeetingPlace>(b);

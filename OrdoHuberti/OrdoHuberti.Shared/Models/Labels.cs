@@ -178,6 +178,14 @@ public static class Labels
 
     public static string Cz(this PointType v) => Get(v, DefaultPointType(v));
 
+    public static string Cz(this ReservationPart v) => v switch
+    {
+        ReservationPart.Morning => "Ranní",
+        ReservationPart.Evening => "Večerní",
+        ReservationPart.AllDay => "Celý den",
+        _ => v.ToString()
+    };
+
     private static string DefaultPointType(PointType v) => v switch
     {
         PointType.HighSeat => "Posed",
@@ -201,6 +209,7 @@ public static class Labels
         CountType x => x.Cz(),
         FoundCause x => x.Cz(),
         PointType x => x.Cz(),
+        ReservationPart x => x.Cz(),
         TrophyMedal x => x.Cz(),
         GameLegalStatus x => x.Cz(),
         PlanGroupKind x => x.Cz(),

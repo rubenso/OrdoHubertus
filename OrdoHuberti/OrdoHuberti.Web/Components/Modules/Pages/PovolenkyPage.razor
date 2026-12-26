@@ -14,6 +14,7 @@
         <SortTh T="GuestPermit" By="g => g.Fee" Style="text-align:right">Poplatek</SortTh>
         <SortTh T="GuestPermit" By="g => members.FirstOrDefault(m => m.Id == g.IssuedByMemberId)?.FullName">Vystavil</SortTh>
         <SortTh T="GuestPermit" By="g => g.ValidTo">Stav</SortTh>
+        <MudTh></MudTh>
     </Header>
     <Row Context="g">
         <MudTd DataLabel="Host">@g.GuestName<MudText Typo="Typo.caption" Color="Color.Secondary">@g.GuestContact</MudText></MudTd>
@@ -25,6 +26,9 @@
             @if (g.ValidTo < Today) { <MudChip T="string" Size="Size.Small">prošla</MudChip> }
             else if (g.ValidFrom > Today) { <MudChip T="string" Size="Size.Small" Color="Color.Info">budoucí</MudChip> }
             else { <MudChip T="string" Size="Size.Small" Color="Color.Success">platná</MudChip> }
+        </MudTd>
+        <MudTd>
+            <MudIconButton Icon="@Icons.Material.Filled.Print" Size="Size.Small" Color="Color.Primary" Href="@($"tisk/povolenka/{g.Id}")" Target="_blank" title="Tisk povolenky" aria-label="Tisk povolenky" />
         </MudTd>
     </Row>
     <Form Context="g">

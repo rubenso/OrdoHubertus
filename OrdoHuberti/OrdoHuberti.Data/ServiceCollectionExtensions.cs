@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped(typeof(ICrudService<>), typeof(EfCrudService<>));
         services.AddScoped<ICrudService<LookupLabel>, EfLookupLabelService>();
         services.AddScoped<ICrudService<MeetingPlace>, EfMeetingPlaceService>();
+        services.AddScoped<ICrudService<PointReservation>, EfReservationService>();
         return services;
     }
 }

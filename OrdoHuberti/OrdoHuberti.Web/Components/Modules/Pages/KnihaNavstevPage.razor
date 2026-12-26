@@ -1,0 +1,55 @@
+@page "/kniha-navstev"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject IMemberService Members
+
+<PageTitle>Kniha návštěv</PageTitle>
+
+<CrudPage T="VisitorEntry" Title="Kniha návštěv" Description="Kdo honitbu navštívil: hosté, spolupracovníci, kontroly. Zapisovat může každý člen."
+          AddText="Zapsat návštěvu" EditText="Upravit návštěvu" EmptyText="Zatím není zapsaná žádná návštěva."
+          Create="() => new VisitorEntry()" Sort="Sort" Validate="Validate"
+          WritePolicy="@Policies.FullMember" DeletePolicy="@Policies.Manage">
+    <Header>
+        <SortTh T="VisitorEntry" By="v => v.Date">Datum</SortTh>
+        <SortTh T="VisitorEntry" By="v => v.VisitorName">Návštěvník</SortTh>
+        <SortTh T="VisitorEntry" By="v => v.Purpose">Účel</SortTh>
+        <SortTh T="VisitorEntry" By="v => v.Place">Místo</SortTh>
+        <SortTh T="VisitorEntry" By="v => members.FirstOrDefault(m => m.Id == v.HostMemberId)?.FullName">Přijal</SortTh>
+    </Header>
+    <Row Context="v">
+        <MudTd DataLabel="Datum">@v.Date.ToString("d. M. yyyy")</MudTd>
+        <MudTd DataLabel="Návštěvník">@v.VisitorName<MudText Typo="Typo.caption" Color="Color.Secondary">@v.Contact</MudText></MudTd>
+        <MudTd DataLabel="Účel">@v.Purpose</MudTd>
+        <MudTd DataLabel="Místo">@v.Place</MudTd>
+        <MudTd DataLabel="Přijal">@members.FirstOrDefault(m => m.Id == v.HostMemberId)?.DisplayName</MudTd>
+    </Row>
+    <Form Context="v">
+        <MudItem xs="12" md="4"><DateField Label="Datum" @bind-Value="v.Date" /></MudItem>
+        <MudItem xs="12" md="8">
+            <MudTextField T="string" Label="Jméno návštěvníka" @bind-Value="v.VisitorName" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Kontakt" @bind-Value="v.Contact" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Účel návštěvy" @bind-Value="v.Purpose" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField T="string" Label="Místo (posed, část honitby)" @bind-Value="v.Place" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="6"><MemberSelect Label="Přijal / doprovázel" Members="members" @bind-Value="v.HostMemberId" /></MudItem>
+        <MudItem xs="12">
+            <MudTextField T="string" Label="Poznámka" @bind-Value="v.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+    </Form>
+</CrudPage>
+
+@code {
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+
+    protected override async Task OnInitializedAsync() => members = await Members.GetAllAsync();
+
+    private static IEnumerable<VisitorEntry> Sort(IEnumerable<VisitorEntry> all) => all.OrderByDescending(v => v.Date);
+
+    private static string? Validate(VisitorEntry v) =>
+        string.IsNullOrWhiteSpace(v.VisitorName) ? "Zadejte jméno návštěvníka." : null;
+}
