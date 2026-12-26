@@ -1,4 +1,6 @@
+@implements IDisposable
 @inject ICrudService<GameSeason> Seasons
+@inject ListTransferNotifier Transfer
 @inject ISnackbar Snackbar
 
 <MudText Color="Color.Secondary" Class="mb-3">
@@ -136,8 +138,19 @@ else
     {
         var user = AuthState is null ? null : (await AuthState).User;
         canEdit = user?.IsHospodar() == true;
+        Transfer.Transferred += OnTransferred;
         await LoadAsync();
     }
+
+    // Zařazení změněné mimo tuto stránku (třeba Dianou) se v přehledu ukáže hned.
+    private void OnTransferred() => _ = InvokeAsync(async () =>
+    {
+        if (editing is not null) return;
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Transfer.Transferred -= OnTransferred;
 
     private async Task LoadAsync()
     {

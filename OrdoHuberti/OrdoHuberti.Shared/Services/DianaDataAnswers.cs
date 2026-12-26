@@ -69,7 +69,7 @@ public sealed class DianaDataAnswers
 
     private async Task<bool> MentionsSpeciesAsync(string folded) => Species(await _catalog.GetAsync(), folded).Count > 0;
 
-    private static List<string> Species(GameLookup game, string folded)
+    internal static List<string> Species(GameLookup game, string folded)
     {
         var found = new List<string>();
         foreach (var name in game.AllRows.Select(g => g.SpeciesName).Distinct(StringComparer.CurrentCultureIgnoreCase))

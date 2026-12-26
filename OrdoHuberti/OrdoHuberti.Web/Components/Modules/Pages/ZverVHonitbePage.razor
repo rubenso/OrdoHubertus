@@ -1,6 +1,8 @@
 @page "/hospodareni/zver"
 @attribute [Authorize(Policy = Policies.Manage)]
+@implements IDisposable
 @inject NavigationManager Nav
+@inject ListTransferNotifier Transfer
 
 <PageTitle>Zvěř v honitbě</PageTitle>
 
@@ -9,9 +11,18 @@
 @* Jedna správa druhů; původní stránky (Výběr zvěře, Normovaná, Nenormovaná) jsou záložky a jejich adresy přesměrují sem. *@
 <MudTabs Elevation="0" Rounded="true" ActivePanelIndex="index" ActivePanelIndexChanged="OnTab" TabPanelsClass="pt-3">
     <MudTabPanel Text="Druhy v honitbě"><ZverPrehled /></MudTabPanel>
-    <MudTabPanel Text="Výběr zvěře"><ZverKatalog Selection="true" /></MudTabPanel>
-    <MudTabPanel Text="Normovaná"><ZverSeznam Title="Zvěř obhospodařovaná lovem – normovaná" Normovana="true" /></MudTabPanel>
-    <MudTabPanel Text="Nenormovaná"><ZverSeznam Title="Zvěř obhospodařovaná lovem – nenormovaná" Normovana="false" /></MudTabPanel>
+    <MudTabPanel>
+        <TabContent>Výběr zvěře @if (pending > 0) {<span class="tab-badge" title="Nepřenesené změny – stiskněte „Přenést do honitby“">@pending</span>}</TabContent>
+        <ChildContent><ZverKatalog Selection="true" PendingChanged="OnPending" /></ChildContent>
+    </MudTabPanel>
+    <MudTabPanel>
+        <TabContent>Normovaná @if (Transfer.Normovana > 0) {<span class="tab-badge" @key="Transfer.Version" title="Právě přeneseno do seznamu Normovaná">@Transfer.Normovana</span>}</TabContent>
+        <ChildContent><ZverSeznam Title="Zvěř obhospodařovaná lovem – normovaná" Normovana="true" /></ChildContent>
+    </MudTabPanel>
+    <MudTabPanel>
+        <TabContent>Nenormovaná @if (Transfer.Nenormovana > 0) {<span class="tab-badge" @key="Transfer.Version" title="Právě přeneseno do seznamu Nenormovaná">@Transfer.Nenormovana</span>}</TabContent>
+        <ChildContent><ZverSeznam Title="Zvěř obhospodařovaná lovem – nenormovaná" Normovana="false" /></ChildContent>
+    </MudTabPanel>
 </MudTabs>
 
 @code {
@@ -20,12 +31,27 @@
     [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
 
     private int index;
+    private int pending;
+
+    protected override void OnInitialized() => Transfer.Changed += OnTransfer;
 
     protected override void OnParametersSet() => index = Math.Max(0, Array.IndexOf(Tabs, Tab));
+
+    private void OnTransfer() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnPending(int count)
+    {
+        pending = count;
+        StateHasChanged();
+    }
 
     private void OnTab(int i)
     {
         index = i;
+        // Nepřenesené změny se při opuštění záložky zahodí, proto se zahodí i číslo.
+        pending = 0;
         Nav.NavigateTo($"/hospodareni/zver?tab={Tabs[i]}", replace: true);
     }
+
+    public void Dispose() => Transfer.Changed -= OnTransfer;
 }

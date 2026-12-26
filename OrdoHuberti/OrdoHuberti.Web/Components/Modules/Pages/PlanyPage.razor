@@ -1,5 +1,7 @@
 @page "/hospodareni/plany"
 @attribute [Authorize(Policy = Policies.Manage)]
+@implements IDisposable
+@inject ListTransferNotifier Transfer
 @inject ICrudService<HuntPlan> Plans
 @inject ICrudService<HuntPlanLine> LineSvc
 @inject ICrudService<PlanParameter> Parameters
@@ -305,7 +307,18 @@ else
         plans = (await Plans.GetAllAsync()).OrderByDescending(p => p.YearFrom).ToList();
         plan = plans.FirstOrDefault(p => p.YearFrom == newYear) ?? plans.FirstOrDefault();
         await LoadLines();
+        Transfer.PlanChanged += OnPlanChanged;
     }
+
+    // Plán změnila Diana: načte se znovu a zobrazí se hospodářský rok, do kterého zapsala.
+    private void OnPlanChanged(int year) => _ = InvokeAsync(async () =>
+    {
+        var all = (await Plans.GetAllAsync()).ToList();
+        await ReloadPlans(all.FirstOrDefault(p => p.YearFrom == year)?.Id ?? plan?.Id);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Transfer.PlanChanged -= OnPlanChanged;
 
     private async Task LoadLines()
     {

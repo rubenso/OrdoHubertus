@@ -37,6 +37,8 @@
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private DianaDataAnswers Data { get; set; } = default!;
+    // Zvěř a plány má jen web; v mobilní aplikaci služba není a panel se bez ní obejde.
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private ElementReference root;
     private IJSObjectReference? module;
@@ -91,7 +93,9 @@
 
         try
         {
-            reply = await Data.TryAnswerAsync(asked, user, DateTime.Now);
+            var game = Services.GetService(typeof(DianaGameActions)) as DianaGameActions;
+            if (game is not null) reply = await game.TryHandleAsync(asked, user, DateTime.Now);
+            reply ??= await Data.TryAnswerAsync(asked, user, DateTime.Now);
         }
         catch (Exception)
         {

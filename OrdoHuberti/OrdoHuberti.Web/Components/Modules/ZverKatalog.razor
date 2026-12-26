@@ -126,6 +126,11 @@
     [Parameter] public bool Selection { get; set; }
     private bool selection => Selection;
 
+    /// <summary>Počet nepřenesených změn; stránka s záložkami ho ukáže v kroužku u záložky Výběr zvěře.</summary>
+    [Parameter] public EventCallback<int> PendingChanged { get; set; }
+
+    private void ReportPending() => _ = PendingChanged.InvokeAsync(pending.Count);
+
     private const string LawDescription = "Zákonný seznam zvěře s dobami lovu podle vyhlášky č. 245/2002 Sb. (ve znění vyhlášky č. 64/2025 Sb.) a zákona č. 449/2001 Sb. Doba lovu sama o sobě zvěř do plánu nezařazuje; zařazení se provádí ve Výběru zvěře obhospodařované lovem.";
 
     private const string SelectionDescription = "Vyberte zvěř, kterou spolek obhospodařuje lovem. Normovaná = druhy s jakostními třídami a cílovými stavy, plánují se povinně. Nenormovaná = ostatní plánované lovené druhy (např. králík, holub hřivnáč, husy, lyska) a zvěř bez plánu chovu (liška, kuna, vrána) – ta se do limitů odlovu nezařazuje. Zaškrtnutím se zařadí všechny kategorie zvěře (pohlaví a věk); změny se projeví po stisku „Přenést do honitby“. Zvěř bez doby lovu lze zařadit jen mezi nenormovanou.";
@@ -179,6 +184,7 @@
         // Shoduje-li se stav s uloženým, změna se neeviduje.
         var saved = visible.Where(r => r.SpeciesName == s.SpeciesName).Select(r => (r.IsNormovana, r.IsNenormovana)).Distinct().ToList();
         if (saved.Count == 1 && saved[0] == st) pending.Remove(key); else pending[key] = st;
+        ReportPending();
     }
 
     private void SetAll(bool normovana, bool value)
@@ -188,7 +194,11 @@
             SetPending(species, normovana, value);
     }
 
-    private void DiscardChanges() => pending.Clear();
+    private void DiscardChanges()
+    {
+        pending.Clear();
+        ReportPending();
+    }
 
     private async Task SaveChanges()
     {
@@ -225,6 +235,7 @@
                 }
             }
             pending.Clear();
+            ReportPending();
             Snackbar.Add("Zvěř byla přenesena do honitby.", Severity.Success);
             Transfer.Notify(addedNormovana, addedNenormovana);
         }

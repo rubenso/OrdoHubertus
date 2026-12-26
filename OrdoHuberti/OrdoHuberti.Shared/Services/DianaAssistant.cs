@@ -77,10 +77,10 @@ public static class DianaAssistant
             "Doby lovu podle zákona o myslivosti jsou v části Honitba → Legislativa → Zákon o myslivosti. Vidí je hospodář, předseda a administrátor."),
         new("normovana", "Normovaná zvěř", "administrace/zver-normovana", Access.Manage,
             new[] { "normovan" },
-            "Normovanou zvěř (druhy s plánem odlovu) vybírá hospodář v části Hospodaření → Zvěř → Zvěř obhospodařovaná lovem. Předseda ji jen vidí."),
+            "Normovanou zvěř (druhy s plánem odlovu) vybírá hospodář v části Hospodaření → Zvěř → Zvěř v honitbě (záložka Výběr zvěře, tlačítko Přenést do honitby). Předseda ji jen vidí."),
         new("nenormovana", "Nenormovaná zvěř", "administrace/zver-nenormovana", Access.Manage,
             new[] { "nenormovan" },
-            "Nenormovanou zvěř vybírá hospodář v části Hospodaření → Zvěř → Zvěř obhospodařovaná lovem. Předseda ji jen vidí."),
+            "Nenormovanou zvěř vybírá hospodář v části Hospodaření → Zvěř → Zvěř v honitbě (záložka Výběr zvěře, tlačítko Přenést do honitby). Předseda ji jen vidí."),
         new("ciselniky", "Číselníky", "administrace/ciselniky", Access.Manage,
             new[] { "ciselnik" },
             "Číselníky (typy akcí, místa srazu, typy bodů zájmu a další popisky) upravuje hospodář, předseda nebo administrátor v Administraci → Číselníky; každý číselník má vlastní záložku."),
@@ -200,6 +200,8 @@ public static class DianaAssistant
         var addList = string.Join(", ", adds);
         if (addList.Length > 0) sb.Append(" Umím také otevřít a předvyplnit formulář: ").Append(addList).Append('.');
         sb.Append(" Zkuste třeba: „nová akce naháňka v sobotu v 8:00 místo Černý les“, „přidat člena Jan Novák jan@example.cz“ nebo „co dnes smím lovit?“. Odpovím i na dotazy nad daty spolku: „kolik jsme letos ulovili srnců?“, „jak jsme na tom s plánem odlovu?“, „kdy je nejbližší akce?“, „kdo přijde na naháňku?“ nebo „kolik hodin brigád mám?“.");
+        if (Policies.IsHospodar(role))
+            sb.Append(" Jako hospodáři vám zvěř vyřídím i přímo: „vlož zajíce do honitby“ (doptám se, zda Normovaná, nebo Nenormovaná), „vlož srnce do plánu lovu 12 kusů“ nebo „vlož bažanta do plánu vypouštění 100“. Do plánu umím zapsat jakoukoli hodnotu u jakékoli zvěře (KOP, minimální, normovaný, cílový, předpokládaný, sčítaný, upravený stav, odsouhlasený lov, odchyt, vypouštění), třeba „nastav u srny cílový stav 40 a minimální stav 25“. Když něco chybí (druh, kategorie, hodnota, číslo), zeptám se.");
         return new DianaReply(sb.ToString());
     }
 

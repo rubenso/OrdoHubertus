@@ -88,6 +88,7 @@ builder.Services.AddSingleton<IWelcomeMailer, WelcomeMailer>();
 builder.Services.AddSingleton<PasswordLinks>();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = PasswordLinks.Lifetime);
 builder.Services.AddScoped<ListTransferNotifier>();
+builder.Services.AddScoped<DianaGameActions>();
 builder.Services.AddScoped<GroundProfileService>();
 builder.Services.AddScoped<GroundMapService>();
 builder.Services.AddSingleton<ChatNotifier>();

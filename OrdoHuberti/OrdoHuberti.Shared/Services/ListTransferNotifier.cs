@@ -16,12 +16,21 @@ public sealed class ListTransferNotifier : IDisposable
 
     public event Action? Changed;
 
+    /// <summary>Jen při novém přenosu zvěře (ne při zhasnutí čísla); seznamy se podle něj znovu načtou.</summary>
+    public event Action? Transferred;
+
+    /// <summary>Plán chovu a lovu změnil někdo mimo stránku Plány (např. Diana); parametr je rok začátku hospodářského roku.</summary>
+    public event Action<int>? PlanChanged;
+
+    public void NotifyPlanChanged(int year) => PlanChanged?.Invoke(year);
+
     public void Notify(int normovana, int nenormovana)
     {
         if (normovana == 0 && nenormovana == 0) return;
         Normovana = normovana;
         Nenormovana = nenormovana;
         Version++;
+        Transferred?.Invoke();
         Changed?.Invoke();
         timer?.Dispose();
         timer = new Timer(_ => Clear(), null, Visible, Timeout.InfiniteTimeSpan);
