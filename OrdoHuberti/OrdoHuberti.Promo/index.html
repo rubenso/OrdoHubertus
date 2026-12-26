@@ -14,7 +14,7 @@
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg class="defs" width="0" height="0" aria-hidden="true">
   <defs>
     <symbol id="oak" viewBox="0 0 64 64">
       <path d="M32 60V34M32 34c-6 0-9-3-9-7-4 0-8-3-8-7 0-3 2-5 5-6-2-5 1-10 7-10 3 0 4 1 5 3 1-2 2-3 5-3 6 0 9 5 7 10 3 1 5 3 5 6 0 4-4 7-8 7 0 4-3 7-9 7z" fill="currentColor"/>
@@ -34,6 +34,7 @@
     <a class="brand" href="#"><svg class="ico"><use href="#oak"/></svg><span>OrdoHuberti</span></a>
     <nav>
       <a href="#funkce">Funkce</a>
+      <a href="#navic">Navíc</a>
       <a href="#role">Pro koho</a>
       <a href="#mapa">Mapa</a>
       <a href="#start">Jak začít</a>
@@ -101,6 +102,46 @@
       <article class="card"><h3>Akce a společné lovy</h3><p>Pozvánky, přehled akcí, leče a brigády. Členové vědí, kdy a kde.</p></article>
       <article class="card"><h3>Povolenky hostů a pokladna</h3><p>Evidence povolenek hostů, hospodaření spolku a dokumenty ke stažení.</p></article>
       <article class="card"><h3>Členové a role</h3><p>Hospodář, správce a myslivec vidí a upravují jen to, co jim patří.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="navic" class="sec navic">
+  <div class="wrap">
+    <h2><svg class="ico"><use href="#horn"/></svg> Co v OrdoHuberti najdete navíc</h2>
+    <p class="sub">Věci, které hospodář běžně řeší v tabulkách a na papíře. Tady jsou přímo v mapě a v evidenci.</p>
+
+    <div class="two center showcase">
+      <div>
+        <h3>Editor leče a zastoupení pozemků</h3>
+        <p>Obrys leče nakreslíte přímo v mapě. Body přetáhnete, přidáte nebo odeberete a rozloha se přepočítá hned. Pak určíte zastoupení druhů pozemků: pole, les, vodní plocha a ostatní.</p>
+        <ul class="ticks light">
+          <li>Zastoupení v procentech i v hektarech, obojí navzájem propojené</li>
+          <li>Součet vždy 100 %, ostatní plochy se dopočítají samy</li>
+          <li>Barevný pruh u každé leče: složení poznáte na první pohled</li>
+          <li>Podklad: mapa s hranicemi, letecký snímek nebo OpenStreetMap</li>
+        </ul>
+      </div>
+      <div class="lec" role="img" aria-label="Ukázka editoru leče: obrys v mapě a zastoupení pozemků">
+        <svg viewBox="0 0 320 190">
+          <rect width="320" height="190" fill="#e9e3cf"/>
+          <path d="M0 150c60-30 120 10 190-10s90-20 130 0v50H0z" fill="#cfd9b8"/>
+          <path d="M40 40 130 22l90 24 34 56-44 58-86 12-64-30z" fill="rgba(217,173,82,.35)" stroke="#b8892b" stroke-width="3" stroke-linejoin="round"/>
+          <g fill="#fff" stroke="#b8892b" stroke-width="2.5"><circle cx="40" cy="40" r="6"/><circle cx="130" cy="22" r="6"/><circle cx="220" cy="46" r="6"/><circle cx="254" cy="102" r="6"/><circle cx="210" cy="160" r="6"/><circle cx="124" cy="172" r="6"/><circle cx="60" cy="142" r="6"/></g>
+          <text x="112" y="108" font-size="15" fill="#183d2e" font-family="Georgia,serif" font-weight="bold">Leč U lesa · 18,4 ha</text>
+        </svg>
+        <div class="bar"><i class="c-pole w34"></i><i class="c-les w52"></i><i class="c-voda w6"></i><i class="c-ost w8"></i></div>
+        <ul class="legend"><li><b class="c-pole"></b>Pole 34 %</li><li><b class="c-les"></b>Les 52 %</li><li><b class="c-voda"></b>Voda 6 %</li><li><b class="c-ost"></b>Ostatní 8 %</li></ul>
+      </div>
+    </div>
+
+    <div class="grid extra">
+      <article class="card star"><h3>Diana, asistentka v aplikaci</h3><p>Napíšete, co chcete. Diana vás přesměruje, předvyplní formulář nebo odpoví z dat spolku. Respektuje oprávnění a nepotřebuje externí AI.</p></article>
+      <article class="card star"><h3>Co smím dnes lovit</h3><p>Přehled ukáže druhy zvěře, které lze dnes v honitbě lovit podle dob lovu, a hned vedle předpověď počasí pro střed honitby.</p></article>
+      <article class="card star"><h3>Honitba z katalogu</h3><p>Při zakládání převezmeme hranici, střed mapy, kraj, okres, obec i držitele z katalogu honiteb. Nic se nepřepisuje ručně.</p></article>
+      <article class="card star"><h3>Vyplněné tiskopisy z úlovků</h3><p>Měsíční hlášení Mysl 8 a tiskopisy plánů se vyplní z úlovků a ze zařazení zvěře. Výstupem je hotové PDF.</p></article>
+      <article class="card star"><h3>Sdílení polohy členů</h3><p>Člen si polohu zapíná sám. Hospodář a kolegové vidí, kde se na honitbě pohybuje. Nápověda provede nastavením telefonu.</p></article>
+      <article class="card star"><h3>Vlastní databáze spolku</h3><p>Každý spolek má oddělená data, role a zálohu. Jeden spolek nikdy nevidí údaje druhého.</p></article>
     </div>
   </div>
 </section>
