@@ -27,6 +27,7 @@
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="demo.js" defer></script>
 </body>
 
 </html>
@@ -39,5 +40,5 @@
     private IComponentRenderMode? PageRenderMode =>
         StaticPaths.Any(p => HttpContext.Request.Path.StartsWithSegments(p)) ? null : InteractiveServer;
 
-    private static readonly string[] StaticPaths = ["/login", "/zapomenute-heslo", "/nastavit-heslo"];
+    private static readonly string[] StaticPaths = ["/login", "/zapomenute-heslo", "/nastavit-heslo", "/demo"];
 }

@@ -101,18 +101,20 @@ public sealed class ServerBackup : IServerBackup
 {
     private readonly BackupStore _store;
     private readonly AuthenticationStateProvider _auth;
+    private readonly DemoOptions _demo;
 
-    public ServerBackup(BackupStore store, AuthenticationStateProvider auth)
+    public ServerBackup(BackupStore store, AuthenticationStateProvider auth, DemoOptions demo)
     {
         _store = store;
         _auth = auth;
+        _demo = demo;
     }
 
-    public async Task<IReadOnlyList<BackupInfo>> ListAsync() => await IsAdminAsync() ? await _store.ListAsync() : Array.Empty<BackupInfo>();
+    public async Task<IReadOnlyList<BackupInfo>> ListAsync() => !_demo.Enabled && await IsAdminAsync() ? await _store.ListAsync() : Array.Empty<BackupInfo>();
 
     public async Task<BackupInfo> CreateAsync()
     {
-        if (!await IsAdminAsync()) throw new UnauthorizedAccessException("Zálohy může vytvářet jen administrátor.");
+        if (_demo.Enabled || !await IsAdminAsync()) throw new UnauthorizedAccessException("Zálohy může vytvářet jen administrátor.");
         return await _store.CreateAsync();
     }
 

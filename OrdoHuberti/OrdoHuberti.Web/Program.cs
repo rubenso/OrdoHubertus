@@ -9,6 +9,7 @@ using OrdoHuberti.Web.Components;
 using OrdoHuberti.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+var isDemo = builder.Configuration.GetValue<bool>("Demo:Enabled");
 
 var dataDirectory = builder.Configuration["DataDirectory"] is { Length: > 0 } configured
     ? Path.GetFullPath(configured, builder.Environment.ContentRootPath)
@@ -33,8 +34,8 @@ builder.Services.AddOrdoHuberti(o =>
 {
     o.DatabasePath = paths.AppDatabase;
     o.JournalMode = journalMode;
-    o.SeedDemoData = builder.Environment.IsDevelopment();
-    o.CreateDefaultTenant = true;
+    o.SeedDemoData = builder.Environment.IsDevelopment() && !isDemo;
+    o.CreateDefaultTenant = !isDemo;
     o.OwnerEmail = builder.Configuration["Honitby:OwnerEmail"];
 });
 
@@ -112,9 +113,26 @@ builder.Services.AddHostedService<OrdoHuberti.Web.Services.TelegramLinkWorker>()
 builder.Services.AddScoped<OrdoHuberti.Web.Services.BulkMessageService>();
 builder.Services.AddHostedService<BackupWorker>();
 
+// Demo: samostatná instance Webu (Demo__Enabled=true) s vlastními databázemi; zájemce si sám založí ukázkovou honitbu.
+var demoOptions = builder.Configuration.GetSection("Demo").Get<DemoOptions>() ?? new DemoOptions();
+builder.Services.AddSingleton(demoOptions);
+builder.Services.AddSingleton<DemoCatalog>();
+builder.Services.AddSingleton<DemoService>();
+builder.Services.AddHostedService<DemoCleanupWorker>();
+
 var app = builder.Build();
 
-await AccountSeeder.SeedAsync(app.Services, app.Configuration, app.Environment);
+if (isDemo)
+{
+    // Demo nemá výchozí honitbu ani administrátora; jen se připraví obě databáze (DbTenantContext při vzniku migruje hlavní).
+    _ = app.Services.GetRequiredService<DbTenantContext>();
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AuthDbContext>().Database.MigrateAsync();
+}
+else
+{
+    await AccountSeeder.SeedAsync(app.Services, app.Configuration, app.Environment);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -150,6 +168,12 @@ app.MapFilledForms();
 app.MapHarvestPrints();
 app.MapPermitPrints();
 app.MapHarvestPhotos();
+
+if (isDemo)
+{
+    app.MapGet("/api/demo/honitby", (string? q, DemoCatalog catalog) =>
+        Results.Ok(catalog.Search(q).Select(g => g.Label))).AllowAnonymous();
+}
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

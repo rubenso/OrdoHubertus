@@ -66,8 +66,11 @@ public static class ApiEndpoints
             return Results.Ok(await server.SyncAsync(request, new SyncCaller(role, memberId)));
         }).RequireAuthorization(BearerOnly);
 
-        app.MapGet("/api/admin/backup/download", async (BackupStore backups) =>
-            Results.File(await backups.CreateZipAsync(), "application/zip", $"ordohuberti-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip"))
+        // V demu sdílí všechny ukázkové honitby jednu databázi, takže se celá záloha nestahuje.
+        app.MapGet("/api/admin/backup/download", async (BackupStore backups, DemoOptions demo) =>
+            demo.Enabled
+                ? Results.NotFound()
+                : Results.File(await backups.CreateZipAsync(), "application/zip", $"ordohuberti-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip"))
             .RequireAuthorization(Policies.Admin);
 
         // Odhlášení z webu; formulář nese antiforgery token, aby cizí stránka uživatele neodhlásila.

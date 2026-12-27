@@ -28,6 +28,14 @@ public class AppUser : IdentityUser
 public class AuthDbContext : IdentityDbContext<AppUser>
 {
     public AuthDbContext(DbContextOptions<AuthDbContext> options) : base(options) { }
+
+    public DbSet<DemoSignup> DemoSignups => Set<DemoSignup>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.Entity<DemoSignup>().HasIndex(s => s.Email);
+    }
 }
 
 public sealed class AuthDesignTimeFactory : Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory<AuthDbContext>

@@ -13,17 +13,20 @@ public sealed class HonitbyAdmin
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly AuthenticationStateProvider _auth;
     private readonly TenantDirectory _directory;
+    private readonly DemoOptions _demo;
 
-    public HonitbyAdmin(IDbContextFactory<AppDbContext> factory, AuthenticationStateProvider auth, TenantDirectory directory)
+    public HonitbyAdmin(IDbContextFactory<AppDbContext> factory, AuthenticationStateProvider auth, TenantDirectory directory, DemoOptions demo)
     {
         _factory = factory;
         _auth = auth;
         _directory = directory;
+        _demo = demo;
     }
 
+    // V demu by hospodář viděl a měnil cizí ukázkové honitby, proto je správa honiteb vypnutá.
     public async Task<IReadOnlyList<HonitbaRow>> ListAsync()
     {
-        if (!await IsAdminAsync()) return [];
+        if (_demo.Enabled || !await IsAdminAsync()) return [];
         await using var db = await _factory.CreateDbContextAsync();
         var tenants = await db.Tenants.AsNoTracking().OrderBy(t => t.Name).ToListAsync();
         var members = await db.Members.AsNoTracking().GroupBy(m => m.TenantId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count);
@@ -38,7 +41,7 @@ public sealed class HonitbyAdmin
     /// <summary>Změní dostupnost honitby; UpdatedAt zůstává, protože podle něj se určuje výchozí honitba.</summary>
     public async Task<string?> SetAccessAsync(Guid id, bool isEnabled, bool membersOnly)
     {
-        if (!await IsAdminAsync()) return "Honitby může spravovat jen administrátor.";
+        if (_demo.Enabled || !await IsAdminAsync()) return "Honitby může spravovat jen administrátor.";
         await using var db = await _factory.CreateDbContextAsync();
         var tenant = await db.Tenants.FirstOrDefaultAsync(t => t.Id == id);
         if (tenant is null) return "Honitba neexistuje.";
@@ -52,7 +55,7 @@ public sealed class HonitbyAdmin
     /// <summary>Doplní testovací data jen do vývojové honitby; výsledek je zpráva pro uživatele.</summary>
     public async Task<string> SeedTestDataAsync(Guid id)
     {
-        if (!await IsAdminAsync()) return "Honitby může spravovat jen administrátor.";
+        if (_demo.Enabled || !await IsAdminAsync()) return "Honitby může spravovat jen administrátor.";
         await using var db = await _factory.CreateDbContextAsync();
         var tenant = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);
         if (tenant is null) return "Honitba neexistuje.";
