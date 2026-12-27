@@ -20,7 +20,13 @@ public sealed class DemoOptions
     public int MaxActive { get; set; } = 300;
     public int MaxPerIpPerDay { get; set; } = 5;
     public int CheckIntervalSeconds { get; set; } = 3600;
+
+    /// <summary>Klíč pro správu dem z Controlu (Demo:AdminKey, nejméně 24 znaků); prázdný klíč správu vypíná.</summary>
+    public string? AdminKey { get; set; }
 }
+
+/// <summary>Demo v seznamu pro provozovatele (sdílený tvar s DemoDto v Controlu).</summary>
+public sealed record DemoAdminDto(Guid Id, string Email, string TenantName, string? UhulCode, DateTime CreatedAt, DateTime ExpiresAt, bool Locked, int DaysLeft);
 
 /// <summary>Zájemce o demo; žije v databázi přihlašovacích účtů vedle účtu, který patří k jeho ukázkové honitbě.</summary>
 public class DemoSignup
@@ -219,6 +225,49 @@ public sealed class DemoService
         {
             _gate.Release();
         }
+    }
+
+    public async Task<List<DemoAdminDto>> ListAsync()
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var auth = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+        var now = DateTime.UtcNow;
+        var rows = await auth.DemoSignups.AsNoTracking().OrderBy(s => s.ExpiresAt).ToListAsync();
+        return rows.Select(s => new DemoAdminDto(s.Id, s.Email, s.TenantName, s.UhulCode, s.CreatedAt, s.ExpiresAt, s.LockedAt != null || s.ExpiresAt <= now,
+            (int)Math.Ceiling((s.ExpiresAt - now).TotalDays))).ToList();
+    }
+
+    /// <summary>Prodlouží demo o dané dny (od konce, nebo od dneška, když už skončilo), odemkne účet a znovu povolí upomínky.</summary>
+    public async Task<DateTime?> ExtendAsync(Guid id, int days)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var auth = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var signup = await auth.DemoSignups.FirstOrDefaultAsync(s => s.Id == id);
+        if (signup is null) return null;
+
+        var now = DateTime.UtcNow;
+        signup.ExpiresAt = (signup.ExpiresAt > now ? signup.ExpiresAt : now).AddDays(days);
+        signup.LockedAt = null;
+        signup.Reminder7SentAt = null;
+        signup.Reminder1SentAt = null;
+        if (await users.FindByIdAsync(signup.UserId) is { } user)
+        {
+            await users.SetLockoutEndDateAsync(user, null);
+            await users.UpdateSecurityStampAsync(user);
+        }
+        await auth.SaveChangesAsync();
+        return signup.ExpiresAt;
+    }
+
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var auth = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+        var signup = await auth.DemoSignups.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (signup is null) return false;
+        await PurgeAsync(signup);
+        return true;
     }
 
     /// <summary>Smaže ukázkovou honitbu, účet i záznam o demu.</summary>

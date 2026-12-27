@@ -173,6 +173,32 @@ if (isDemo)
 {
     app.MapGet("/api/demo/honitby", (string? q, DemoCatalog catalog) =>
         Results.Ok(catalog.Search(q).Select(g => g.Label))).AllowAnonymous();
+
+    // Správa dem z Controlu: přístup jen s klíčem Demo:AdminKey; bez klíče v konfiguraci je správa vypnutá.
+    var adminKey = demoOptions.AdminKey;
+    var admin = app.MapGroup("/api/demo-admin").AllowAnonymous();
+    admin.AddEndpointFilter(async (ctx, next) =>
+    {
+        var header = ctx.HttpContext.Request.Headers.Authorization.ToString();
+        if (string.IsNullOrEmpty(adminKey) || adminKey.Length < 24) return Results.NotFound();
+        var given = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header[7..].Trim() : "";
+        var same = System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(given)),
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(adminKey)));
+        if (!same)
+        {
+            await Task.Delay(500);
+            return Results.Unauthorized();
+        }
+        return await next(ctx);
+    });
+    admin.MapGet("/signups", async (DemoService demo) => Results.Ok(await demo.ListAsync()));
+    admin.MapPost("/signups/{id:guid}/extend", async (Guid id, int? days, DemoService demo) =>
+    {
+        var to = await demo.ExtendAsync(id, Math.Clamp(days ?? 30, 1, 365));
+        return to is null ? Results.NotFound() : Results.Ok(new { expiresAt = to });
+    });
+    admin.MapDelete("/signups/{id:guid}", async (Guid id, DemoService demo) => await demo.DeleteAsync(id) ? Results.NoContent() : Results.NotFound());
 }
 
 app.MapRazorComponents<App>()

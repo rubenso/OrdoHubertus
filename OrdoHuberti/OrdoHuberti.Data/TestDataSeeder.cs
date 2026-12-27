@@ -32,6 +32,22 @@ public static class TestDataSeeder
         var lat0 = ground?.MapLatitude ?? 49.2445;
         var lon0 = ground?.MapLongitude ?? 14.8198;
 
+        // Všechny souřadnice (body zájmu, úlovky, nálezy, škody, leče) musí ležet uvnitř hranice honitby; bez hranice se rozptýlí kolem středu.
+        var boundary = SeedBoundary.Parse(ground?.BoundaryGeoJson);
+        (double Lat, double Lon) Spot()
+        {
+            if (boundary is not null)
+            {
+                for (var i = 0; i < 2000; i++)
+                {
+                    var lon = boundary.MinLon + rnd.NextDouble() * (boundary.MaxLon - boundary.MinLon);
+                    var lat = boundary.MinLat + rnd.NextDouble() * (boundary.MaxLat - boundary.MinLat);
+                    if (boundary.Contains(lon, lat)) return (Math.Round(lat, 5), Math.Round(lon, 5));
+                }
+            }
+            return (Math.Round(lat0 + (rnd.NextDouble() - 0.5) * 0.02, 5), Math.Round(lon0 + (rnd.NextDouble() - 0.5) * 0.04, 5));
+        }
+
         // ---------- Zvěř v honitbě ----------
         var seasons = db.GameSeasons.Where(s => s.TenantId == tenantId).ToList();
         GameSeason? G(string species, string cat) => seasons.FirstOrDefault(s => s.SpeciesName == species && CatKey(s.AgeSexCategory) == cat);
@@ -97,11 +113,12 @@ public static class TestDataSeeder
         // ---------- Body zájmu ----------
         PointOfInterest Poi(string name, PointType type)
         {
+            var spot = Spot();
             var p = new PointOfInterest
             {
                 TenantId = tenantId, Name = name, Type = type,
-                Latitude = Math.Round(lat0 + (rnd.NextDouble() - 0.5) * 0.02, 5),
-                Longitude = Math.Round(lon0 + (rnd.NextDouble() - 0.5) * 0.04, 5),
+                Latitude = spot.Lat,
+                Longitude = spot.Lon,
             };
             db.Points.Add(p);
             return p;
@@ -183,13 +200,14 @@ public static class TestDataSeeder
             {
                 var shooterMember = hunters[(shooter >= 0 ? shooter : rnd.Next(hunters.Count)) % hunters.Count];
                 var hoofed = game.Category == GameGroups.Sparkata;
+                var spot = Spot();
                 var r = new HarvestRecord
                 {
                     TenantId = tenantId, Date = Past(month, day), GameId = game.Id, MemberId = shooterMember.Id,
                     WeightKg = kg is { } w ? Math.Round(w + (decimal)(rnd.NextDouble() - 0.5) * 2m, 1) : null,
                     Place = spots[rnd.Next(spots.Length)],
-                    Latitude = Math.Round(lat0 + (rnd.NextDouble() - 0.5) * 0.02, 5),
-                    Longitude = Math.Round(lon0 + (rnd.NextDouble() - 0.5) * 0.04, 5),
+                    Latitude = spot.Lat,
+                    Longitude = spot.Lon,
                     AgeClass = ageClass, Origin = origin, CicPoints = cic, Medal = medal, PricePerKg = price,
                 };
                 if (hoofed)
@@ -356,20 +374,22 @@ public static class TestDataSeeder
         }
 
         // ---------- Škody, nálezy, krmení ----------
+        var dmg1 = Spot(); var dmg2 = Spot(); var dmg3 = Spot();
         db.Damages.AddRange(
-            new DamageClaim { TenantId = tenantId, Date = Past(8, 12), OwnerName = "Zemědělské družstvo Třebějice", CadastralArea = "Třebějice", ParcelNumber = "412/3", Crop = "Kukuřice", SpeciesName = "Prase divoké", AreaHa = 0.8m, Amount = 18500m, Status = DamageStatus.Settled, Latitude = lat0 + 0.004, Longitude = lon0 - 0.006, Note = "Odsouhlaseno, uhrazeno." },
-            new DamageClaim { TenantId = tenantId, Date = Past(9, 3), OwnerName = "Jan Beran", CadastralArea = "Závsí", ParcelNumber = "88/1", Crop = "Pšenice", SpeciesName = "Prase divoké", AreaHa = 1.5m, Amount = 31200m, Status = DamageStatus.Inspected, Latitude = lat0 - 0.003, Longitude = lon0 + 0.008 },
-            new DamageClaim { TenantId = tenantId, Date = Past(11, 18), OwnerName = "Agro Lžín s.r.o.", CadastralArea = "Lžín", ParcelNumber = "301/7", Crop = "Řepka ozimá", SpeciesName = "Zajíc polní", AreaHa = 0.4m, Amount = 6400m, Status = DamageStatus.New, Latitude = lat0 + 0.002, Longitude = lon0 + 0.012 },
+            new DamageClaim { TenantId = tenantId, Date = Past(8, 12), OwnerName = "Zemědělské družstvo Třebějice", CadastralArea = "Třebějice", ParcelNumber = "412/3", Crop = "Kukuřice", SpeciesName = "Prase divoké", AreaHa = 0.8m, Amount = 18500m, Status = DamageStatus.Settled, Latitude = dmg1.Lat, Longitude = dmg1.Lon, Note = "Odsouhlaseno, uhrazeno." },
+            new DamageClaim { TenantId = tenantId, Date = Past(9, 3), OwnerName = "Jan Beran", CadastralArea = "Závsí", ParcelNumber = "88/1", Crop = "Pšenice", SpeciesName = "Prase divoké", AreaHa = 1.5m, Amount = 31200m, Status = DamageStatus.Inspected, Latitude = dmg2.Lat, Longitude = dmg2.Lon },
+            new DamageClaim { TenantId = tenantId, Date = Past(11, 18), OwnerName = "Agro Lžín s.r.o.", CadastralArea = "Lžín", ParcelNumber = "301/7", Crop = "Řepka ozimá", SpeciesName = "Zajíc polní", AreaHa = 0.4m, Amount = 6400m, Status = DamageStatus.New, Latitude = dmg3.Lat, Longitude = dmg3.Lon },
             new DamageClaim { TenantId = tenantId, Date = Past(10, 7), OwnerName = "Marie Dvořáková", CadastralArea = "Dírná", ParcelNumber = "57", Crop = "Louka", SpeciesName = "Jelen evropský", AreaHa = 0.6m, Amount = 4000m, Status = DamageStatus.Rejected, Note = "Škoda neprokázána." });
 
         void Found(string species, string cat, int m, int d, FoundCause cause, bool vet, string? note = null)
         {
             if (G(species, cat) is not { } g && (g = Any(species)!) is null) return;
+            var spot = Spot();
             db.FoundGame.Add(new FoundGameRecord
             {
                 TenantId = tenantId, Date = Past(m, d), GameId = g.Id, Cause = cause, ReportedToVet = vet, Note = note,
                 MemberId = hunters[rnd.Next(hunters.Count)].Id,
-                Latitude = Math.Round(lat0 + (rnd.NextDouble() - 0.5) * 0.02, 5), Longitude = Math.Round(lon0 + (rnd.NextDouble() - 0.5) * 0.04, 5),
+                Latitude = spot.Lat, Longitude = spot.Lon,
             });
         }
         Found("Srnec obecný", "srna", 6, 2, FoundCause.Traffic, false, "Silnice Soběslav – Třebějice");
@@ -445,7 +465,32 @@ public static class TestDataSeeder
         void LecArea(string name, double dLon, double dLat, double field, double forest, double water)
         {
             var w = 0.006; var h = 0.0035;
-            var ring = new (double, double)[] { (lon0 + dLon, lat0 + dLat), (lon0 + dLon + w, lat0 + dLat), (lon0 + dLon + w, lat0 + dLat + h), (lon0 + dLon, lat0 + dLat + h), (lon0 + dLon, lat0 + dLat) };
+            var x0 = lon0 + dLon; var y0 = lat0 + dLat;
+            if (boundary is not null)
+            {
+                // Obdélník zmenšíme podle velikosti honitby a hledáme umístění, kde celý (mřížka 5×5 bodů) leží uvnitř; když nevyjde, zmenšujeme dál.
+                w = Math.Min(w, (boundary.MaxLon - boundary.MinLon) / 6); h = Math.Min(h, (boundary.MaxLat - boundary.MinLat) / 6);
+                bool Fits(double sx, double sy, double ww, double hh)
+                {
+                    for (var a = 0; a <= 4; a++)
+                        for (var b = 0; b <= 4; b++)
+                            if (!boundary.Contains(sx + ww * a / 4, sy + hh * b / 4)) return false;
+                    return true;
+                }
+                for (var shrink = 0; shrink < 6; shrink++)
+                {
+                    var found = false;
+                    for (var i = 0; i < 1500 && !found; i++)
+                    {
+                        var sx = boundary.MinLon + rnd.NextDouble() * (boundary.MaxLon - boundary.MinLon - w);
+                        var sy = boundary.MinLat + rnd.NextDouble() * (boundary.MaxLat - boundary.MinLat - h);
+                        if (Fits(sx, sy, w, h)) { x0 = sx; y0 = sy; found = true; }
+                    }
+                    if (found) break;
+                    w /= 2; h /= 2;
+                }
+            }
+            var ring = new (double, double)[] { (x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h), (x0, y0) };
             var json = "{\"type\":\"Polygon\",\"coordinates\":[[" + string.Join(",", ring.Select(p => FormattableString.Invariant($"[{p.Item1:0.#####},{p.Item2:0.#####}]"))) + "]]}";
             db.Lece.Add(new Lec { TenantId = tenantId, Name = name, PolygonGeoJson = json, AreaHa = Math.Round(GeoArea.Hectares(json), 1), FieldPercent = field, ForestPercent = forest, WaterPercent = water, OtherPercent = 100 - field - forest - water });
         }
@@ -458,4 +503,64 @@ public static class TestDataSeeder
 
     // Kategorie z názvu řádku: první část před čárkou (např. „srnec, I., II., III. věková třída“ → „srnec“).
     private static string CatKey(string? ageSex) => (ageSex ?? "").Split(',')[0].Trim();
+
+    /// <summary>Hranice honitby z GeoJSONu (Polygon i MultiPolygon, včetně děr): bod je uvnitř, když leží v lichém počtu obrysů.</summary>
+    private sealed class SeedBoundary
+    {
+        private readonly List<List<(double Lon, double Lat)>> _rings = [];
+        public double MinLon = double.MaxValue, MaxLon = double.MinValue, MinLat = double.MaxValue, MaxLat = double.MinValue;
+
+        public static SeedBoundary? Parse(string? geoJson)
+        {
+            if (string.IsNullOrWhiteSpace(geoJson)) return null;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(geoJson);
+                var root = doc.RootElement;
+                if (!root.TryGetProperty("type", out var type) || !root.TryGetProperty("coordinates", out var coords)) return null;
+                var result = new SeedBoundary();
+                switch (type.GetString())
+                {
+                    case "Polygon": result.AddPolygon(coords); break;
+                    case "MultiPolygon": foreach (var polygon in coords.EnumerateArray()) result.AddPolygon(polygon); break;
+                    default: return null;
+                }
+                return result._rings.Count > 0 && result.MaxLon > result.MinLon && result.MaxLat > result.MinLat ? result : null;
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
+            {
+                return null;
+            }
+        }
+
+        private void AddPolygon(System.Text.Json.JsonElement rings)
+        {
+            foreach (var ringElement in rings.EnumerateArray())
+            {
+                var ring = new List<(double, double)>();
+                foreach (var p in ringElement.EnumerateArray())
+                {
+                    var lon = p[0].GetDouble(); var lat = p[1].GetDouble();
+                    ring.Add((lon, lat));
+                    MinLon = Math.Min(MinLon, lon); MaxLon = Math.Max(MaxLon, lon);
+                    MinLat = Math.Min(MinLat, lat); MaxLat = Math.Max(MaxLat, lat);
+                }
+                if (ring.Count >= 3) _rings.Add(ring);
+            }
+        }
+
+        public bool Contains(double lon, double lat)
+        {
+            var inside = false;
+            foreach (var ring in _rings)
+            {
+                for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+                {
+                    var (xi, yi) = ring[i]; var (xj, yj) = ring[j];
+                    if ((yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+                }
+            }
+            return inside;
+        }
+    }
 }
