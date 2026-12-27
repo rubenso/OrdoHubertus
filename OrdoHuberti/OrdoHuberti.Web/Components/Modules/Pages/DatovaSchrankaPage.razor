@@ -1,0 +1,393 @@
+@page "/administrace/datova-schranka"
+@attribute [Authorize(Policy = Policies.Manage)]
+@using System.Globalization
+@using OrdoHuberti.Web.Services.Isds
+@inject IsdsService Isds
+@inject AuthenticationStateProvider AuthState
+@inject IDialogService Dialogs
+
+<PageTitle>Datová schránka</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Datová schránka</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Propojení s datovou schránkou honitby (ISDS): odeslání vyplněných tiskopisů Mysl a dalších dokumentů orgánu státní správy myslivosti a přehled zpráv.
+    Přijaté zprávy se jen vypisují, nestahují se (stažení zprávy by ji označilo jako doručenou). Odeslání zprávy je úkon za držitele nebo uživatele honitby; před odesláním vždy zkontrolujte obsah.
+</MudText>
+
+<MudAlert Severity="Severity.Info" Class="mb-3">
+    V datové schránce musí být povolen přístup přes webové služby (Nastavení schránky → Přístup přes webové služby) a uživatel musí mít právo odesílat zprávy.
+    Heslo do ISDS vyprší po 90 dnech, pak ho stačí změnit v nastavení. Aplikace ho ukládá zašifrované a nikdy ho nezobrazuje.
+    Funkce zatím nebyla ověřena na živé schránce; nejdřív ji vyzkoušejte v testovacím prostředí.
+</MudAlert>
+
+@if (error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => error = null)">@error</MudAlert>
+}
+@if (info is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => info = null)">@info</MudAlert>
+}
+@if (busy)
+{
+    <MudProgressLinear Indeterminate="true" Class="mb-3" />
+}
+
+@if (settings is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-4">
+        <MudTabPanel Text="Nastavení">
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudSelect T="IsdsEnvironment" @bind-Value="envValue" Label="Prostředí" Variant="Variant.Outlined">
+                        <MudSelectItem T="IsdsEnvironment" Value="IsdsEnvironment.Test">@IsdsEnvironment.Test.Cz()</MudSelectItem>
+                        <MudSelectItem T="IsdsEnvironment" Value="IsdsEnvironment.Production">@IsdsEnvironment.Production.Cz()</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="6"></MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField T="string" @bind-Value="loginValue" Label="Přihlašovací jméno" Variant="Variant.Outlined" MaxLength="100" AutoComplete="off" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField T="string" @bind-Value="passwordValue" Label="Heslo" InputType="InputType.Password" Variant="Variant.Outlined" MaxLength="200"
+                                  AutoComplete="new-password"
+                                  HelperText="@(settings.HasPassword ? "Heslo je uloženo; vyplňte jen při změně." : "Heslo zatím není uloženo.")" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudTextField T="string" @bind-Value="recipientId" Label="Výchozí příjemce: ID schránky" Variant="Variant.Outlined" MaxLength="7"
+                                  HelperText="7 znaků, např. schránka obecního úřadu obce s rozšířenou působností (OSSM)." />
+                </MudItem>
+                <MudItem xs="12" md="8">
+                    <MudTextField T="string" @bind-Value="recipientName" Label="Výchozí příjemce: název" Variant="Variant.Outlined" MaxLength="200" />
+                </MudItem>
+            </MudGrid>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="busy" OnClick="SaveSettings">Uložit</MudButton>
+                <MudButton Variant="Variant.Outlined" Disabled="@(busy || !settings.HasPassword)" OnClick="TestConnection">Otestovat přihlášení</MudButton>
+            </div>
+            @if (settings.LastTestAt is { } t)
+            {
+                <MudAlert Severity="@(settings.LastTestOk == true ? Severity.Success : Severity.Warning)" Class="mt-3">
+                    Poslední test @t.ToLocalTime().ToString("d. M. yyyy H:mm", Cz): @settings.LastTestMessage
+                </MudAlert>
+            }
+        </MudTabPanel>
+
+        <MudTabPanel Text="Odeslat zprávu">
+            @if (!settings.HasPassword)
+            {
+                <MudAlert Severity="Severity.Warning">Nejdřív uložte přihlašovací údaje v záložce Nastavení.</MudAlert>
+            }
+            else
+            {
+                <MudGrid>
+                    <MudItem xs="12" md="4">
+                        <MudTextField T="string" @bind-Value="sendRecipientId" Label="ID schránky příjemce" Variant="Variant.Outlined" MaxLength="7" />
+                    </MudItem>
+                    <MudItem xs="12" md="8">
+                        <MudTextField T="string" @bind-Value="sendRecipientName" Label="Název příjemce (jen pro evidenci)" Variant="Variant.Outlined" MaxLength="200" />
+                    </MudItem>
+                    <MudItem xs="12" md="8">
+                        <MudTextField T="string" @bind-Value="sendSubject" Label="Předmět zprávy" Variant="Variant.Outlined" MaxLength="255" Counter="255" />
+                    </MudItem>
+                    <MudItem xs="12" md="4">
+                        <MudTextField T="string" @bind-Value="sendToHands" Label="K rukám (nepovinné)" Variant="Variant.Outlined" MaxLength="30" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudText Typo="Typo.h6" Class="mt-4 mb-1">Přílohy</MudText>
+                @if (attachments.Count == 0)
+                {
+                    <MudText Color="Color.Secondary" Class="mb-2">Zatím nic nepřiloženo. První příloha je hlavní dokument zprávy.</MudText>
+                }
+                else
+                {
+                    <MudList T="string" Dense="true" Class="mb-2">
+                        @foreach (var a in attachments.ToList())
+                        {
+                            <MudListItem T="string" Icon="@Icons.Material.Filled.AttachFile">
+                                <div class="d-flex align-center justify-space-between">
+                                    <span>@a.FileName (@FormatSize(a.Content.Length))</span>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="Odebrat přílohu" OnClick="@(() => attachments.Remove(a))" />
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                }
+
+                <div class="d-flex flex-wrap gap-2 align-center mb-2">
+                    <MudFileUpload T="IReadOnlyList<IBrowserFile>" MaximumFileCount="20" FilesChanged="OnFiles" Disabled="busy">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile" Disabled="busy">Přiložit soubor</MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-center mb-3">
+                    <MudSelect T="int" @bind-Value="formNo" Label="Tiskopis" Variant="Variant.Outlined" Dense="true" Style="max-width:200px">
+                        @for (var n = 8; n >= 1; n--)
+                        {
+                            <MudSelectItem T="int" Value="n">Mysl @n</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudNumericField T="int" @bind-Value="formYear" Label="Hospodářský rok (od)" Variant="Variant.Outlined" Dense="true" Min="1990" Max="2100" Style="max-width:200px" />
+                    @if (formNo == 8)
+                    {
+                        <MudSelect T="int" @bind-Value="formMonth" Label="Měsíc" Variant="Variant.Outlined" Dense="true" Style="max-width:180px">
+                            @for (var m = 1; m <= 12; m++)
+                            {
+                                <MudSelectItem T="int" Value="m">@MonthName(m)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="busy" OnClick="AttachForm">Přiložit vyplněný tiskopis</MudButton>
+                </div>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                    Vyplněný tiskopis je pracovní podklad z dat aplikace. Před odesláním ho zkontrolujte (stáhnout ho můžete na stránce Tiskopisy).
+                    Soubory smí mít dohromady nejvýše 20 MB a zpráva nejvýše 100 příloh.
+                </MudText>
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send" Disabled="@(busy || attachments.Count == 0)" OnClick="Send">Odeslat zprávu</MudButton>
+            }
+        </MudTabPanel>
+
+        <MudTabPanel Text="Přijaté">
+            @MessageToolbar(true)
+            @RenderMessages(received)
+        </MudTabPanel>
+
+        <MudTabPanel Text="Odeslané">
+            @MessageToolbar(false)
+            @RenderMessages(sent)
+            <MudText Typo="Typo.h6" Class="mt-4 mb-1">Odesláno z aplikace</MudText>
+            @if (sentLog.Count == 0)
+            {
+                <MudText Color="Color.Secondary">Z aplikace zatím nebyla odeslána žádná zpráva.</MudText>
+            }
+            else
+            {
+                <MudTable Items="sentLog" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm">
+                    <HeaderContent>
+                        <MudTh>Odesláno</MudTh>
+                        <MudTh>Příjemce</MudTh>
+                        <MudTh>Předmět</MudTh>
+                        <MudTh>Přílohy</MudTh>
+                        <MudTh>Odeslal</MudTh>
+                        <MudTh>ID zprávy</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Odesláno">@context.SentAt.ToLocalTime().ToString("d. M. yyyy H:mm", Cz)@(context.Environment == IsdsEnvironment.Test ? " (test)" : "")</MudTd>
+                        <MudTd DataLabel="Příjemce">@(context.RecipientName ?? context.RecipientBoxId)</MudTd>
+                        <MudTd DataLabel="Předmět">@context.Subject</MudTd>
+                        <MudTd DataLabel="Přílohy">@context.Attachments</MudTd>
+                        <MudTd DataLabel="Odeslal">@context.SentByName</MudTd>
+                        <MudTd DataLabel="ID zprávy">@context.MessageId</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    private static readonly CultureInfo Cz = new("cs-CZ");
+    private const long MaxFileBytes = 15L * 1024 * 1024;
+
+    private IsdsSettingsView? settings;
+    private IsdsEnvironment envValue = IsdsEnvironment.Production;
+    private string loginValue = "";
+    private string? passwordValue;
+    private string? recipientId;
+    private string? recipientName;
+
+    private string? sendRecipientId;
+    private string? sendRecipientName;
+    private string sendSubject = "";
+    private string? sendToHands;
+    private readonly List<IsdsAttachment> attachments = new();
+    private int formNo = 8;
+    private int formYear;
+    private int formMonth;
+
+    private DateTime? listFrom = DateTime.Today.AddDays(-30);
+    private DateTime? listTo = DateTime.Today;
+    private List<IsdsMessageInfo>? received;
+    private List<IsdsMessageInfo>? sent;
+    private List<IsdsSentMessage> sentLog = new();
+
+    private bool busy;
+    private string? error;
+    private string? info;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var previous = DateTime.Today.AddMonths(-1);
+        formMonth = previous.Month;
+        formYear = previous.Month >= 4 ? previous.Year : previous.Year - 1;
+        await Run(async () =>
+        {
+            await LoadSettings();
+            sentLog = await Isds.SentLogAsync(await User());
+        });
+    }
+
+    private async Task<System.Security.Claims.ClaimsPrincipal> User() => (await AuthState.GetAuthenticationStateAsync()).User;
+
+    private async Task LoadSettings()
+    {
+        settings = await Isds.GetSettingsAsync(await User());
+        envValue = settings.Environment;
+        loginValue = settings.Login;
+        passwordValue = null;
+        recipientId = settings.DefaultRecipientBoxId;
+        recipientName = settings.DefaultRecipientName;
+        sendRecipientId ??= settings.DefaultRecipientBoxId;
+        sendRecipientName ??= settings.DefaultRecipientName;
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            await action();
+        }
+        catch (IsdsException ex)
+        {
+            error = ex.Message;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            error = "Datovou schránku smí spravovat hospodář nebo předseda aktivní honitby.";
+        }
+        catch (Exception)
+        {
+            error = "Operace se nezdařila. Zkuste to znovu.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private Task SaveSettings() => Run(async () =>
+    {
+        info = null;
+        await Isds.SaveSettingsAsync(await User(), envValue, loginValue, passwordValue, recipientId, recipientName);
+        await LoadSettings();
+        info = "Nastavení uloženo.";
+    });
+
+    private Task TestConnection() => Run(async () =>
+    {
+        info = null;
+        var result = await Isds.TestAsync(await User());
+        await LoadSettings();
+        if (result.Ok) info = result.Message;
+        else error = result.Message;
+    });
+
+    private Task LoadLists(bool isReceived) => Run(async () =>
+    {
+        var from = listFrom ?? DateTime.Today.AddDays(-30);
+        var to = listTo ?? DateTime.Today;
+        if (to < from) throw new IsdsException("Datum „do“ je před datem „od“.");
+        if ((to - from).TotalDays > 90) throw new IsdsException("Vyberte nejvýše 90 dní.");
+        var user = await User();
+        if (isReceived) received = await Isds.ListAsync(user, true, from, to);
+        else
+        {
+            sent = await Isds.ListAsync(user, false, from, to);
+            sentLog = await Isds.SentLogAsync(user);
+        }
+    });
+
+    private async Task OnFiles(IReadOnlyList<IBrowserFile>? picked)
+    {
+        if (picked is null || picked.Count == 0) return;
+        await Run(async () =>
+        {
+            foreach (var f in picked)
+            {
+                if (f.Size > MaxFileBytes) throw new IsdsException($"Soubor „{f.Name}“ je příliš velký (nejvýše 15 MB).");
+                using var ms = new MemoryStream();
+                await using (var s = f.OpenReadStream(MaxFileBytes)) await s.CopyToAsync(ms);
+                attachments.Add(new IsdsAttachment(f.Name, IsdsService.MimeFor(f.Name), ms.ToArray()));
+            }
+        });
+    }
+
+    private Task AttachForm() => Run(async () =>
+    {
+        var a = await Isds.FormAttachmentAsync(await User(), formNo, formYear, formMonth);
+        attachments.RemoveAll(x => x.FileName == a.FileName);
+        attachments.Add(a);
+    });
+
+    private async Task Send()
+    {
+        var recipient = string.IsNullOrWhiteSpace(sendRecipientName) ? sendRecipientId : $"{sendRecipientName} ({sendRecipientId})";
+        var ok = await Dialogs.ShowMessageBoxAsync("Odeslat datovou zprávu?",
+            $"Zpráva „{sendSubject}“ s {attachments.Count} přílohami ({FormatSize(attachments.Sum(a => (long)a.Content.Length))}) bude odeslána příjemci {recipient} " +
+            $"z {(envValue == IsdsEnvironment.Test ? "testovací" : "ostré")} datové schránky. Odeslání nelze vzít zpět.",
+            yesText: "Odeslat", cancelText: "Zrušit");
+        if (ok != true) return;
+
+        await Run(async () =>
+        {
+            info = null;
+            var id = await Isds.SendAsync(await User(), sendRecipientId ?? "", sendRecipientName, sendSubject, sendToHands, attachments.ToList());
+            attachments.Clear();
+            sendSubject = "";
+            sentLog = await Isds.SentLogAsync(await User());
+            info = $"Zpráva byla odeslána (ID zprávy {id}).";
+        });
+    }
+
+    private static string MonthName(int m) => Cz.DateTimeFormat.GetMonthName(m);
+
+    private static string FormatSize(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024.0 / 1024.0:0.0} MB" : $"{Math.Max(1, bytes / 1024)} kB";
+
+    private RenderFragment MessageToolbar(bool isReceived) => @<div class="d-flex flex-wrap gap-2 align-center mb-3">
+        <MudDatePicker T="DateTime?" @bind-Date="listFrom" Label="Od" Variant="Variant.Outlined" Style="max-width:180px" />
+        <MudDatePicker T="DateTime?" @bind-Date="listTo" Label="Do" Variant="Variant.Outlined" Style="max-width:180px" />
+        <MudButton Variant="Variant.Outlined" Disabled="@(busy || !settings!.HasPassword)" OnClick="@(() => LoadLists(isReceived))">Načíst zprávy</MudButton>
+    </div>;
+
+    private RenderFragment RenderMessages(List<IsdsMessageInfo>? items) => @<div>
+        @if (items is null)
+        {
+            <MudText Color="Color.Secondary">Zvolte období a načtěte zprávy (nejvýše 90 dní).</MudText>
+        }
+        else if (items.Count == 0)
+        {
+            <MudText Color="Color.Secondary">V období nejsou žádné zprávy.</MudText>
+        }
+        else
+        {
+            <MudTable Items="items" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Doručeno</MudTh>
+                    <MudTh>Odesílatel</MudTh>
+                    <MudTh>Příjemce</MudTh>
+                    <MudTh>Předmět</MudTh>
+                    <MudTh>Stav</MudTh>
+                    <MudTh>ID zprávy</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Doručeno">@(context.DeliveryTime?.ToString("d. M. yyyy H:mm", Cz) ?? "—")</MudTd>
+                    <MudTd DataLabel="Odesílatel">@context.Sender</MudTd>
+                    <MudTd DataLabel="Příjemce">@context.Recipient</MudTd>
+                    <MudTd DataLabel="Předmět">@context.Annotation</MudTd>
+                    <MudTd DataLabel="Stav">@IsdsLabels.StatusCz(context.Status)</MudTd>
+                    <MudTd DataLabel="ID zprávy">@context.Id</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </div>;
+}

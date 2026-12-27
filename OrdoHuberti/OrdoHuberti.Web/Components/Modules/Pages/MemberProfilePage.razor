@@ -1,0 +1,201 @@
+@page "/administrace/muj-profil"
+@attribute [Authorize]
+@using OrdoHuberti.Web.Services
+@inject MemberProfileService Profiles
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Můj profil</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Můj profil</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Vaše osobní údaje a nastavení komunikace. Upravit je můžete jen u sebe; roli, příspěvky a průkazy spravuje hospodář nebo předseda.
+</MudText>
+
+@if (error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => error = null)">@error</MudAlert>
+}
+@if (info is not null)
+{
+    <MudAlert Severity="Severity.Success" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => info = null)">@info</MudAlert>
+}
+
+@if (view is null || input is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-4">
+        <MudTabPanel Text="Osobní údaje">
+            <MudGrid>
+                <MudItem xs="12" md="2"><MudTextField T="string" @bind-Value="input.TitleBefore" Label="Titul před" Variant="Variant.Outlined" MaxLength="50" /></MudItem>
+                <MudItem xs="12" md="6"><MudTextField T="string" @bind-Value="input.FullName" Label="Jméno a příjmení" Variant="Variant.Outlined" MaxLength="200" Required="true" /></MudItem>
+                <MudItem xs="12" md="4"><MudTextField T="string" @bind-Value="input.TitleAfter" Label="Titul za" Variant="Variant.Outlined" MaxLength="50" /></MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField T="string" Value="view.Email" Label="E-mail (přihlašovací jméno)" Variant="Variant.Outlined" ReadOnly="true"
+                                  HelperText="Změnu e-mailu provádí hospodář nebo předseda, protože je to přihlašovací jméno." />
+                </MudItem>
+                <MudItem xs="12" md="6"><PhoneField @bind-Value="input.Phone" /></MudItem>
+                <MudItem xs="12">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">Funkce v honitbě: @view.Role.Cz()</MudText>
+                </MudItem>
+            </MudGrid>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Komunikace">
+            <MudAlert Severity="Severity.Info" Class="mb-3">
+                Označte, jakým způsobem vás smí spolek kontaktovat. Kanál, který nepovolíte, se vám ani nenabídne ostatním.
+                Zprávy přes WhatsApp, Signal a Messenger zatím aplikace neodesílá sama: hospodář vám napíše z vlastní aplikace komunikátoru
+                (otevře se konverzace s vaším číslem nebo profilem). Preference slouží jako podklad pro pozdější automatická upozornění.
+            </MudAlert>
+            <MudGrid>
+                <MudItem xs="12" md="4">
+                    <MudSelect T="ContactChannel" @bind-Value="input.PreferredChannel" Label="Preferovaný způsob" Variant="Variant.Outlined">
+                        @foreach (var c in Enum.GetValues<ContactChannel>())
+                        {
+                            <MudSelectItem T="ContactChannel" Value="c">@c.Label()</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="8"></MudItem>
+
+                <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="input.AllowEmail" Label="E-mail" /></MudItem>
+                <MudItem xs="12" md="8"><MudText Color="Color.Secondary">@(string.IsNullOrWhiteSpace(view.Email) ? "E-mail není u vašeho členství vyplněn." : view.Email)</MudText></MudItem>
+
+                <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="input.AllowSms" Label="SMS" /></MudItem>
+                <MudItem xs="12" md="8"><MudText Color="Color.Secondary">Na telefon z osobních údajů@(string.IsNullOrWhiteSpace(input.Phone) ? " (zatím nevyplněn)" : ": " + input.Phone).</MudText></MudItem>
+
+                <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="input.AllowWhatsApp" Label="WhatsApp" /></MudItem>
+                <MudItem xs="12" md="8">
+                    <MudTextField T="string" @bind-Value="input.WhatsAppNumber" Label="Číslo pro WhatsApp" Variant="Variant.Outlined" MaxLength="20" Placeholder="+420 777 123 456"
+                                  HelperText="Prázdné = použije se telefon z osobních údajů." />
+                    @if (ContactLinks.WhatsApp(input.WhatsAppNumber ?? input.Phone) is { } wa)
+                    {
+                        <MudLink Href="@wa" Target="_blank" Typo="Typo.caption">Vyzkoušet odkaz</MudLink>
+                    }
+                </MudItem>
+
+                <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="input.AllowSignal" Label="Signal" /></MudItem>
+                <MudItem xs="12" md="8">
+                    <MudTextField T="string" @bind-Value="input.SignalNumber" Label="Číslo pro Signal" Variant="Variant.Outlined" MaxLength="20" Placeholder="+420 777 123 456"
+                                  HelperText="Prázdné = použije se telefon z osobních údajů." />
+                    @if (ContactLinks.Signal(input.SignalNumber ?? input.Phone) is { } sg)
+                    {
+                        <MudLink Href="@sg" Target="_blank" Typo="Typo.caption">Vyzkoušet odkaz</MudLink>
+                    }
+                </MudItem>
+
+                <MudItem xs="12" md="4"><MudCheckBox T="bool" @bind-Value="input.AllowMessenger" Label="Messenger (Facebook)" /></MudItem>
+                <MudItem xs="12" md="8">
+                    <MudTextField T="string" @bind-Value="input.MessengerUser" Label="Uživatelské jméno na Facebooku" Variant="Variant.Outlined" MaxLength="100" Placeholder="jan.novak nebo m.me/jan.novak"
+                                  HelperText="Najdete ho v adrese vašeho profilu na Facebooku." />
+                    @if (ContactLinks.Messenger(input.MessengerUser) is { } ms)
+                    {
+                        <MudLink Href="@ms" Target="_blank" Typo="Typo.caption">Vyzkoušet odkaz</MudLink>
+                    }
+                </MudItem>
+            </MudGrid>
+        </MudTabPanel>
+
+        @if (view.IsManager)
+        {
+            <MudTabPanel Text="Kontakty členů">
+                <MudText Color="Color.Secondary" Class="mb-3">
+                    Členové, kteří povolili některý způsob kontaktu. Zobrazují se jen povolené kanály. Odkazy otevřou konverzaci v aplikaci komunikátoru,
+                    zprávu odešlete sami.
+                </MudText>
+                @if (contacts is null)
+                {
+                    <MudProgressLinear Indeterminate="true" />
+                }
+                else if (contacts.Count == 0)
+                {
+                    <MudText Color="Color.Secondary">Zatím žádný člen nenastavil komunikační preference.</MudText>
+                }
+                else
+                {
+                    <MudTable Items="contacts" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm">
+                        <HeaderContent>
+                            <MudTh>Člen</MudTh>
+                            <MudTh>Preferuje</MudTh>
+                            <MudTh>Kontakt</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Člen">@context.Name</MudTd>
+                            <MudTd DataLabel="Preferuje">@context.Preferred.Label()</MudTd>
+                            <MudTd DataLabel="Kontakt">
+                                <div class="d-flex flex-wrap gap-2">
+                                    @if (context.Email is not null) { <MudLink Href="@("mailto:" + context.Email)">E-mail</MudLink> }
+                                    @if (context.Phone is not null) { <MudLink Href="@("sms:" + context.Phone.Replace(" ", ""))">SMS</MudLink> }
+                                    @if (context.WhatsAppLink is not null) { <MudLink Href="@context.WhatsAppLink" Target="_blank">WhatsApp</MudLink> }
+                                    @if (context.SignalLink is not null) { <MudLink Href="@context.SignalLink" Target="_blank">Signal</MudLink> }
+                                    @if (context.MessengerLink is not null) { <MudLink Href="@context.MessengerLink" Target="_blank">Messenger</MudLink> }
+                                </div>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+            </MudTabPanel>
+        }
+    </MudTabs>
+
+    <div class="mt-3">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="busy">Uložit změny</MudButton>
+    </div>
+}
+
+@code {
+    private ProfileView? view;
+    private ProfileInput? input;
+    private IReadOnlyList<MemberContact>? contacts;
+    private bool busy;
+    private string? error;
+    private string? info;
+
+    protected override async Task OnInitializedAsync() => await Run(Load);
+
+    private async Task<System.Security.Claims.ClaimsPrincipal> User() => (await AuthState.GetAuthenticationStateAsync()).User;
+
+    private async Task Load()
+    {
+        var user = await User();
+        view = await Profiles.GetAsync(user);
+        input = view.Input;
+        contacts = view.IsManager ? await Profiles.ContactsAsync(user) : null;
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            await action();
+        }
+        catch (ProfileException ex)
+        {
+            error = ex.Message;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            error = "Profil se nepodařilo načíst. Přihlaste se prosím znovu.";
+        }
+        catch (Exception)
+        {
+            error = "Operace se nezdařila. Zkuste to znovu.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private Task Save() => Run(async () =>
+    {
+        info = null;
+        await Profiles.SaveAsync(await User(), input!);
+        await Load();
+        info = "Profil uložen. Změna jména se v menu projeví po dalším načtení stránky.";
+    });
+}

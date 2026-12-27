@@ -39,12 +39,12 @@ Stav: **Máme** (obdobná funkce existuje), **Částečně** (základ je, chybí
 | Pokročilé údaje (`/pokrocile-udaje`) | Minimální a normované stavy, údaje pro MYSL 1-01, 1, 2, 6 | **Máme** (Zvěř normovaná, nenormovaná, doby lovu, číselníky) | Ověřit, které údaje MYSL 6 vyžaduje. |
 | Formuláře MYSL (`/formulare`) | „Nejdůležitější část aplikace“: **předvyplněné formuláře na dvě kliknutí** z dat v aplikaci, záloha formulářů po mysliveckých rocích | **Částečně** (Tiskopisy, `/hospodareni/tiskopisy`) | Nabízíme ke stažení prázdné vyplnitelné tiskopisy Mysl 1 až 8. Chybí **automatické předvyplnění z dat aplikace** a archiv vyplněných formulářů po letech. Je to hlavní prodejní argument iHonitby, proto vysoká priorita. |
 | Veterinární správa (`/veterinarni-sprava`) | Předvyplnění žádanek na vyšetření pro veterinární správu | **Chybí** | Předvyplněná žádanka z úlovku. |
-| Datová schránka (`/datova-schranka`) | Propojení datové schránky honitby, příjem a odeslání zpráv, odeslání formulářů MYSL na ORP | **Chybí** | Integrace ISDS (přihlašovací údaje schránky, bezpečnost). Nejnáročnější položka, nechat až po předvyplnění formulářů. |
+| Datová schránka (`/datova-schranka`) | Propojení datové schránky honitby, příjem a odeslání zpráv, odeslání formulářů MYSL na ORP | **Hotovo (omezeně)** | `/administrace/datova-schranka`: odeslání zprávy a vyplněných Mysl 1–8, výpis přijatých a odeslaných zpráv, test přihlášení. Chybí vyhledání příjemce (zadává se ID schránky) a stahování přijatých zpráv (záměrně, stažení má právní účinek doručení). Živě neověřeno. |
 | Statistiky (`/statistiky`) | Úlovky podle věkových tříd, plnění plánu lovu, tisk | **Částečně** | Plnění plánu máme (`PlanProgress`, Přehled). Chybí samostatná stránka statistik po věkových třídách a tisk. |
 | Události (`/udalosti`) | Plánování, e-mailové oznámení, přidání do osobního kalendáře, zpětné doplnění informací po události, propis do MYSL 5 | **Máme** (Akce, `/akce`) | Doplnit: přidání do kalendáře (ICS), e-mailové oznámení, doplnění údajů po skončení akce. |
 | Organizátor společných lovů (`/organizator-spolecnych-lovu`) | Krokový průvodce honem: typ lovu, časová osa, vedoucí, lovená zvěř, **plán leče zakreslený v mapě** (hranice, směr tlaku, pozice střelců, značky), bezpečnostní protokol, **veřejná URL se všemi informacemi** | **Částečně** (Leče, `/honitba/lece`, akce typu Hon a Naháňka) | Máme leče a akce. Chybí průvodce, bezpečnostní protokol a sdílená webová stránka honu pro účastníky. |
 | Livechat (`/livechat`) | Chat jako WhatsApp, odkazy na úlovky, brigády, události, zařízení, členy, fotky a poloha | **Máme** (`ChatService`) | Ověřit sdílení fotek, polohy a odkazů na záznamy. |
-| Nastavení upozornění (`/nastaveni-upozorneni`) | Mobilní push a e-mailová upozornění po typech událostí, nastavení podle oprávnění, hromadné nastavení správcem | **Chybí** | Máme jen upozornění na Přehledu (platnost dokladů apod.). Chybí push (MAUI) a e-mailové upozornění s nastavením po typech. |
+| Nastavení upozornění (`/nastaveni-upozorneni`) | Mobilní push a e-mailová upozornění po typech událostí, nastavení podle oprávnění, hromadné nastavení správcem | **Chybí** | Máme jen upozornění na Přehledu (platnost dokladů apod.). Chybí push (MAUI) a e-mailové upozornění s nastavením po typech. Základ je hotový: Administrace → Můj profil ukládá preferovaný kanál a souhlas člena (entita `MemberPreference`, nesynchronizuje se). |
 | Peněžní deník (`/penezni-denik`) | Příjmy a výdaje, **přednabízené záznamy** (přidat/ignorovat), export XLSX | **Máme** (Pokladna, `/pokladna`) | Chybí přednabízení záznamů (např. členské příspěvky, povolenky) a export XLSX. |
 | Dokumenty (`/dokumenty`) | Hromadné nahrávání, přejmenování, hledání, přístup podle oprávnění | **Máme** (`/dokumenty`) | Ověřit hromadné nahrávání a přístup podle oprávnění. |
 | Migrace dat (`/migrace-dat`) | Import z **EMyslivosti** (členové, plomby, úlovky, zařízení) a z **Hunterry** (úlovky a plomby z XLSX) s kontrolou před importem | **Částečně** | Import z eMyslivosti hotov (`/administrace/migrace-dat/emyslivost`); chybí Hunterra. |
@@ -66,7 +66,7 @@ Pořadí vychází z toho, co iHonitba sama označuje za hlavní důvod existenc
 6. **Upozornění** (e-mail, push v MAUI) a pozvánky členů e-mailem; nastavitelná **oprávnění**.
 7. **Lovecké úseky**, **rezervace zařízení** (kontrola 300 m), **mapa padlých ran**.
 8. **Organizátor společných lovů** (průvodce, bezpečnostní protokol, veřejná stránka honu).
-9. **Datová schránka** (ISDS) až nakonec: vysoká náročnost, bezpečnost přihlašovacích údajů.
+9. **Datová schránka** (ISDS): hotovo v základní podobě, zbývá vyhledání příjemců a živé ověření.
 
 ## Pravidla pro práci s tímto skillem
 

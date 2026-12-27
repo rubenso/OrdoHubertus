@@ -98,6 +98,15 @@ builder.Services.AddScoped<LocationPrefs>();
 builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddScoped<IServerBackup, ServerBackup>();
 builder.Services.AddScoped<OrdoHuberti.Web.Services.Import.EMyslivostImporter>();
+builder.Services.AddScoped<OrdoHuberti.Web.Services.FilledForms.FilledFormService>();
+builder.Services.AddHttpClient<OrdoHuberti.Web.Services.Isds.IsdsClient>(c =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(60);
+        c.MaxResponseContentBufferSize = 32 * 1024 * 1024;
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+builder.Services.AddScoped<OrdoHuberti.Web.Services.Isds.IsdsService>();
+builder.Services.AddScoped<OrdoHuberti.Web.Services.MemberProfileService>();
 builder.Services.AddHostedService<BackupWorker>();
 
 var app = builder.Build();

@@ -74,6 +74,9 @@ public class AppDbContext : DbContext
     public DbSet<LocationTrackPoint> LocationTrackPoints => Set<LocationTrackPoint>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<HuntSession> HuntSessions => Set<HuntSession>();
+    public DbSet<IsdsAccount> IsdsAccounts => Set<IsdsAccount>();
+    public DbSet<IsdsSentMessage> IsdsSentMessages => Set<IsdsSentMessage>();
+    public DbSet<MemberPreference> MemberPreferences => Set<MemberPreference>();
     public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
 
     public bool ClientMode => _settings.ClientMode;
@@ -219,6 +222,42 @@ public class AppDbContext : DbContext
             e.Property(x => x.Title).HasMaxLength(200);
             e.Property(x => x.StartedAt).HasConversion(UtcConverter);
             e.Property(x => x.EndedAt).HasConversion(UtcNullableConverter);
+        });
+
+        // Datová schránka: přístup a odeslané zprávy; nesynchronizují se.
+        b.Entity<IsdsAccount>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.TenantId).IsUnique();
+            e.Property(x => x.Login).HasMaxLength(100);
+            e.Property(x => x.OwnBoxId).HasMaxLength(10);
+            e.Property(x => x.DefaultRecipientBoxId).HasMaxLength(10);
+            e.Property(x => x.UpdatedAt).HasConversion(UtcConverter);
+            e.Property(x => x.LastTestAt).HasConversion(UtcNullableConverter);
+        });
+
+        b.Entity<IsdsSentMessage>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.TenantId, x.SentAt });
+            e.Property(x => x.MessageId).HasMaxLength(30);
+            e.Property(x => x.RecipientBoxId).HasMaxLength(10);
+            e.Property(x => x.Subject).HasMaxLength(255);
+            e.Property(x => x.SentAt).HasConversion(UtcConverter);
+        });
+
+        // Osobní nastavení člena (komunikační preference); nesynchronizuje se.
+        b.Entity<MemberPreference>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.TenantId, x.MemberId }).IsUnique();
+            e.Property(x => x.WhatsAppNumber).HasMaxLength(20);
+            e.Property(x => x.SignalNumber).HasMaxLength(20);
+            e.Property(x => x.MessengerUser).HasMaxLength(50);
+            e.Property(x => x.UpdatedAt).HasConversion(UtcConverter);
         });
 
         b.Entity<ChatMessage>(e =>

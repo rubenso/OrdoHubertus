@@ -135,15 +135,23 @@
                         <NavLink class="nav-link" href="hospodareni/tiskopisy" Match="NavLinkMatch.All">Tiskopisy</NavLink>
                     </NavGroup>
                 </NavGroup>
-                <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/ciselniky", "administrace/honitby", "zaloha", "administrace/migrace-dat/emyslivost"])">
-                    <NavLink class="nav-link" href="administrace/ciselniky" Match="NavLinkMatch.All">Číselníky</NavLink>
-                    <AuthorizeView Policy="@Policies.Admin" Context="adm">
-                        <NavLink class="nav-link" href="administrace/honitby" Match="NavLinkMatch.All">Honitby</NavLink>
+            </AuthorizeView>
+
+            @* Administrace vidí každý přihlášený (Můj profil); správcovské položky jen hospodář a předseda. *@
+            <AuthorizeView>
+                <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/muj-profil", "administrace/ciselniky", "administrace/honitby", "zaloha", "administrace/datova-schranka", "administrace/migrace-dat/emyslivost"])">
+                    <NavLink class="nav-link" href="administrace/muj-profil" Match="NavLinkMatch.All">Můj profil</NavLink>
+                    <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <NavLink class="nav-link" href="administrace/ciselniky" Match="NavLinkMatch.All">Číselníky</NavLink>
+                        <AuthorizeView Policy="@Policies.Admin" Context="adm">
+                            <NavLink class="nav-link" href="administrace/honitby" Match="NavLinkMatch.All">Honitby</NavLink>
+                        </AuthorizeView>
+                        <NavLink class="nav-link" href="zaloha" Match="NavLinkMatch.All">Záloha</NavLink>
+                        <NavLink class="nav-link" href="administrace/datova-schranka" Match="NavLinkMatch.All">Datová schránka</NavLink>
+                        <NavGroup Title="Migrace dat" Icon="📥" Paths="@(["administrace/migrace-dat/emyslivost"])">
+                            <NavLink class="nav-link" href="administrace/migrace-dat/emyslivost" Match="NavLinkMatch.All">eMyslivost</NavLink>
+                        </NavGroup>
                     </AuthorizeView>
-                    <NavLink class="nav-link" href="zaloha" Match="NavLinkMatch.All">Záloha</NavLink>
-                    <NavGroup Title="Migrace dat" Icon="📥" Paths="@(["administrace/migrace-dat/emyslivost"])">
-                        <NavLink class="nav-link" href="administrace/migrace-dat/emyslivost" Match="NavLinkMatch.All">eMyslivost</NavLink>
-                    </NavGroup>
                 </NavGroup>
             </AuthorizeView>
         }

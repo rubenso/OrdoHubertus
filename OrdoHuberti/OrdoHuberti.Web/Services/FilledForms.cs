@@ -10,11 +10,32 @@ public static class FilledForms
 {
     public static void MapFilledForms(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/tiskopisy/vyplneny/8", async (int? rok, int? mesic, HttpContext ctx, ITenantContext tenant, IWebHostEnvironment env,
-            IHarvestService harvest, IGameCatalogService catalog, ICrudService<PlanParameter> parameters, IGroundService grounds) =>
+        app.MapGet("/tiskopisy/vyplneny/8", async (int? rok, int? mesic, HttpContext ctx, ITenantContext tenant, FilledFormService forms) =>
         {
             if (ctx.User.GetTenantId() != tenant.Current.Id) return Results.Forbid();
+            var form = await forms.Mysl8Async(rok, mesic);
+            return form.Pdf is null ? Results.NotFound() : Results.File(form.Pdf, "application/pdf", form.FileName);
+        }).RequireAuthorization(Policies.Manage);
 
+        // Mysl 1 až 7: titulní strana a u Mysl 1 až 3 tabulky z plánu hospodářského roku.
+        app.MapGet("/tiskopisy/vyplneny/{no:int:range(1,7)}", async (int no, int? rok, HttpContext ctx, ITenantContext tenant, FilledFormService forms) =>
+        {
+            if (ctx.User.GetTenantId() != tenant.Current.Id) return Results.Forbid();
+            var form = await forms.PlanFormAsync(no, rok);
+            if (form.Pdf is not null) return Results.File(form.Pdf, "application/pdf", form.FileName);
+            return form.Error is null ? Results.NotFound() : Results.Text(form.Error, "text/plain; charset=utf-8", statusCode: 404);
+        }).RequireAuthorization(Policies.Manage);
+    }
+
+    /// <summary>Vyplněný tiskopis jako PDF; při chybě je Pdf prázdné a Error případně obsahuje důvod.</summary>
+    public sealed record FilledForm(byte[]? Pdf, string FileName, string? Error);
+
+    /// <summary>Generuje vyplněné tiskopisy pro stránky, endpointy i přílohy datových zpráv.</summary>
+    public sealed class FilledFormService(IWebHostEnvironment env, IHarvestService harvest, IGameCatalogService catalog,
+        ICrudService<PlanParameter> parameters, ICrudService<HuntPlan> plans, ICrudService<HuntPlanLine> planLines, IGroundService grounds)
+    {
+        public async Task<FilledForm> Mysl8Async(int? rok, int? mesic)
+        {
             var calendar = new PlanCalendar(await parameters.GetAllAsync());
             var today = DateOnly.FromDateTime(DateTime.Today);
             var start = calendar.HuntYearStart(today.Year);
@@ -32,34 +53,31 @@ public static class FilledForms
                 .Where(r => r.Date >= yearStart && r.Date <= monthEnd).ToList();
 
             var path = Path.Combine(env.WebRootPath, "tiskopisy", PlanForms.Get(8).File);
-            if (!File.Exists(path)) return Results.NotFound();
+            var name = $"Mysl-8-{monthYear}-{month:00}-vyplneno.pdf";
+            if (!File.Exists(path)) return new FilledForm(null, name, null);
 
             using var pdf = new PdfFormFiller(path);
             FillMysl8(pdf, await grounds.GetGroundAsync(), await catalog.GetAsync(), records, monthStart, monthYear, month);
-            return Results.File(pdf.Save(), "application/pdf", $"Mysl-8-{monthYear}-{month:00}-vyplneno.pdf");
-        }).RequireAuthorization(Policies.Manage);
+            return new FilledForm(pdf.Save(), name, null);
+        }
 
-        // Mysl 1 až 7: titulní strana a u Mysl 1 až 3 tabulky z plánu hospodářského roku.
-        app.MapGet("/tiskopisy/vyplneny/{no:int:range(1,7)}", async (int no, int? rok, HttpContext ctx, ITenantContext tenant, IWebHostEnvironment env,
-            IGameCatalogService catalog, ICrudService<PlanParameter> parameters, ICrudService<HuntPlan> plans, ICrudService<HuntPlanLine> planLines,
-            IGroundService grounds) =>
+        public async Task<FilledForm> PlanFormAsync(int no, int? rok)
         {
-            if (ctx.User.GetTenantId() != tenant.Current.Id) return Results.Forbid();
-
             var calendar = new PlanCalendar(await parameters.GetAllAsync());
             var year = rok is >= 1990 and <= 2100 ? rok.Value : calendar.SuggestedPlanYear(DateOnly.FromDateTime(DateTime.Today));
+            var name = $"Mysl-{no}-{year}-vyplneno.pdf";
             var plan = (await plans.GetAllAsync()).FirstOrDefault(p => p.YearFrom == year);
             if (plan is null && no <= 3)
-                return Results.Text($"Pro hospodářský rok {year}/{year + 1} není v aplikaci založen plán (Zvěř → Plány).", "text/plain; charset=utf-8", statusCode: 404);
+                return new FilledForm(null, name, $"Pro hospodářský rok {year}/{year + 1} není v aplikaci založen plán (Zvěř → Plány).");
 
             var path = Path.Combine(env.WebRootPath, "tiskopisy", PlanForms.Get(no).File);
-            if (!File.Exists(path)) return Results.NotFound();
+            if (!File.Exists(path)) return new FilledForm(null, name, null);
 
             var lines = plan is null ? [] : (await planLines.GetAllAsync()).Where(l => l.PlanId == plan.Id).ToList();
             using var pdf = new PdfFormFiller(path);
             FilledPlanForms.Fill(no, pdf, await grounds.GetGroundAsync(), plan, year, await catalog.GetAsync(), lines);
-            return Results.File(pdf.Save(), "application/pdf", $"Mysl-{no}-{year}-vyplneno.pdf");
-        }).RequireAuthorization(Policies.Manage);
+            return new FilledForm(pdf.Save(), name, null);
+        }
     }
 
     private sealed class Tally

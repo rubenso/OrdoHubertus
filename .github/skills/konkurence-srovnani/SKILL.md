@@ -50,10 +50,11 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Mapa padlých ran | A | – | – | **–** | Jen iHonitba |
 | Integrace GPS obojků (Garmin, Dogtrace) | – | – | A | **–** | Jen Hunterra; závisí na evidenci psů |
 | Livechat | A | – | – | **A** | `ChatService` |
-| Datová schránka | A | – | – | **–** | Jen iHonitba; nejnáročnější (ISDS) |
+| Datová schránka | A | – | – | **A** | Administrace → Datová schránka (`/administrace/datova-schranka`): přístup k ISDS (heslo zašifrované), test přihlášení, odeslání zprávy s přílohami včetně vyplněných Mysl 1–8, seznam přijatých (jen výpis, nestahuje se) a odeslaných. Ověřeno jen na simulované odpovědi, ne na živé schránce |
 | Dokumenty honitby | A | – | – | **A** | `/dokumenty` |
 | Přenos dat z jiné aplikace | A | – | – | **Č** | Máme import z eMyslivosti (Administrace → Migrace dat → eMyslivost, XLSX: členové, poplatkoví lovci, plomby, úlovky, peněžní deník, s kontrolou před importem). Chybí Hunterra |
-| Nastavení upozornění | A | A | A | **Č** | Upozornění na Přehledu; chybí push a e-mail s nastavením |
+| Nastavení upozornění | A | A | A | **Č** | Upozornění na Přehledu; chybí push a e-mail s nastavením. Člen si v Administrace → Můj profil (`/administrace/muj-profil`) nastaví preferovaný kanál a souhlas (e-mail, SMS, WhatsApp, Signal, Messenger); odkazy na komunikátory jen otevírají konverzaci, aplikace sama přes komunikátory neodesílá |
+| Profil člena | – | – | – | **A** | Administrace → Můj profil: vlastní jméno, tituly, telefon, komunikační preference; správce vidí záložku Kontakty členů. Připraveno na další osobní volby (barvy, profilový obrázek, šablona dopisu) |
 | Podpora dronů (DJI, ortofoto) | – | – | A | **–** | Jen Hunterra |
 | Kniha návštěv honitby | – | – | A | **Č** | `/kniha-navstev` (web), zápis ručně; chybí automatická evidence |
 | Vícejazyčná podpora | A | – | A | **–** | Máme jen češtinu |
@@ -86,7 +87,7 @@ Mezery rozdělené podle toho, kolik konkurentů funkci má (čím víc, tím sp
 8. **Lovecké úseky** a **mapa padlých ran**.
 9. **Evidence loveckých psů** (odloženo uživatelem), poté **GPS obojky** (Garmin, Dogtrace).
 10. **Organizátor společných lovů** (průvodce, bezpečnostní protokol, veřejná stránka) a **kniha návštěv**.
-11. **Vícejazyčnost**, **drony**, **datová schránka** (ISDS) až nakonec.
+11. **Vícejazyčnost**, **drony** až nakonec (datová schránka je hotová).
 
 ## Pravidla pro práci s tímto skillem
 
