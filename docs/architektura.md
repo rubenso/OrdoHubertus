@@ -24,7 +24,7 @@ flowchart LR
 
 	subgraph DEMOZ["🧪 Demo (samostatný App Service, Demo__Enabled=true)"]
 		direction TB
-		DEMOWEB["OrdoHuberti.Web v režimu demo<br/>/demo = registrace zájemce<br/>ordohubertus-demo.azurewebsites.net"]
+		DEMOWEB["OrdoHuberti.Web v režimu demo<br/>/demo = registrace zájemce<br/>katalog 6206 honiteb s hranicemi (Data/katalog-honitby.db)"]
 		DEMODB[("vlastní /home/data<br/>ukázkové honitby (DEMO), identity.db")]
 		DEMOWEB --> DEMODB
 	end

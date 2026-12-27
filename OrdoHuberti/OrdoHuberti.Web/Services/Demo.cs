@@ -2,9 +2,9 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Mail;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using OrdoHuberti.Data;
 using OrdoHuberti.Shared.Services;
@@ -69,18 +69,39 @@ public sealed class DemoCatalog
         return m.Success ? Find(m.Groups[1].Value) : null;
     }
 
+    // Soubor vzniká skriptem Data\export-katalog.py z databáze Controlu (honitby i hranice).
+    private static string FilePath => Path.Combine(AppContext.BaseDirectory, "Data", "katalog-honitby.db");
+
+    private static string ConnectionString => new SqliteConnectionStringBuilder { DataSource = FilePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString();
+
+    /// <summary>Hranice honitby (GeoJSON) z katalogu; čte se jen pro vybranou honitbu.</summary>
+    public string? BoundaryOf(string uhulCode)
+    {
+        if (!File.Exists(FilePath)) return null;
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT GeoJson FROM Hranice WHERE UhulCode = $code";
+        command.Parameters.AddWithValue("$code", uhulCode);
+        return command.ExecuteScalar() as string;
+    }
+
     private static IReadOnlyList<DemoGround> Load()
     {
-        var file = Path.Combine(AppContext.BaseDirectory, "Data", "katalog-honitby.json");
-        if (!File.Exists(file)) return [];
-        using var stream = File.OpenRead(file);
-        var rows = JsonSerializer.Deserialize<List<JsonElement[]>>(stream) ?? [];
-        return rows.Select(r =>
+        if (!File.Exists(FilePath)) return [];
+        var list = new List<DemoGround>();
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT UhulCode, Name, AreaHa, Region, District, Municipality, Latitude, Longitude, Zoom FROM Honitba";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
         {
-            var g = new DemoGround(r[0].GetString() ?? "", r[1].GetString() ?? "", r[2].GetDecimal(), r[3].GetString() ?? "", r[4].GetString() ?? "",
-                r[5].GetString() ?? "", r[6].GetDouble(), r[7].GetDouble(), r[8].GetInt32());
-            return g with { Key = Normalize($"{g.Name} {g.Municipality} {g.District} {g.UhulCode}") };
-        }).ToList();
+            var g = new DemoGround(reader.GetString(0), reader.GetString(1), (decimal)reader.GetDouble(2), reader.GetString(3), reader.GetString(4),
+                reader.GetString(5), reader.GetDouble(6), reader.GetDouble(7), reader.GetInt32(8));
+            list.Add(g with { Key = Normalize($"{g.Name} {g.Municipality} {g.District} {g.UhulCode}") });
+        }
+        return list;
     }
 
     internal static string Normalize(string? text)
@@ -156,7 +177,7 @@ public sealed class DemoService
             var tenantName = await UniqueNameAsync(spolek);
             var tenantId = DatabaseSeeder.ProvisionTenant(_factory, new ProvisionRequest(
                 tenantName, null, ground.Name, ground.UhulCode, ground.AreaHa, ground.Latitude, ground.Longitude,
-                hospodar, email, null, MapZoom: ground.Zoom, Region: ground.Region, District: ground.District, Municipality: ground.Municipality));
+                hospodar, email, null, MapZoom: ground.Zoom, BoundaryGeoJson: _catalog.BoundaryOf(ground.UhulCode), Region: ground.Region, District: ground.District, Municipality: ground.Municipality));
 
             try
             {

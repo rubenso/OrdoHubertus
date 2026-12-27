@@ -25,3 +25,6 @@ appsettings.Production.json
 
 # Copilot/VS state
 .vs/
+
+# Katalog honiteb pro demo (export z Controlu)
+!OrdoHuberti/OrdoHuberti.Web/Data/katalog-honitby.db
