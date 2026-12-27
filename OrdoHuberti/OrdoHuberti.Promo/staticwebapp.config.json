@@ -1,4 +1,12 @@
 {
+  "routes": [
+    { "route": "/.auth/*", "allowedRoles": ["anonymous"] },
+    { "route": "/*", "allowedRoles": ["owner"] }
+  ],
+  "responseOverrides": {
+    "401": { "redirect": "/.auth/login/github?post_login_redirect_uri=.referrer", "statusCode": 302 },
+    "403": { "redirect": "/.auth/login/github?post_login_redirect_uri=.referrer", "statusCode": 302 }
+  },
   "globalHeaders": {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
