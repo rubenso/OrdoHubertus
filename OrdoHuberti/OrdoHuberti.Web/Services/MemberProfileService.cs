@@ -21,27 +21,33 @@ public sealed class ProfileInput
     public bool AllowWhatsApp { get; set; }
     public bool AllowSignal { get; set; }
     public bool AllowMessenger { get; set; }
+    public bool AllowTelegram { get; set; }
     public string? WhatsAppNumber { get; set; }
     public string? SignalNumber { get; set; }
     public string? MessengerUser { get; set; }
 }
 
-public sealed record ProfileView(ProfileInput Input, string? Email, MemberRole Role, bool IsManager);
+public sealed record ProfileView(ProfileInput Input, string? Email, MemberRole Role, bool IsManager, bool TelegramAvailable, bool TelegramLinked);
+
+/// <summary>Odkaz na bota pro spárování Telegramu (platí do spárování nebo do vytvoření nového).</summary>
+public sealed record TelegramLink(string Url, string BotName);
 
 /// <summary>Kontakt člena, který povolil alespoň jeden kanál; odkazy jsou jen u povolených kanálů.</summary>
 public sealed record MemberContact(Guid MemberId, string Name, MemberRole Role, ContactChannel Preferred, string? Email, string? Phone,
-    string? WhatsAppLink, string? SignalLink, string? MessengerLink, bool AllowSms);
+    string? WhatsAppLink, string? SignalLink, string? MessengerLink, bool AllowSms, bool Telegram);
 
 /// <summary>Můj profil: člen vidí a upravuje jen sám sebe. Kontakty ostatních členů smí číst jen hospodář nebo předseda.</summary>
 public sealed class MemberProfileService
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ITenantContext _tenant;
+    private readonly TelegramService _telegram;
 
-    public MemberProfileService(IDbContextFactory<AppDbContext> factory, ITenantContext tenant)
+    public MemberProfileService(IDbContextFactory<AppDbContext> factory, ITenantContext tenant, TelegramService telegram)
     {
         _factory = factory;
         _tenant = tenant;
+        _telegram = telegram;
     }
 
     private Guid RequireMemberId(ClaimsPrincipal principal)
@@ -64,10 +70,46 @@ public sealed class MemberProfileService
         {
             FullName = m.FullName, TitleBefore = m.TitleBefore, TitleAfter = m.TitleAfter, Phone = m.Phone,
             PreferredChannel = p.PreferredChannel, AllowEmail = p.AllowEmail, AllowSms = p.AllowSms, AllowWhatsApp = p.AllowWhatsApp,
-            AllowSignal = p.AllowSignal, AllowMessenger = p.AllowMessenger,
+            AllowSignal = p.AllowSignal, AllowMessenger = p.AllowMessenger, AllowTelegram = p.AllowTelegram,
             WhatsAppNumber = p.WhatsAppNumber, SignalNumber = p.SignalNumber, MessengerUser = p.MessengerUser
         };
-        return new ProfileView(input, m.Email, m.Role, Policies.IsManage(m.Role));
+        return new ProfileView(input, m.Email, m.Role, Policies.IsManage(m.Role), _telegram.IsConfigured, p.TelegramChatId is not null);
+    }
+
+    /// <summary>Vytvoří jednorázový odkaz na bota. Člen ho otevře v Telegramu a stiskne Start.</summary>
+    public async Task<TelegramLink> StartTelegramLinkAsync(ClaimsPrincipal principal)
+    {
+        var memberId = RequireMemberId(principal);
+        var tid = _tenant.Current.Id;
+        var bot = await _telegram.BotUsernameAsync() ?? throw new ProfileException("Telegram bot zatím není na serveru nastavený.");
+
+        await using var db = await _factory.CreateDbContextAsync();
+        if (!await db.Members.AnyAsync(x => x.Id == memberId && x.TenantId == tid && !x.IsDeleted)) throw new UnauthorizedAccessException();
+        var p = await db.MemberPreferences.SingleOrDefaultAsync(x => x.MemberId == memberId && x.TenantId == tid);
+        if (p is null)
+        {
+            p = new MemberPreference { TenantId = tid, MemberId = memberId };
+            db.MemberPreferences.Add(p);
+        }
+        p.TelegramLinkCode = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
+        p.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return new TelegramLink(ContactLinks.Telegram(bot, p.TelegramLinkCode), bot);
+    }
+
+    public async Task UnlinkTelegramAsync(ClaimsPrincipal principal)
+    {
+        var memberId = RequireMemberId(principal);
+        var tid = _tenant.Current.Id;
+        await using var db = await _factory.CreateDbContextAsync();
+        var p = await db.MemberPreferences.SingleOrDefaultAsync(x => x.MemberId == memberId && x.TenantId == tid);
+        if (p is null) return;
+        p.TelegramChatId = null;
+        p.TelegramLinkedAt = null;
+        p.TelegramLinkCode = null;
+        p.AllowTelegram = false;
+        p.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
     }
 
     public async Task SaveAsync(ClaimsPrincipal principal, ProfileInput input)
@@ -105,6 +147,7 @@ public sealed class MemberProfileService
         m.Phone = phone;
 
         var p = await db.MemberPreferences.SingleOrDefaultAsync(x => x.MemberId == memberId && x.TenantId == tid);
+        if (input.AllowTelegram && p?.TelegramChatId is null) throw new ProfileException("Telegram: nejdřív ho propojte tlačítkem Propojit Telegram.");
         if (p is null)
         {
             p = new MemberPreference { TenantId = tid, MemberId = memberId };
@@ -116,6 +159,7 @@ public sealed class MemberProfileService
         p.AllowWhatsApp = input.AllowWhatsApp;
         p.AllowSignal = input.AllowSignal;
         p.AllowMessenger = input.AllowMessenger;
+        p.AllowTelegram = input.AllowTelegram;
         p.WhatsAppNumber = whatsapp;
         p.SignalNumber = signal;
         p.MessengerUser = messenger;
@@ -143,8 +187,9 @@ public sealed class MemberProfileService
             var wa = p.AllowWhatsApp ? ContactLinks.WhatsApp(p.WhatsAppNumber ?? m.Phone) : null;
             var sg = p.AllowSignal ? ContactLinks.Signal(p.SignalNumber ?? m.Phone) : null;
             var ms = p.AllowMessenger ? ContactLinks.Messenger(p.MessengerUser) : null;
-            if (email is null && phone is null && wa is null && sg is null && ms is null) continue;
-            list.Add(new MemberContact(m.Id, m.DisplayName, m.Role, p.PreferredChannel, email, phone, wa, sg, ms, phone is not null));
+            var tg = p.AllowTelegram && p.TelegramChatId is not null;
+            if (email is null && phone is null && wa is null && sg is null && ms is null && !tg) continue;
+            list.Add(new MemberContact(m.Id, m.DisplayName, m.Role, p.PreferredChannel, email, phone, wa, sg, ms, phone is not null, tg));
         }
         return list;
     }

@@ -139,9 +139,10 @@
 
             @* Administrace vidí každý přihlášený (Můj profil); správcovské položky jen hospodář a předseda. *@
             <AuthorizeView>
-                <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/muj-profil", "administrace/ciselniky", "administrace/honitby", "zaloha", "administrace/datova-schranka", "administrace/migrace-dat/emyslivost"])">
+                <NavGroup Title="Administrace" Icon="⚙️" Paths="@(["administrace/muj-profil", "administrace/zpravy-clenum", "administrace/ciselniky", "administrace/honitby", "zaloha", "administrace/datova-schranka", "administrace/migrace-dat/emyslivost"])">
                     <NavLink class="nav-link" href="administrace/muj-profil" Match="NavLinkMatch.All">Můj profil</NavLink>
                     <AuthorizeView Policy="@Policies.Manage" Context="manage">
+                        <NavLink class="nav-link" href="administrace/zpravy-clenum" Match="NavLinkMatch.All">Zprávy členům</NavLink>
                         <NavLink class="nav-link" href="administrace/ciselniky" Match="NavLinkMatch.All">Číselníky</NavLink>
                         <AuthorizeView Policy="@Policies.Admin" Context="adm">
                             <NavLink class="nav-link" href="administrace/honitby" Match="NavLinkMatch.All">Honitby</NavLink>
@@ -168,13 +169,6 @@
         }
     </nav>
 
-    @* Diana je zatím jen ve webové aplikaci a jen pro přihlášené. *@
-    @if (!Auth.SupportsInlineLogin)
-    {
-        <AuthorizeView>
-            <DianaPanel />
-        </AuthorizeView>
-    }
 </div>
 
 @code {

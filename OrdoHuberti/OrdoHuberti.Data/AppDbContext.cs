@@ -77,6 +77,7 @@ public class AppDbContext : DbContext
     public DbSet<IsdsAccount> IsdsAccounts => Set<IsdsAccount>();
     public DbSet<IsdsSentMessage> IsdsSentMessages => Set<IsdsSentMessage>();
     public DbSet<MemberPreference> MemberPreferences => Set<MemberPreference>();
+    public DbSet<MessageLog> MessageLogs => Set<MessageLog>();
     public DbSet<SyncStateEntry> SyncState => Set<SyncStateEntry>();
 
     public bool ClientMode => _settings.ClientMode;
@@ -257,7 +258,22 @@ public class AppDbContext : DbContext
             e.Property(x => x.WhatsAppNumber).HasMaxLength(20);
             e.Property(x => x.SignalNumber).HasMaxLength(20);
             e.Property(x => x.MessengerUser).HasMaxLength(50);
+            e.Property(x => x.TelegramLinkCode).HasMaxLength(40);
+            e.HasIndex(x => x.TelegramLinkCode);
+            e.Property(x => x.TelegramLinkedAt).HasConversion(UtcNullableConverter);
             e.Property(x => x.UpdatedAt).HasConversion(UtcConverter);
+        });
+
+        // Záznam o hromadných zprávách členům (jen web, nesynchronizuje se).
+        b.Entity<MessageLog>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.TenantId, x.CreatedAt });
+            e.HasIndex(x => x.BatchId);
+            e.Property(x => x.Subject).HasMaxLength(200);
+            e.Property(x => x.Detail).HasMaxLength(300);
+            e.Property(x => x.CreatedAt).HasConversion(UtcConverter);
         });
 
         b.Entity<ChatMessage>(e =>

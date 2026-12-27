@@ -1,0 +1,31 @@
+@using OrdoHuberti.Shared.Models
+
+@* Ikona a název komunikačního kanálu; barvy odpovídají značkám komunikátorů, aby se kanály poznaly na první pohled. *@
+<span class="d-inline-flex align-items-center gap-2">
+    <MudIcon Icon="@Icon" Style="@("color:" + Tint)" Size="Size.Small" />@if (ShowText) {<span>@Channel.Label()</span>}
+</span>
+
+@code {
+    [Parameter, EditorRequired] public ContactChannel Channel { get; set; }
+    [Parameter] public bool ShowText { get; set; } = true;
+
+    private string Icon => Channel switch
+    {
+        ContactChannel.Email => Icons.Material.Filled.Email,
+        ContactChannel.Sms => Icons.Material.Filled.Sms,
+        ContactChannel.WhatsApp => Icons.Custom.Brands.WhatsApp,
+        ContactChannel.Signal => Icons.Material.Filled.ChatBubble,
+        ContactChannel.Messenger => Icons.Custom.Brands.Facebook,
+        ContactChannel.Telegram => Icons.Custom.Brands.Telegram,
+        _ => Icons.Material.Filled.Chat
+    };
+
+    private string Tint => Channel switch
+    {
+        ContactChannel.WhatsApp => "#25D366",
+        ContactChannel.Signal => "#3A76F0",
+        ContactChannel.Messenger => "#0084FF",
+        ContactChannel.Telegram => "#229ED9",
+        _ => "#5f6368"
+    };
+}

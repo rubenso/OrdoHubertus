@@ -1549,6 +1549,9 @@ namespace OrdoHuberti.Data.Migrations
                     b.Property<bool>("AllowSms")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("AllowTelegram")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("AllowWhatsApp")
                         .HasColumnType("INTEGER");
 
@@ -1566,6 +1569,16 @@ namespace OrdoHuberti.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("TelegramChatId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TelegramLinkCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("TelegramLinkedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("TEXT");
 
@@ -1578,10 +1591,56 @@ namespace OrdoHuberti.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TelegramLinkCode");
+
                     b.HasIndex("TenantId", "MemberId")
                         .IsUnique();
 
                     b.ToTable("MemberPreferences");
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.MessageLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SentByMemberId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
+
+                    b.HasIndex("TenantId", "CreatedAt");
+
+                    b.ToTable("MessageLogs");
                 });
 
             modelBuilder.Entity("OrdoHuberti.Shared.Models.PlanParameter", b =>
@@ -2165,6 +2224,15 @@ namespace OrdoHuberti.Data.Migrations
                 });
 
             modelBuilder.Entity("OrdoHuberti.Shared.Models.MemberPreference", b =>
+                {
+                    b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OrdoHuberti.Shared.Models.MessageLog", b =>
                 {
                     b.HasOne("OrdoHuberti.Shared.Models.Tenant", null)
                         .WithMany()

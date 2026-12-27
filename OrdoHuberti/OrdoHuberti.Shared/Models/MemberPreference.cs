@@ -1,6 +1,6 @@
 namespace OrdoHuberti.Shared.Models;
 
-public enum ContactChannel { Email = 1, Sms = 2, WhatsApp = 3, Signal = 4, Messenger = 5 }
+public enum ContactChannel { Email = 1, Sms = 2, WhatsApp = 3, Signal = 4, Messenger = 5, Telegram = 6 }
 
 public static class ContactChannels
 {
@@ -11,6 +11,7 @@ public static class ContactChannels
         ContactChannel.WhatsApp => "WhatsApp",
         ContactChannel.Signal => "Signal",
         ContactChannel.Messenger => "Messenger",
+        ContactChannel.Telegram => "Telegram",
         _ => c.ToString()
     };
 }
@@ -39,6 +40,13 @@ public class MemberPreference
     public string? SignalNumber { get; set; }
     /// <summary>Uživatelské jméno na Facebooku pro odkaz m.me/…</summary>
     public string? MessengerUser { get; set; }
+
+    public bool AllowTelegram { get; set; }
+    /// <summary>Telegram chat člena; vznikne, když člen otevře odkaz na bota a stiskne Start. Teprve pak lze zprávy odesílat přímo.</summary>
+    public long? TelegramChatId { get; set; }
+    public DateTime? TelegramLinkedAt { get; set; }
+    /// <summary>Jednorázový kód v odkazu na bota (t.me/bot?start=kód); po spárování se maže.</summary>
+    public string? TelegramLinkCode { get; set; }
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

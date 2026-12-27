@@ -52,6 +52,14 @@
     <MobileTabBar />
 </div>
 
+@* Diana je mimo .page a .sidebar, aby nebyla zavřená v jejich vrstvě a ležela nad vším ostatním. Jen web a jen pro přihlášené. *@
+@if (!Auth.SupportsInlineLogin)
+{
+    <AuthorizeView>
+        <DianaPanel />
+    </AuthorizeView>
+}
+
 <div id="blazor-error-ui" data-nosnippet>
     Došlo k neočekávané chybě.
     <a href="." class="reload">Načíst znovu</a>

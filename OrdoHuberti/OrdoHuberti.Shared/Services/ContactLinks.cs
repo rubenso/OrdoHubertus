@@ -55,4 +55,15 @@ public static partial class ContactLinks
         var u = NormalizeMessengerUser(user);
         return u is null ? null : "https://m.me/" + u;
     }
+
+    /// <summary>Odkaz sms:, který v telefonu otevře novú zprávu s předvyplněným textem.</summary>
+    public static string? Sms(string? number, string? text = null)
+    {
+        var n = NormalizeNumber(number);
+        if (n is null) return null;
+        return string.IsNullOrWhiteSpace(text) ? "sms:" + n : "sms:" + n + "?body=" + Uri.EscapeDataString(text);
+    }
+
+    /// <summary>Odkaz na bota, který člena spáruje s jeho chatem (kód je jednorázový).</summary>
+    public static string Telegram(string botUsername, string code) => "https://t.me/" + botUsername + "?start=" + code;
 }

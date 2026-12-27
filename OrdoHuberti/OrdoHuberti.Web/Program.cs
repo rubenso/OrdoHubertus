@@ -107,6 +107,9 @@ builder.Services.AddHttpClient<OrdoHuberti.Web.Services.Isds.IsdsClient>(c =>
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddScoped<OrdoHuberti.Web.Services.Isds.IsdsService>();
 builder.Services.AddScoped<OrdoHuberti.Web.Services.MemberProfileService>();
+builder.Services.AddSingleton<OrdoHuberti.Web.Services.TelegramService>();
+builder.Services.AddHostedService<OrdoHuberti.Web.Services.TelegramLinkWorker>();
+builder.Services.AddScoped<OrdoHuberti.Web.Services.BulkMessageService>();
 builder.Services.AddHostedService<BackupWorker>();
 
 var app = builder.Build();

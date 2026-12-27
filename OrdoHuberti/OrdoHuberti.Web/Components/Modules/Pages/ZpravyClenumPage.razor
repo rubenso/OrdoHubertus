@@ -1,0 +1,339 @@
+@page "/administrace/zpravy-clenum"
+@attribute [Authorize(Policy = Policies.Manage)]
+@using OrdoHuberti.Web.Services
+@inject BulkMessageService Messages
+@inject AuthenticationStateProvider AuthState
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<PageTitle>Zprávy členům</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-1">Zprávy členům</MudText>
+<MudText Color="Color.Secondary" Class="mb-3">
+    Jedna zpráva více členům najednou. Každý člen ji dostane tím způsobem, který si v profilu zvolil a povolil. E-mail a Telegram odešle aplikace sama,
+    u WhatsAppu, Signalu, Messengeru a SMS ji připraví a vy ji odešlete jedním klepnutím v aplikaci komunikátoru.
+</MudText>
+
+@if (!Messages.EmailAvailable)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-2" Dense="true">Server nemá nastavený SMTP, e-mailem se zatím nedá odesílat. Členové s e-mailem jako jediným kanálem budou přeskočeni.</MudAlert>
+}
+@if (!Messages.TelegramAvailable)
+{
+    <MudAlert Severity="Severity.Info" Class="mb-2" Dense="true">Telegram bot zatím není na serveru nastavený (Telegram__BotToken), kanál Telegram se nepoužije.</MudAlert>
+}
+@if (error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => error = null)">@error</MudAlert>
+}
+
+<MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-4" @bind-ActivePanelIndex="tab">
+    <MudTabPanel Text="Nová zpráva">
+        @if (result is not null)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mb-4">
+                <MudText Typo="Typo.h6" Class="mb-1">Výsledek odeslání</MudText>
+                <MudText>Odesláno aplikací: <b>@result.Sent</b>@(result.Manual.Count > 0 ? $" · čeká na vaše odeslání: {result.Manual.Count - manualDone.Count}" : "")</MudText>
+
+                @if (result.Failed.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">
+                        Neodešlo:
+                        @foreach (var f in result.Failed)
+                        {
+                            <div>@f.Name (@f.Channel.Label()): @f.Error</div>
+                        }
+                    </MudAlert>
+                }
+                @if (result.Skipped.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">Přeskočeno (nemají použitelný kontakt): @string.Join(", ", result.Skipped)</MudAlert>
+                }
+
+                @if (result.Manual.Count > 0)
+                {
+                    <MudText Typo="Typo.subtitle1" Class="mt-3 mb-1">K odeslání ručně</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-2">
+                        Odkaz otevře konverzaci v komunikátoru. U WhatsAppu a SMS je text už vložený. U Signalu a Messengeru nejdřív klepněte na Kopírovat text a v konverzaci ho vložte.
+                    </MudText>
+                    <MudTable Items="result.Manual" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm">
+                        <HeaderContent>
+                            <MudTh>Člen</MudTh>
+                            <MudTh>Kanál</MudTh>
+                            <MudTh></MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Člen">@context.Name</MudTd>
+                            <MudTd DataLabel="Kanál"><ChannelLabel Channel="context.Channel" /></MudTd>
+                            <MudTd>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    @if (context.CopyText is not null)
+                                    {
+                                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => Copy(context.CopyText)" StartIcon="@Icons.Material.Filled.ContentCopy">Kopírovat text</MudButton>
+                                    }
+                                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Href="@context.Link" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew">Otevřít</MudButton>
+                                    @if (manualDone.Contains(context.LogId))
+                                    {
+                                        <MudText Color="Color.Success" Typo="Typo.body2">✓ odesláno</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => Done(context.LogId)">Odesláno</MudButton>
+                                    }
+                                </div>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+                <MudButton Variant="Variant.Text" Size="Size.Small" Class="mt-2" OnClick="NewMessage">Napsat další zprávu</MudButton>
+            </MudPaper>
+        }
+
+        <MudGrid>
+            <MudItem xs="12" md="6">
+                <MudTextField T="string" @bind-Value="subject" Label="Předmět" Variant="Variant.Outlined" MaxLength="200" Immediate="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField T="string" @bind-Value="body" Label="Text zprávy" Variant="Variant.Outlined" Lines="6" MaxLength="3500" Immediate="true"
+                              HelperText="Zapište {jmeno} a v každé zprávě se nahradí jménem člena." />
+            </MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.h6" Class="mt-4 mb-2">Komu</MudText>
+        @if (recipients is null)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="SelectAll">Všichni s kontaktem</MudButton>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="SelectNone">Nikdo</MudButton>
+                <MudSelect T="MemberRole?" Value="roleFilter" ValueChanged="SelectRole" Label="Přidat podle funkce" Dense="true" Variant="Variant.Outlined" Style="max-width:240px"
+                           ToStringFunc="@(r => r?.Cz() ?? "")">
+                    @foreach (var r in recipients.Select(x => x.Role).Distinct().OrderBy(x => x))
+                    {
+                        <MudSelectItem T="MemberRole?" Value="@((MemberRole?)r)">@r.Cz()</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                @foreach (var g in SelectedSummary())
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"><ChannelLabel Channel="g.Channel" /> × @g.Count</MudChip>
+                }
+            </div>
+
+            <MudTable Items="recipients" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm" FixedHeader="true" Height="min(50vh, 480px)">
+                <HeaderContent>
+                    <MudTh>Člen</MudTh>
+                    <MudTh>Funkce</MudTh>
+                    <MudTh>Doručí se přes</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Člen">
+                        <MudCheckBox T="bool" Value="selected.Contains(context.MemberId)" ValueChanged="@((bool v) => Toggle(context.MemberId, v))" Disabled="@(context.Channel is null)">@context.Name</MudCheckBox>
+                    </MudTd>
+                    <MudTd DataLabel="Funkce">@context.Role.Cz()</MudTd>
+                    <MudTd DataLabel="Doručí se přes">
+                        @if (context.Channel is { } ch)
+                        {
+                            <ChannelLabel Channel="ch" />
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">nelze: @context.Reason</MudText>
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+
+        <div class="mt-3">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send" OnClick="Send" Disabled="@(busy || selected.Count == 0)">
+                Odeslat (@selected.Count)
+            </MudButton>
+        </div>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Historie">
+        @if (history is null)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (history.Count == 0)
+        {
+            <MudText Color="Color.Secondary">Zatím nebyla odeslána žádná zpráva.</MudText>
+        }
+        else
+        {
+            <MudTable Items="history" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Kdy</MudTh>
+                    <MudTh>Člen</MudTh>
+                    <MudTh>Kanál</MudTh>
+                    <MudTh>Stav</MudTh>
+                    <MudTh>Předmět</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Kdy">@context.CreatedAt.ToLocalTime().ToString("d. M. yyyy H:mm")</MudTd>
+                    <MudTd DataLabel="Člen">@context.MemberName</MudTd>
+                    <MudTd DataLabel="Kanál"><ChannelLabel Channel="context.Channel" /></MudTd>
+                    <MudTd DataLabel="Stav">
+                        @StatusText(context.Status)
+                        @if (context.Status == MessageStatus.Manual)
+                        {
+                            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => DoneFromHistory(context.Id)">Odesláno</MudButton>
+                        }
+                        @if (!string.IsNullOrEmpty(context.Detail)) { <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@context.Detail</MudText> }
+                    </MudTd>
+                    <MudTd DataLabel="Předmět">@context.Subject</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private IReadOnlyList<PlannedRecipient>? recipients;
+    private IReadOnlyList<MessageLogRow>? history;
+    private readonly HashSet<Guid> selected = [];
+    private readonly HashSet<Guid> manualDone = [];
+    private SendResult? result;
+    private MemberRole? roleFilter;
+    private string subject = "";
+    private string body = "";
+    private string? error;
+    private bool busy;
+    private int tab;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Run(async () =>
+        {
+            recipients = await Messages.PreviewAsync(await User());
+            history = await Messages.HistoryAsync(await User());
+        });
+    }
+
+    private async Task<System.Security.Claims.ClaimsPrincipal> User() => (await AuthState.GetAuthenticationStateAsync()).User;
+
+    private async Task Run(Func<Task> action)
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            await action();
+        }
+        catch (MessagingException ex)
+        {
+            error = ex.Message;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            error = "Nemáte oprávnění nebo vypršelo přihlášení. Přihlaste se prosím znovu.";
+        }
+        catch (Exception)
+        {
+            error = "Operace se nezdařila. Zkuste to znovu.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void Toggle(Guid id, bool on)
+    {
+        if (on) selected.Add(id); else selected.Remove(id);
+    }
+
+    private void SelectAll()
+    {
+        foreach (var r in recipients!.Where(r => r.Channel is not null)) selected.Add(r.MemberId);
+    }
+
+    private void SelectNone() => selected.Clear();
+
+    private void SelectRole(MemberRole? role)
+    {
+        if (role is null) return;
+        foreach (var r in recipients!.Where(r => r.Role == role && r.Channel is not null)) selected.Add(r.MemberId);
+        roleFilter = null;
+    }
+
+    private IEnumerable<(ContactChannel Channel, int Count)> SelectedSummary() =>
+        recipients!.Where(r => selected.Contains(r.MemberId) && r.Channel is not null)
+            .GroupBy(r => r.Channel!.Value).OrderBy(g => g.Key).Select(g => (g.Key, g.Count()));
+
+    private async Task Send()
+    {
+        var count = selected.Count;
+        var ok = await Dialogs.ShowMessageBoxAsync("Odeslat zprávu?",
+            $"Zpráva „{subject.Trim()}“ se odešle {count} členům. E-maily a Telegram odejdou hned a nelze je vrátit zpět.",
+            yesText: "Ano, odeslat", cancelText: "Ne");
+        if (ok != true) return;
+
+        await Run(async () =>
+        {
+            result = await Messages.SendAsync(await User(), selected.ToList(), subject, body);
+            manualDone.Clear();
+            history = await Messages.HistoryAsync(await User());
+            Snackbar.Add($"Odesláno aplikací: {result.Sent}.", result.Failed.Count == 0 ? Severity.Success : Severity.Warning);
+        });
+    }
+
+    private void NewMessage()
+    {
+        result = null;
+        subject = "";
+        body = "";
+        selected.Clear();
+    }
+
+    private async Task Copy(string text)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+            Snackbar.Add("Text je ve schránce.", Severity.Success);
+        }
+        catch (JSException)
+        {
+            Snackbar.Add("Text se nepodařilo zkopírovat. Zkopírujte ho ručně z pole Text zprávy.", Severity.Warning);
+        }
+    }
+
+    private async Task Done(Guid logId)
+    {
+        await Run(async () =>
+        {
+            await Messages.MarkDoneAsync(await User(), logId);
+            manualDone.Add(logId);
+            history = await Messages.HistoryAsync(await User());
+        });
+    }
+
+    private async Task DoneFromHistory(Guid logId)
+    {
+        await Run(async () =>
+        {
+            await Messages.MarkDoneAsync(await User(), logId);
+            manualDone.Add(logId);
+            history = await Messages.HistoryAsync(await User());
+        });
+    }
+
+    private static string StatusText(MessageStatus s) => s switch
+    {
+        MessageStatus.Sent => "odesláno",
+        MessageStatus.Manual => "čeká na ruční odeslání",
+        MessageStatus.ManualDone => "odesláno ručně",
+        MessageStatus.Failed => "chyba",
+        MessageStatus.Skipped => "přeskočeno",
+        _ => s.ToString()
+    };
+}
