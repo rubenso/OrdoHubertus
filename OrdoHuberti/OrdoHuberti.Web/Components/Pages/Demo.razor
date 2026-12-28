@@ -21,7 +21,14 @@
         {
             <div class="alert alert-success">
                 <strong>Demo je připravené.</strong>
-                Je v něm vaše honitba a vymyšlená ukázková data (členové, úlovky, akce, plány…). Platí @Options.ActiveDays dní, pak se přihlášení pozastaví a data se smažou.
+                @if (result.SampleData)
+                {
+                    <text>Je v něm vaše honitba a vymyšlená ukázková data (členové, úlovky, akce, plány…). Platí @Options.ActiveDays dní, pak se přihlášení pozastaví a data se smažou.</text>
+                }
+                else
+                {
+                    <text>Je v něm vaše honitba a hospodář, bez ukázkových dat. Platí @Options.ActiveDays dní; při objednání ostré verze vaše údaje převedeme, jinak se pak smažou.</text>
+                }
             </div>
             @if (result.MailSent)
             {
@@ -53,7 +60,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="spolek">Název spolku</label>
-                    <InputText id="spolek" class="form-control" @bind-Value="Input.SpolekName" />
+                    <InputText id="spolek" class="form-control" placeholder="např. Myslivecký spolek Dírná" @bind-Value="Input.SpolekName" />
                     <ValidationMessage For="() => Input.SpolekName" class="text-danger" />
                 </div>
                 <div class="mb-3">
@@ -70,9 +77,14 @@
                     <label for="web">Web</label>
                     <InputText id="web" tabindex="-1" autocomplete="off" @bind-Value="Input.Web" />
                 </div>
+                <div class="form-check mb-2">
+                    <InputCheckbox id="empty" class="form-check-input" @bind-Value="Input.EmptyStart" />
+                    <label class="form-check-label" for="empty">Začít s prázdnou honitbou (bez ukázkových dat)</label>
+                    <div class="form-text">Bez zaškrtnutí dostanete honitbu naplněnou ukázkovými daty (členové, úlovky, akce, plány…). S zaškrtnutím zadáte vlastní údaje a ty při objednání převedeme do ostré verze.</div>
+                </div>
                 <div class="form-check mb-3">
                     <InputCheckbox id="consent" class="form-check-input" @bind-Value="Input.Consent" />
-                    <label class="form-check-label" for="consent">Rozumím, že jde o ukázku s vymyšlenými daty, která platí @Options.ActiveDays dní a poté se smaže.</label>
+                    <label class="form-check-label" for="consent">Rozumím, že jde o ukázku, která platí @Options.ActiveDays dní a poté se smaže, pokud si neobjednám ostrou verzi. Ukázková data jsou vymyšlená.</label>
                     <ValidationMessage For="() => Input.Consent" class="text-danger" />
                 </div>
                 <button type="submit" class="btn btn-primary w-100">Založit demo</button>
@@ -104,7 +116,7 @@
 
         var ip = HttpContext?.Connection.RemoteIpAddress?.ToString();
         result = await Signups.RegisterAsync(
-            new DemoRequest(Input.Honitba, Input.SpolekName, Input.HospodarName, Input.Email, Input.Consent), ip, Nav.BaseUri);
+            new DemoRequest(Input.Honitba, Input.SpolekName, Input.HospodarName, Input.Email, Input.Consent, !Input.EmptyStart), ip, Nav.BaseUri);
     }
 
     private sealed class DemoModel
@@ -123,6 +135,8 @@
         public string Email { get; set; } = "";
 
         public string? Web { get; set; }
+
+        public bool EmptyStart { get; set; }
 
         [Range(typeof(bool), "true", "true", ErrorMessage = "Potvrďte podmínky dema.")]
         public bool Consent { get; set; }

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using OrdoHuberti.Shared.Services;
 
 namespace OrdoHuberti.Web.Services;
@@ -48,7 +49,7 @@ public sealed class PasswordLinks
         }
 
         var token = await users.GeneratePasswordResetTokenAsync(user);
-        var link = Link(appUrl, user.Email!, token);
+        var link = Link(appUrl, user.Id, token);
         var baseUrl = Base(appUrl);
 
         var body = isNewAccount
@@ -62,6 +63,23 @@ public sealed class PasswordLinks
               $"Pokud jste o to nežádali, tento e-mail ignorujte.{Environment.NewLine}";
 
         return await _mailer.SendMessageAsync(user.Email!, isNewAccount ? "Přístup do aplikace OrdoHuberti" : "Nastavení hesla – OrdoHuberti", body);
+    }
+
+    /// <summary>Rozbalí klíč z odkazu (id uživatele a token) na e-mail účtu a token; neplatný klíč vrací null.</summary>
+    public async Task<(string Email, string Token)?> ResolveAsync(string? key)
+    {
+        if (string.IsNullOrEmpty(key)) return null;
+        string text;
+        try { text = System.Text.Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(key)); }
+        catch (FormatException) { return null; }
+
+        var split = text.IndexOf(':');
+        if (split <= 0 || split == text.Length - 1) return null;
+
+        await using var scope = _scopes.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = await users.FindByIdAsync(text[..split]);
+        return user?.Email is null ? null : (user.Email, text[(split + 1)..]);
     }
 
     public async Task<IdentityResult> ResetAsync(string email, string token, string newPassword)
@@ -86,6 +104,6 @@ public sealed class PasswordLinks
 
     private static string Base(string appUrl) => appUrl.EndsWith('/') ? appUrl : appUrl + "/";
 
-    private static string Link(string appUrl, string email, string token) =>
-        $"{Base(appUrl)}nastavit-heslo?email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}";
+    private static string Link(string appUrl, string userId, string token) =>
+        $"{Base(appUrl)}nastavit-heslo?k={WebEncoders.Base64UrlEncode(System.Text.Encoding.UTF8.GetBytes(userId + ":" + token))}";
 }

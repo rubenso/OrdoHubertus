@@ -120,10 +120,10 @@ public sealed class DemoCatalog
     }
 }
 
-public sealed record DemoRequest(string? Honitba, string? SpolekName, string? HospodarName, string? Email, bool Consent);
+public sealed record DemoRequest(string? Honitba, string? SpolekName, string? HospodarName, string? Email, bool Consent, bool SampleData = true);
 
 /// <summary>Výsledek registrace: chyba, nebo e-mail s odkazem (MailSent), nebo jednorázově zobrazené heslo.</summary>
-public sealed record DemoResult(string? Error, string? Email = null, bool MailSent = false, string? Password = null, DateTime? ExpiresAt = null);
+public sealed record DemoResult(string? Error, string? Email = null, bool MailSent = false, string? Password = null, DateTime? ExpiresAt = null, bool SampleData = true);
 
 public sealed class DemoService
 {
@@ -187,7 +187,7 @@ public sealed class DemoService
 
             try
             {
-                TestDataSeeder.Seed(_factory, tenantId);
+                if (request.SampleData) TestDataSeeder.Seed(_factory, tenantId);
 
                 Guid? memberId;
                 await using (var db = await _factory.CreateDbContextAsync())
@@ -207,11 +207,11 @@ public sealed class DemoService
                 if (_links.IsConfigured)
                 {
                     var error = await _links.SendAsync(email, appUrl, isNewAccount: true);
-                    if (error is null) return new(null, email, MailSent: true, ExpiresAt: expires);
+                    if (error is null) return new(null, email, MailSent: true, ExpiresAt: expires, SampleData: request.SampleData);
                     _log.LogWarning("Odkaz pro demo se nepodařilo odeslat: {Error}", error);
                 }
 
-                return new(null, email, Password: password, ExpiresAt: expires);
+                return new(null, email, Password: password, ExpiresAt: expires, SampleData: request.SampleData);
             }
             catch (Exception ex)
             {
