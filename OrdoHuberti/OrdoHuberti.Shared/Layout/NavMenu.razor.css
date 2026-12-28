@@ -31,6 +31,12 @@
     text-align: center;
 }
 
+.nav-ico.sub {
+    width: 1.2rem;
+    margin-right: 0.4rem;
+    font-size: 0.9em;
+}
+
 .nav-item {
     font-size: 0.9rem;
     padding-bottom: 0.5rem;

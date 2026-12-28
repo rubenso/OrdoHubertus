@@ -13,5 +13,5 @@
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'none'"
   },
-  "navigationFallback": { "rewrite": "/index.html", "exclude": ["/*.{png,css,ico,svg}"] }
+  "navigationFallback": { "rewrite": "/index.html", "exclude": ["/*.{png,css,ico,svg,woff2}"] }
 }

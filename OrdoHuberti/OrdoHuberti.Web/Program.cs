@@ -199,6 +199,13 @@ if (isDemo)
         return to is null ? Results.NotFound() : Results.Ok(new { expiresAt = to });
     });
     admin.MapDelete("/signups/{id:guid}", async (Guid id, DemoService demo) => await demo.DeleteAsync(id) ? Results.NoContent() : Results.NotFound());
+    admin.MapGet("/signups/{id:guid}/export", async (Guid id, DemoService demo) =>
+    {
+        var path = await demo.ExportAsync(id);
+        if (path is null) return Results.NotFound();
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.DeleteOnClose);
+        return Results.File(stream, "application/vnd.sqlite3", "honitba.db");
+    });
 }
 
 app.MapRazorComponents<App>()

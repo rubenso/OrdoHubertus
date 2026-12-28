@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OrdoHuberti – aplikace pro myslivecké hospodaření</title>
   <meta name="description" content="OrdoHuberti: web pro hospodáře a mobilní aplikace pro myslivce. Evidence úlovků a plomb, mapa honitby, plán chovu a lovu, měsíční hlášení a tiskopisy Mysl na jednom místě.">
-  <meta name="theme-color" content="#183d2e">
+  <meta name="theme-color" content="#f7f6f0">
   <meta property="og:title" content="OrdoHuberti – řád v honitbě">
   <meta property="og:description" content="Evidence, mapa honitby a hlášení pro myslivecké spolky. Web pro hospodáře, mobil pro myslivce.">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.png">
+  <link rel="preload" href="fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -95,15 +97,15 @@
     <h2><svg class="ico"><use href="#spruce"/></svg> Vše, co hospodář eviduje</h2>
     <p class="sub">Od zápisu úlovku po měsíční hlášení. Bez přepisování z lístečků.</p>
     <div class="grid">
-      <article class="card"><h3>Lovecký deník a úlovky</h3><p>Zápis úlovku s druhem, pohlavím, věkem a místem. Přehled pro hospodáře s filtry.</p></article>
+      <article class="card big w4"><h3>Lovecký deník a úlovky</h3><p>Zápis úlovku s druhem, pohlavím, věkem a místem. Přehled pro hospodáře s filtry.</p></article>
       <article class="card"><h3>Plomby</h3><p>Přehled vydaných a využitých plomb. Hospodář vidí, kdo a kdy plombu použil.</p></article>
       <article class="card"><h3>Plán chovu a lovu</h3><p>Plnění plánu podle druhů zvěře a tříd. Víte, kolik zbývá ulovit.</p></article>
       <article class="card"><h3>Měsíční hlášení a Mysl</h3><p>Hlášení a tiskopisy Mysl se vyplní z dat, která v aplikaci už máte.</p></article>
       <article class="card"><h3>Mapa honitby</h3><p>Hranice honitby, kazatelny, posedy, krmelce a další body zájmu na jedné mapě.</p></article>
       <article class="card"><h3>Stavy a sčítání zvěře</h3><p>Stavy zvěře, uhynulá zvěř, škody a krmení. Podklady pro plánování.</p></article>
-      <article class="card"><h3>Akce a společné lovy</h3><p>Pozvánky, přehled akcí, leče a brigády. Členové vědí, kdy a kde.</p></article>
-      <article class="card"><h3>Povolenky hostů a pokladna</h3><p>Evidence povolenek hostů, hospodaření spolku a dokumenty ke stažení.</p></article>
-      <article class="card"><h3>Členové a role</h3><p>Hospodář, správce a myslivec vidí a upravují jen to, co jim patří.</p></article>
+      <article class="card w4"><h3>Akce a společné lovy</h3><p>Pozvánky, přehled akcí, leče a brigády. Členové vědí, kdy a kde.</p></article>
+      <article class="card w2"><h3>Povolenky hostů a pokladna</h3><p>Evidence povolenek hostů, hospodaření spolku a dokumenty ke stažení.</p></article>
+      <article class="card w2"><h3>Členové a role</h3><p>Hospodář, správce a myslivec vidí a upravují jen to, co jim patří.</p></article>
     </div>
   </div>
 </section>
@@ -138,11 +140,11 @@
     </div>
 
     <div class="grid extra">
-      <article class="card star"><h3>Diana, asistentka v aplikaci</h3><p>Napíšete, co chcete. Diana vás přesměruje, předvyplní formulář nebo odpoví z dat spolku. Respektuje oprávnění a nepotřebuje externí AI.</p></article>
+      <article class="card star diana w2"><div class="avatar" aria-hidden="true">D</div><div><h3>Diana, asistentka v aplikaci</h3><p>Napíšete, co chcete. Diana vás přesměruje, předvyplní formulář nebo odpoví z dat spolku. Respektuje oprávnění a nepotřebuje externí AI. V aplikaci se otevře v bočním panelu, takže vidíte mapu nebo rozpracovaný formulář.</p><span class="ask">Zeptat se Diany</span></div></article>
       <article class="card star"><h3>Co smím dnes lovit</h3><p>Přehled ukáže druhy zvěře, které lze dnes v honitbě lovit podle dob lovu, a hned vedle předpověď počasí pro střed honitby.</p></article>
       <article class="card star"><h3>Honitba z katalogu</h3><p>Při zakládání převezmeme hranici, střed mapy, kraj, okres, obec i držitele z katalogu honiteb. Nic se nepřepisuje ručně.</p></article>
       <article class="card star"><h3>Vyplněné tiskopisy z úlovků</h3><p>Měsíční hlášení Mysl 8 a tiskopisy plánů se vyplní z úlovků a ze zařazení zvěře. Výstupem je hotové PDF.</p></article>
-      <article class="card star"><h3>Sdílení polohy členů</h3><p>Každý člen má na mapě svou barvu a trasu. Radar ukáže vzdálenost a směr kolegů. Mimo hon si polohu zapínáte sami a za hranicí honitby se vypne. Hospodář může zahájit akci a pak ji nikdo nevypne.</p></article>
+      <article class="card star w2"><h3>Sdílení polohy členů</h3><p>Každý člen má na mapě svou barvu a trasu. Radar ukáže vzdálenost a směr kolegů. Mimo hon si polohu zapínáte sami a za hranicí honitby se vypne. Hospodář může zahájit akci a pak ji nikdo nevypne.</p></article>
       <article class="card star"><h3>Datová schránka</h3><p>Z aplikace odešlete úřadu vyplněné tiskopisy Mysl 1–3 a 8 i další přílohy a vidíte přehled přijatých a odeslaných zpráv. Heslo se ukládá zašifrované. Odesílání zatím ověřujeme, začněte v testovacím prostředí.</p></article>
       <article class="card star"><h3>Přechod z eMyslivosti</h3><p>Export z eMyslivosti nahrajete a průvodce vás provede importem: členové, poplatkoví lovci, plomby, úlovky a peněžní deník. Před zápisem vidíte kontrolu, co kam půjde.</p></article>
       <article class="card star"><h3>Můj profil a komunikace</h3><p>Každý člen si upraví své údaje a určí, jak ho má spolek kontaktovat: e-mail, Telegram, SMS, WhatsApp, Signal nebo Messenger. Hospodář vidí jen povolené kanály a jedním klepnutím otevře konverzaci.</p></article>

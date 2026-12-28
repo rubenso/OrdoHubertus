@@ -260,6 +260,69 @@ public sealed class DemoService
         return signup.ExpiresAt;
     }
 
+    /// <summary>
+    /// Vytvoří samostatnou SQLite databázi jen s touto honitbou (včetně všech dat). Vrací cestu k dočasnému souboru, který má volající po použití smazat.
+    /// Slouží k převodu dema na ostrou verzi.
+    /// </summary>
+    public async Task<string?> ExportAsync(Guid id)
+    {
+        DemoSignup? signup;
+        await using (var scope = _scopes.CreateAsyncScope())
+            signup = await scope.ServiceProvider.GetRequiredService<AuthDbContext>().DemoSignups.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (signup is null) return null;
+
+        var path = Path.Combine(Path.GetTempPath(), "demo-export-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            await using var db = await _factory.CreateDbContextAsync();
+            // Cesta je naše (dočasný soubor s náhodným názvem), ne vstup uživatele.
+            await db.Database.ExecuteSqlRawAsync("VACUUM INTO '" + path.Replace("'", "''") + "'");
+
+            var tenanted = db.Model.GetEntityTypes()
+                .Where(e => e.GetTableName() is { } t && t != "Tenants" && e.FindProperty("TenantId") is not null)
+                .Select(e => (Table: e.GetTableName()!, Column: e.FindProperty("TenantId")!.GetColumnName()))
+                .Distinct().ToList();
+            // Vlastněné tabulky bez TenantId (např. účasti na akcích) se čistí podle rodiče.
+            var children = db.Model.GetEntityTypes()
+                .Where(e => e.GetTableName() is { } t && t != "Tenants" && e.FindProperty("TenantId") is null)
+                .SelectMany(e => e.GetForeignKeys().Select(fk => (Table: e.GetTableName()!, Column: fk.Properties[0].GetColumnName(),
+                    Parent: fk.PrincipalEntityType.GetTableName()!, Key: fk.PrincipalKey.Properties[0].GetColumnName())))
+                .Where(x => x.Parent != "Tenants")
+                .Distinct().ToList();
+
+            var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+            await using (connection)
+            {
+                await connection.OpenAsync();
+                foreach (var (table, column) in tenanted)
+                {
+                    await using var cmd = connection.CreateCommand();
+                    cmd.CommandText = "DELETE FROM \"" + table + "\" WHERE \"" + column + "\" <> $id";
+                    cmd.Parameters.AddWithValue("$id", signup.TenantId.ToString().ToUpperInvariant());
+                    await cmd.ExecuteNonQueryAsync();
+                }
+                await using (var cmd = connection.CreateCommand())
+                {
+                    cmd.CommandText = "DELETE FROM \"Tenants\" WHERE \"Id\" <> $id";
+                    cmd.Parameters.AddWithValue("$id", signup.TenantId.ToString().ToUpperInvariant());
+                    await cmd.ExecuteNonQueryAsync();
+                }
+                foreach (var (table, column, parent, key) in children)
+                {
+                    await using var cmd = connection.CreateCommand();
+                    cmd.CommandText = "DELETE FROM \"" + table + "\" WHERE \"" + column + "\" NOT IN (SELECT \"" + key + "\" FROM \"" + parent + "\")";
+                    await cmd.ExecuteNonQueryAsync();
+                }
+            }
+            return path;
+        }
+        catch
+        {
+            try { File.Delete(path); } catch (IOException) { }
+            throw;
+        }
+    }
+
     public async Task<bool> DeleteAsync(Guid id)
     {
         await using var scope = _scopes.CreateAsyncScope();

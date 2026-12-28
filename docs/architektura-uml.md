@@ -13,10 +13,10 @@ flowchart LR
   end
 
   subgraph Azure["Azure rg-ordohubertus (Sweden Central)"]
-	Prod["Web ordohubertus-5980<br/>Blazor Server + Sync API"]
-	Demo["Web ordohubertus-demo<br/>Demo__Enabled, /api/demo-admin"]
-	Promo["App Service ordohubertus-promo<br/>Node, omezeno na IP"]
-	SWA["Static Web App ordohuberti-promo<br/>(původní, zamčená GitHub loginem)"]
+	Prod["Web ordohubertus-5980<br/>Blazor Server + Sync API<br/>https://ordohubertus-5980.azurewebsites.net"]
+	Demo["Web ordohubertus-demo<br/>Demo__Enabled, /api/demo-admin<br/>https://ordohubertus-demo-cqfebyfnc3hjdfcp.swedencentral-01.azurewebsites.net"]
+	Promo["App Service ordohubertus-promo<br/>Node, omezeno na IP<br/>https://ordohubertus-promo.azurewebsites.net"]
+	SWA["Static Web App ordohuberti-promo<br/>(původní, zamčená GitHub loginem)<br/>https://orange-smoke-08b820510.8.azurestaticapps.net"]
   end
 
   subgraph Lokalne["Lokální operátor"]
@@ -32,13 +32,25 @@ flowchart LR
   Browser --> Demo
   Browser --> Promo
   WPF --> Control
-  Control -- "Bearer Demo__AdminKey" --> Demo
+  Control -- "HTTPS + admin klíč" --> Demo
   GH -- "deploy" --> Prod
   GH -- "deploy" --> Demo
   Prod --> ISDS
   Prod --> MSG
   Demo --> MSG
+
+  click Prod "https://ordohubertus-5980.azurewebsites.net" _blank
+  click Demo "https://ordohubertus-demo-cqfebyfnc3hjdfcp.swedencentral-01.azurewebsites.net" _blank
+  click Promo "https://ordohubertus-promo.azurewebsites.net" _blank
+  click SWA "https://orange-smoke-08b820510.8.azurestaticapps.net" _blank
 ```
+
+Odkazy (v prohlížeči jdou uzly diagramu proklikat; na GitHubu použij tento seznam):
+
+- [Produkce](https://ordohubertus-5980.azurewebsites.net)
+- [Demo](https://ordohubertus-demo-cqfebyfnc3hjdfcp.swedencentral-01.azurewebsites.net)
+- [Promo](https://ordohubertus-promo.azurewebsites.net) (jen z povolené IP)
+- [Původní Static Web App](https://orange-smoke-08b820510.8.azurestaticapps.net) (zamčená GitHub loginem)
 
 ## 2) Projekty řešení
 
