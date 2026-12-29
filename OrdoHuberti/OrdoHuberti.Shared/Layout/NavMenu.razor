@@ -42,9 +42,13 @@
         }
 
         <AuthorizeView Policy="@Policies.FullMember">
-            <NavGroup Title="Úlovky a plán" Icon="🦌" Paths="@(Auth.SupportsInlineLogin ? new[] { "ulovky" } : new[] { "ulovky", "plomby" })">
+            <NavGroup Title="Úlovky a plán" Icon="🦌" Paths="@(Auth.SupportsInlineLogin ? new[] { "ulovky", "plomby-mobil" } : new[] { "ulovky", "plomby" })">
                 <NavLink class="nav-link" href="ulovky" Match="NavLinkMatch.All"><span class="nav-ico sub" aria-hidden="true">📖</span> Lovecký deník</NavLink>
                 <a class="nav-link" href="ulovky?pridat=1"><span class="nav-ico sub" aria-hidden="true">➕</span> Zapsat úlovek</a>
+                @if (Auth.SupportsInlineLogin)
+                {
+                    <NavLink class="nav-link" href="plomby-mobil" Match="NavLinkMatch.All"><span class="nav-ico sub" aria-hidden="true">🏷️</span> Plomby</NavLink>
+                }
                 @if (!Auth.SupportsInlineLogin)
                 {
                     <NavGroup Title="Plomby" Icon="🏷️" Paths="@(["plomby"])">

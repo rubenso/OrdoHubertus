@@ -20,6 +20,9 @@ public sealed class TenantChangedException : Exception
 public sealed class LocalSyncStore
 {
     private const string LastServerTimeKey = "LastServerTime";
+
+    // Značka, že zařízení už stáhlo plomby; starší instalace jednou stáhnou vše znovu.
+    private const string TagsPulledKey = "GameTagsPulled";
     private static readonly TimeSpan Overlap = TimeSpan.FromSeconds(10);
 
     private readonly IDbContextFactory<AppDbContext> _factory;
@@ -82,6 +85,7 @@ public sealed class LocalSyncStore
         await db.Database.ExecuteSqlRawAsync("DELETE FROM HarvestPhotos");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Records");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM PlanItems");
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM GameTags");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM GameSeasons");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Points");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Grounds");
@@ -112,7 +116,7 @@ public sealed class LocalSyncStore
     public async Task<(SyncRequest Request, SentSnapshot Snapshot)> BuildRequestAsync()
     {
         await using var db = await _factory.CreateDbContextAsync();
-        var last = await db.Tenants.AnyAsync() ? await GetLastServerTimeAsync() : null;
+        var last = await db.Tenants.AnyAsync() && await db.SyncState.AnyAsync(x => x.Key == TagsPulledKey) ? await GetLastServerTimeAsync() : null;
         var snap = new SentSnapshot();
         var req = new SyncRequest { Since = last is null ? null : last.Value - Overlap };
         var c = req.Changes;
@@ -159,6 +163,11 @@ public sealed class LocalSyncStore
         var applier = new Applier(db, snapshot);
         var received = await applier.ApplyAsync(resp);
         await SetLastServerTimeAsync(db, resp.ServerTime);
+        if (!await db.SyncState.AnyAsync(x => x.Key == TagsPulledKey))
+        {
+            db.SyncState.Add(new SyncStateEntry { Key = TagsPulledKey, Value = "1" });
+            await db.SaveChangesAsync();
+        }
         _tenant.Refresh();
         return received;
     }
@@ -222,6 +231,11 @@ public sealed class LocalSyncStore
                 d.LegalStatus = s.LegalStatus; d.PlanGroup = s.PlanGroup; d.IsProtected = s.IsProtected; d.CausesDamage = s.CausesDamage;
                                 d.HuntFromDay = s.HuntFromDay; d.HuntFromMonth = s.HuntFromMonth; d.HuntToDay = s.HuntToDay; d.HuntToMonth = s.HuntToMonth; d.HuntNote = s.HuntNote;
             });
+            await ApplySimpleAsync(c.GameTags, _db.GameTags, (d, s) =>
+            {
+                d.Number = s.Number; d.Year = s.Year; d.SpeciesName = s.SpeciesName; d.Note = s.Note;
+                d.MemberId = s.MemberId is { } m && _memberIds.Contains(m) ? m : null;
+            }, prepare: t => { if (t.MemberId is { } m && !_memberIds.Contains(m)) t.MemberId = null; });
             await ApplySimpleAsync(c.Points, _db.Points, (d, s) =>
             {
                 d.Name = s.Name; d.Type = s.Type; d.Latitude = s.Latitude; d.Longitude = s.Longitude; d.Note = s.Note;

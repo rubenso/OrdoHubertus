@@ -25,7 +25,7 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Deník prohlížitele | A | – | A | **A** | Pole prohlížitele u úlovku |
 | Tisk štítků k trofejím | A | – | – | **–** | Č: tisk z úlovku (`HarvestPrints`, web, Lovecký deník → tisk); chybí úřední vzor a PDF |
 | Lístek o původu zvěře | A | – | – | **–** | Č: tisk z úlovku (`HarvestPrints`, web); chybí úřední vzor a PDF |
-| Správa plomb | A | A | A | **A** | `/plomby`, rozsah, přidělení členu |
+| Správa plomb | A | A | A | **A** | `/plomby`, rozsah, přidělení členu; mobil: přehled `/plomby-mobil` (jen čtení, filtr Moje/Skladem/Přidělené/Použité) a výběr plomby při zápisu úlovku (plomby se do zařízení stahují synchronizací, `ChangeSet.GameTags`) |
 | Formulář „Seznam využitých plomb“ | A | – | – | **A** | `/plomby/vyuzite` |
 | Generování povolenky | A | A | A | **A** | Tisk z `/povolenky` (`PermitPrints`, web) |
 | Tisk povolenky (formát karty) | A | A | A | **A** | Karta 85,6 × 54 mm a podmínky, tisk z prohlížeče |

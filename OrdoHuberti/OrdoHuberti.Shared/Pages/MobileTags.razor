@@ -1,0 +1,137 @@
+@page "/plomby-mobil"
+@attribute [Authorize(Policy = Policies.FullMember)]
+@inject ICrudService<GameTag> Tags
+@inject IHarvestService Harvest
+@inject IMemberService Members
+@inject IGameCatalogService Catalog
+
+<PageTitle>Plomby</PageTitle>
+
+@* Přehled plomb pro mobilní aplikaci (jen ke čtení); naskladnění a přidělení dělá hospodář ve webu. *@
+<div class="t-head">
+    <MudText Typo="Typo.h5" HtmlTag="h1">🏷️ Plomby</MudText>
+    <span class="t-count">@visible.Count z @all.Count</span>
+</div>
+
+<div class="t-sum">
+    <span class="t-sum-item ok"><strong>@Count(TagStatus.InStock)</strong> skladem</span>
+    <span class="t-sum-item info"><strong>@Count(TagStatus.Assigned)</strong> přidělené</span>
+    <span class="t-sum-item"><strong>@Count(TagStatus.Used)</strong> použité</span>
+</div>
+
+<div class="t-filter">
+    <button type="button" class="t-chip @(filter == Filter.Mine ? "on" : null)" @onclick="() => filter = Filter.Mine">Moje</button>
+    <button type="button" class="t-chip @(filter == Filter.All ? "on" : null)" @onclick="() => filter = Filter.All">Všechny</button>
+    <button type="button" class="t-chip @(filter == Filter.InStock ? "on" : null)" @onclick="() => filter = Filter.InStock">Skladem</button>
+    <button type="button" class="t-chip @(filter == Filter.Assigned ? "on" : null)" @onclick="() => filter = Filter.Assigned">Přidělené</button>
+    <button type="button" class="t-chip @(filter == Filter.Used ? "on" : null)" @onclick="() => filter = Filter.Used">Použité</button>
+</div>
+
+<MudTextField T="string" @bind-Value="search" Immediate="true" Placeholder="Hledat číslo, druh nebo člena" Variant="Variant.Outlined" Margin="Margin.Dense"
+              Clearable="true" Class="mb-2" />
+
+@if (all.Count == 0)
+{
+    <MudText Color="Color.Secondary">Zatím nejsou zavedené žádné plomby. Po synchronizaci se tu objeví plomby, které naskladnil hospodář.</MudText>
+}
+else if (visible.Count == 0)
+{
+    <MudText Color="Color.Secondary">Žádná plomba neodpovídá filtru.</MudText>
+}
+else
+{
+    <div class="t-list">
+        @foreach (var t in visible)
+        {
+            var status = StatusOf(t);
+            var rec = UsedBy(t);
+            <div class="t-card @StatusClass(status)">
+                <div class="t-row">
+                    <strong>@t.Number</strong>
+                    <span class="t-state @StatusClass(status)">@StatusText(status)</span>
+                </div>
+                <div class="t-meta">
+                    <span>@t.Year</span>
+                    @if (!string.IsNullOrWhiteSpace(t.SpeciesName)) { <span>@t.SpeciesName</span> }
+                    @if (HolderOf(t) is { } holder) { <span>👤 @holder</span> }
+                </div>
+                @if (rec is not null)
+                {
+                    <div class="t-use">🦌 @rec.Date.ToString("d. M. yyyy"), @lookup.Species(rec.GameId)</div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private enum TagStatus { InStock, Assigned, Used }
+    private enum Filter { Mine, All, InStock, Assigned, Used }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<GameTag> all = new();
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private GameLookup lookup = GameLookup.Empty;
+    private Dictionary<string, HarvestRecord> used = new(StringComparer.CurrentCultureIgnoreCase);
+    private Guid? myId;
+    private Filter filter = Filter.Mine;
+    private string? search;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        myId = user?.GetMemberId();
+        members = await Members.GetAllAsync();
+        lookup = await Catalog.GetAsync();
+        foreach (var r in await Harvest.GetTaggedRecordsAsync()) used.TryAdd(r.TagNumber!.Trim(), r);
+        all = (await Tags.GetAllAsync()).Where(t => !t.IsDeleted)
+            .OrderByDescending(t => t.Year).ThenBy(t => t.Number, StringComparer.CurrentCultureIgnoreCase).ToList();
+        // Člen bez přidělených plomeb rovnou uvidí všechny.
+        if (myId is null || !all.Any(t => t.MemberId == myId)) filter = Filter.All;
+    }
+
+    private IReadOnlyList<GameTag> visible => all.Where(Matches).ToList();
+
+    private bool Matches(GameTag t)
+    {
+        var s = StatusOf(t);
+        var ok = filter switch
+        {
+            Filter.Mine => myId is not null && t.MemberId == myId,
+            Filter.InStock => s == TagStatus.InStock,
+            Filter.Assigned => s == TagStatus.Assigned,
+            Filter.Used => s == TagStatus.Used,
+            _ => true,
+        };
+        if (!ok) return false;
+        if (string.IsNullOrWhiteSpace(search)) return true;
+        var q = search.Trim();
+        return t.Number.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+            || (t.SpeciesName?.Contains(q, StringComparison.CurrentCultureIgnoreCase) ?? false)
+            || (HolderOf(t)?.Contains(q, StringComparison.CurrentCultureIgnoreCase) ?? false);
+    }
+
+    private HarvestRecord? UsedBy(GameTag t) => used.GetValueOrDefault(t.Number.Trim());
+
+    private TagStatus StatusOf(GameTag t) =>
+        UsedBy(t) is not null ? TagStatus.Used : t.MemberId is not null ? TagStatus.Assigned : TagStatus.InStock;
+
+    private int Count(TagStatus s) => all.Count(t => StatusOf(t) == s);
+
+    private string? HolderOf(GameTag t) => t.MemberId is { } id ? members.FirstOrDefault(m => m.Id == id)?.DisplayName : null;
+
+    private static string StatusText(TagStatus s) => s switch
+    {
+        TagStatus.Used => "Použitá",
+        TagStatus.Assigned => "Přidělená",
+        _ => "Skladem",
+    };
+
+    private static string StatusClass(TagStatus s) => s switch
+    {
+        TagStatus.Used => "used",
+        TagStatus.Assigned => "info",
+        _ => "ok",
+    };
+}

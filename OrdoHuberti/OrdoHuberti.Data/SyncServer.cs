@@ -81,6 +81,7 @@ public sealed class SyncServer
             set.Records = (await db.Records.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
             set.Points = (await db.Points.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
             set.GameSeasons = (await db.GameSeasons.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
+            set.GameTags = (await db.GameTags.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
         }
 
         return set;

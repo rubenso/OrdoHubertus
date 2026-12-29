@@ -117,8 +117,8 @@
     {
         lookup = await Catalog.GetAsync();
         isNew = Record is null;
-        // Evidence plomb je jen ve webu; mobilní aplikace má prosté pole.
-        if (!Auth.SupportsInlineLogin && Services.GetService<ICrudService<GameTag>>() is { } tags)
+        // Plomby má i mobilní aplikace (synchronizují se ze serveru, jen ke čtení).
+        if (Services.GetService<ICrudService<GameTag>>() is { } tags)
         {
             var used = (await Harvest.GetTaggedRecordsAsync()).Where(x => x.Id != Record?.Id)
                 .Select(x => x.TagNumber!).ToHashSet(StringComparer.CurrentCultureIgnoreCase);

@@ -1,0 +1,26 @@
+/* Mobilní přehled plomeb: souhrn, filtr stavu a karty */
+.t-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .5rem; }
+.t-count { color: #5d6b63; font-size: .85rem; }
+
+.t-sum { display: flex; gap: .5rem; margin-bottom: .6rem; }
+.t-sum-item { flex: 1; background: #fff; border: 1px solid #e1e8e3; border-radius: 10px; padding: .35rem .5rem; font-size: .78rem; color: #4a5a51; text-align: center; }
+.t-sum-item strong { display: block; font-size: 1.2rem; color: #183d2e; }
+.t-sum-item.ok strong { color: #2e7d32; }
+.t-sum-item.info strong { color: #0b5d94; }
+
+.t-filter { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .4rem; margin-bottom: .4rem; scrollbar-width: none; }
+.t-filter::-webkit-scrollbar { display: none; }
+.t-chip { flex: 0 0 auto; border: 1px solid #c9d6cd; background: #fff; color: #183d2e; border-radius: 999px; padding: .3rem .85rem; font-size: .85rem; }
+.t-chip.on { background: #183d2e; color: #fff; border-color: #183d2e; }
+
+.t-list { display: flex; flex-direction: column; gap: .5rem; padding-bottom: 1rem; }
+.t-card { background: #fff; border: 1px solid #e1e8e3; border-left: 4px solid #2e7d32; border-radius: 12px; padding: .5rem .8rem; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.t-card.info { border-left-color: #0b5d94; }
+.t-card.used { border-left-color: #9aa5a0; }
+.t-row { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.t-row strong { font-size: 1.05rem; letter-spacing: .02em; }
+.t-state { font-size: .75rem; border-radius: 999px; padding: .1rem .55rem; background: #e3f2e4; color: #2e7d32; }
+.t-state.info { background: #e1eef8; color: #0b5d94; }
+.t-state.used { background: #eceeed; color: #5d6b63; }
+.t-meta { display: flex; flex-wrap: wrap; gap: .2rem .8rem; color: #4a5a51; font-size: .85rem; margin-top: .2rem; }
+.t-use { color: #183d2e; font-size: .85rem; margin-top: .25rem; }
