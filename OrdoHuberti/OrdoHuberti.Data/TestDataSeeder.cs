@@ -106,7 +106,7 @@ public static class TestDataSeeder
 
         // ---------- Místa srazu ----------
         var places = db.MeetingPlaces.Where(p => p.TenantId == tenantId).Select(p => p.Name).ToHashSet();
-        string[] meet = ["Myslivna Třebějice", "Hostinec U Lípy", "Kaplička ve Závsí", "Kulturní dům Lžín", "Rybník Dírná – hráz"];
+        string[] meet = ["Myslivna Karlštejn", "Hostinec U Lípy", "Kaplička ve Závsí", "Kulturní dům Lžín", "Rybník Dírná – hráz"];
         foreach (var name in meet.Where(m => !places.Contains(m)))
             db.MeetingPlaces.Add(new MeetingPlace { TenantId = tenantId, Name = name });
 
@@ -131,7 +131,7 @@ public static class TestDataSeeder
         var feeder2 = Poi("Krmelec Dírná", PointType.Feeder);
         var salt1 = Poi("Solník U lesa", PointType.SaltLick);
         var salt2 = Poi("Solník Na Kopci", PointType.SaltLick);
-        var field1 = Poi("Políčko pro zvěř Třebějice", PointType.GameField);
+        var field1 = Poi("Políčko pro zvěř Karlštejn", PointType.GameField);
         Poi("Zásypová místa u remízku", PointType.Other);
 
         // ---------- Akce všech typů ----------
@@ -141,21 +141,21 @@ public static class TestDataSeeder
             var e = new HuntEvent { TenantId = tenantId, Title = title, Type = type, Start = DateTime.Today.AddDays(days).AddHours(hour), Location = place, Capacity = cap, Note = note };
             events.Add((e, who));
         }
-        Ev("Jarní sčítání zvěře", EventType.Census, -240, 6, "Myslivna Třebějice", 14, "all", "Sčítání na krmelcích a posedech podle pokynu OSSM.");
-        Ev("Brigáda – oprava posedů", EventType.Brigade, -140, 8, "Myslivna Třebějice", null, "all");
+        Ev("Jarní sčítání zvěře", EventType.Census, -240, 6, "Myslivna Karlštejn", 14, "all", "Sčítání na krmelcích a posedech podle pokynu OSSM.");
+        Ev("Brigáda – oprava posedů", EventType.Brigade, -140, 8, "Myslivna Karlštejn", null, "all");
         Ev("Zkoušky adeptů myslivosti", EventType.Exam, -120, 9, "Kulturní dům Lžín", null, "exam");
         Ev("Podzimní lov na kachny", EventType.Hunt, -60, 6, "Rybník Dírná – hráz", 10, "hunt");
         Ev("Naháňka na černou zvěř – Závsí", EventType.Drive, -45, 8, "Kaplička ve Závsí", 24, "drive", "Přihlášení honců do předchozího dne. Zbraň pouze střelci na stanovištích.");
         Ev("Společný hon na zajíce", EventType.Hunt, -30, 8, "Hostinec U Lípy", 20, "drive");
         Ev("Hon na bažanty – Lžín", EventType.Hunt, -14, 9, "Kulturní dům Lžín", 18, "drive");
-        Ev("Naháňka – Dírná", EventType.Drive, -9, 8, "Myslivna Třebějice", 22, "drive");
-        Ev("Brigáda – krmelce a solníky", EventType.Brigade, 3, 8, "Myslivna Třebějice", null, "all");
+        Ev("Naháňka – Dírná", EventType.Drive, -9, 8, "Myslivna Karlštejn", 22, "drive");
+        Ev("Brigáda – krmelce a solníky", EventType.Brigade, 3, 8, "Myslivna Karlštejn", null, "all");
         Ev("Poslední leč", EventType.PosledniLec, 9, 14, "Hostinec U Lípy", 40, "party", "Vyhodnocení honu, tradiční leč, hosté vítáni.");
-        Ev("Naháňka na prasata – Třebějice", EventType.Drive, 16, 8, "Kaplička ve Závsí", 24, "drive");
-        Ev("Společný lov na lišku", EventType.Hunt, 23, 7, "Myslivna Třebějice", 12, "hunt");
+        Ev("Naháňka na prasata – Karlštejn", EventType.Drive, 16, 8, "Kaplička ve Závsí", 24, "drive");
+        Ev("Společný lov na lišku", EventType.Hunt, 23, 7, "Myslivna Karlštejn", 12, "hunt");
         Ev("Výroční členská schůze", EventType.Meeting, 37, 18, "Hostinec U Lípy", null, "members", "Program: zpráva hospodáře, plán chovu a lovu, pokladna, různé.");
         Ev("Myslivecký ples", EventType.MyslivecSkyPles, 44, 19, "Kulturní dům Lžín", 120, "party");
-        Ev("Jarní sčítání zvěře", EventType.Census, 120, 6, "Myslivna Třebějice", 14, "all");
+        Ev("Jarní sčítání zvěře", EventType.Census, 120, 6, "Myslivna Karlštejn", 14, "all");
         Ev("Zkoušky z myslivosti", EventType.Exam, 140, 9, "Kulturní dům Lžín", null, "exam");
 
         var statuses = new[] { AttendanceStatus.Yes, AttendanceStatus.Yes, AttendanceStatus.Yes, AttendanceStatus.Maybe, AttendanceStatus.No, AttendanceStatus.Pending };
@@ -376,7 +376,7 @@ public static class TestDataSeeder
         // ---------- Škody, nálezy, krmení ----------
         var dmg1 = Spot(); var dmg2 = Spot(); var dmg3 = Spot();
         db.Damages.AddRange(
-            new DamageClaim { TenantId = tenantId, Date = Past(8, 12), OwnerName = "Zemědělské družstvo Třebějice", CadastralArea = "Třebějice", ParcelNumber = "412/3", Crop = "Kukuřice", SpeciesName = "Prase divoké", AreaHa = 0.8m, Amount = 18500m, Status = DamageStatus.Settled, Latitude = dmg1.Lat, Longitude = dmg1.Lon, Note = "Odsouhlaseno, uhrazeno." },
+            new DamageClaim { TenantId = tenantId, Date = Past(8, 12), OwnerName = "Zemědělské družstvo Karlštejn", CadastralArea = "Karlštejn", ParcelNumber = "412/3", Crop = "Kukuřice", SpeciesName = "Prase divoké", AreaHa = 0.8m, Amount = 18500m, Status = DamageStatus.Settled, Latitude = dmg1.Lat, Longitude = dmg1.Lon, Note = "Odsouhlaseno, uhrazeno." },
             new DamageClaim { TenantId = tenantId, Date = Past(9, 3), OwnerName = "Jan Beran", CadastralArea = "Závsí", ParcelNumber = "88/1", Crop = "Pšenice", SpeciesName = "Prase divoké", AreaHa = 1.5m, Amount = 31200m, Status = DamageStatus.Inspected, Latitude = dmg2.Lat, Longitude = dmg2.Lon },
             new DamageClaim { TenantId = tenantId, Date = Past(11, 18), OwnerName = "Agro Lžín s.r.o.", CadastralArea = "Lžín", ParcelNumber = "301/7", Crop = "Řepka ozimá", SpeciesName = "Zajíc polní", AreaHa = 0.4m, Amount = 6400m, Status = DamageStatus.New, Latitude = dmg3.Lat, Longitude = dmg3.Lon },
             new DamageClaim { TenantId = tenantId, Date = Past(10, 7), OwnerName = "Marie Dvořáková", CadastralArea = "Dírná", ParcelNumber = "57", Crop = "Louka", SpeciesName = "Jelen evropský", AreaHa = 0.6m, Amount = 4000m, Status = DamageStatus.Rejected, Note = "Škoda neprokázána." });
@@ -392,7 +392,7 @@ public static class TestDataSeeder
                 Latitude = spot.Lat, Longitude = spot.Lon,
             });
         }
-        Found("Srnec obecný", "srna", 6, 2, FoundCause.Traffic, false, "Silnice Soběslav – Třebějice");
+        Found("Srnec obecný", "srna", 6, 2, FoundCause.Traffic, false, "Silnice Soběslav – Karlštejn");
         Found("Prase divoké", "samice", 8, 22, FoundCause.Unknown, true, "Nahlášeno veterinární správě, odběr vzorku.");
         Found("Zajíc polní", "všechny", 7, 9, FoundCause.Predator, false);
         Found("Srnec obecný", "zvěř do 2 let věku", 2, 14, FoundCause.Weather, false, "Po sněhové kalamitě.");
@@ -438,7 +438,7 @@ public static class TestDataSeeder
         Led(160, LedgerKind.Expense, LedgerCategory.Insurance, 7800m, "Pojištění odpovědnosti spolku");
         Led(120, LedgerKind.Expense, LedgerCategory.Feed, 12400m, "Kukuřice a granule na zimní přikrmování");
         Led(95, LedgerKind.Expense, LedgerCategory.Equipment, 9650m, "Materiál na opravu posedů");
-        Led(70, LedgerKind.Expense, LedgerCategory.Damage, 18500m, "Náhrada škody – Zemědělské družstvo Třebějice");
+        Led(70, LedgerKind.Expense, LedgerCategory.Damage, 18500m, "Náhrada škody – Zemědělské družstvo Karlštejn");
         Led(40, LedgerKind.Income, LedgerCategory.Event, 6400m, "Prodej zvěřiny po naháňce");
         Led(12, LedgerKind.Income, LedgerCategory.Other, 3000m, "Povolenky pro hosty");
 
