@@ -1,6 +1,28 @@
+@inject IAuthService Auth
+
 @if (Items.Count == 0)
 {
     <MudText Color="Color.Secondary">Pro tento rok není zadán žádný plán.</MudText>
+}
+else if (Auth.SupportsInlineLogin)
+{
+    <div class="pp-list">
+        @foreach (var p in Items)
+        {
+            <div class="pp-card">
+                <div class="pp-head">
+                    <strong>@p.Species</strong>
+                    <small>@p.Category</small>
+                    <span class="pp-num">@p.Done / @p.Planned</span>
+                </div>
+                <div class="pp-bar">
+                    <MudProgressLinear Value="@Math.Min(100d, (double)p.Percent)" Max="100" Rounded="true" Size="Size.Large"
+                                       Color="@(p.Done > p.Planned ? Color.Error : Color.Primary)" />
+                    <span class="text-nowrap">@p.Percent %</span>
+                </div>
+            </div>
+        }
+    </div>
 }
 else
 {

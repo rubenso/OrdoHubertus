@@ -143,6 +143,13 @@
                     </AuthorizeView>
                 </NavGroup>
             </AuthorizeView>
+
+            @* Návody jsou statické stránky ve webu, proto obyčejný odkaz (ne Blazor route) a nová záložka. *@
+            <AuthorizeView Policy="@Policies.Manage" Context="help">
+                <NavGroup Title="Nápověda" Icon="❓" Paths="@(Array.Empty<string>())">
+                    <a class="nav-link" href="navod/zver-a-plan.html" target="_blank" rel="noopener"><span class="nav-ico sub" aria-hidden="true">🦌</span> Zvěř a plán lovu</a>
+                </NavGroup>
+            </AuthorizeView>
         }
 
         @if (Auth.SupportsInlineLogin)

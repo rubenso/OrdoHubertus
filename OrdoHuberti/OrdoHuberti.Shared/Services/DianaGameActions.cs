@@ -114,6 +114,9 @@ public sealed class DianaGameActions
     private Ask ask;
     private string? species;
     private List<string> speciesOptions = [];
+    // Více různých druhů v jedné větě při zařazení do honitby („prase, srnec“); perList = rozdělení „srnec normovaná, prase nenormovaná“.
+    private List<string> speciesList = [];
+    private Dictionary<string, bool> perList = new();
     private bool? normovana;
     private int? year;
     private (Guid GameId, int AgeClass)? line;
@@ -130,6 +133,8 @@ public sealed class DianaGameActions
         ask = Ask.None;
         species = null;
         speciesOptions = [];
+        speciesList = [];
+        perList = new();
         normovana = null;
         year = null;
         line = null;
@@ -235,7 +240,7 @@ public sealed class DianaGameActions
     /// <summary>Vezme z věty všechny údaje, které zatím chybí. Vrací, zda se něco nového zjistilo.</summary>
     private bool Parse(string folded, GameLookup game)
     {
-        var before = (species, speciesOptions.Count, normovana, year, line, wanted.Count, values.Count);
+        var before = (species, speciesOptions.Count, speciesList.Count, perList.Count, normovana, year, line, wanted.Count, values.Count);
         var bare = Regex.IsMatch(folded, @"^\s*\d{1,3}\s*\.?\s*\)?\s*$");
 
         if (species is null)
@@ -245,12 +250,19 @@ public sealed class DianaGameActions
             else
             {
                 var found = Species(game, folded);
-                if (found.Count == 1) { species = found[0]; speciesOptions = []; }
-                else if (found.Count > 1) speciesOptions = found;
+                if (found.Count == 1) { species = found[0]; speciesOptions = []; speciesList = []; }
+                else if (found.Count > 1)
+                {
+                    // Různá slova ve větě (srnec, prase) při zařazení znamenají „všechny“; jedno slovo shodné s více druhy (jelena → jelen, jelenec) je nejednoznačné.
+                    if (kind == Kind.Include && found.Select(n => SpeciesToken(n, folded)).Distinct().Count() == found.Count) { speciesList = found; speciesOptions = []; }
+                    else speciesOptions = found;
+                }
             }
         }
 
-        if (normovana is null)
+        if (kind == Kind.Include && speciesList.Count > 1 && perList.Count == 0) AssignPerSpecies(folded);
+
+        if (normovana is null && perList.Count == 0)
         {
             var forList = Regex.Replace(folded, @"normovan\w*\s+(stav|pocet)\w*", " ");
             if (Regex.IsMatch(forList, @"(?<![a-z0-9])nenormovan")) normovana = false;
@@ -282,7 +294,45 @@ public sealed class DianaGameActions
             }
         }
 
-        return before != (species, speciesOptions.Count, normovana, year, line, wanted.Count, values.Count);
+        return before != (species, speciesOptions.Count, speciesList.Count, perList.Count, normovana, year, line, wanted.Count, values.Count);
+    }
+
+    private static string FirstWord(string name) =>
+        DianaAssistant.Fold(name).Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
+    private static int SpeciesPos(string name, string folded)
+    {
+        var word = FirstWord(name);
+        var stem = word.Length <= 4 ? word : word[..Math.Max(3, word.Length - 2)];
+        var m = Regex.Match(folded, @"(?<![a-z0-9])" + Regex.Escape(stem));
+        return m.Success ? m.Index : -1;
+    }
+
+    private static string SpeciesToken(string name, string folded)
+    {
+        var pos = SpeciesPos(name, folded);
+        return pos < 0 ? name : Regex.Match(folded[pos..], @"^[a-z0-9]+").Value;
+    }
+
+    // Věta zmiňuje oba seznamy („srnec normovaná, prase nenormovaná“): každý druh dostane nejbližší následující slovo, jinak nejbližší předchozí.
+    private void AssignPerSpecies(string folded)
+    {
+        var cleaned = Regex.Replace(folded, @"normovan\w*\s+(stav|pocet)\w*", m => new string(' ', m.Length));
+        var words = Regex.Matches(cleaned, @"(?<![a-z0-9])(nenormovan|normovan)\w*").Select(m => (m.Index, Not: m.Value.StartsWith("nenormovan", StringComparison.Ordinal))).ToList();
+        if (words.Select(w => w.Not).Distinct().Count() < 2) return;
+
+        var pos = speciesList.Select(s => (Name: s, Pos: SpeciesPos(s, cleaned))).Where(p => p.Pos >= 0).OrderBy(p => p.Pos).ToList();
+        var result = new Dictionary<string, bool>();
+        for (var i = 0; i < pos.Count; i++)
+        {
+            var prevPos = i > 0 ? pos[i - 1].Pos : -1;
+            var nextPos = i + 1 < pos.Count ? pos[i + 1].Pos : int.MaxValue;
+            var after = words.Where(w => w.Index > pos[i].Pos && w.Index < nextPos).OrderBy(w => w.Index).ToList();
+            var preceding = words.Where(w => w.Index < pos[i].Pos && w.Index > prevPos).OrderByDescending(w => w.Index).ToList();
+            var pick = after.Count > 0 ? after[0] : preceding.Count > 0 ? preceding[0] : ((int Index, bool Not)?)null;
+            if (pick is { } p) result[pos[i].Name] = !p.Not;
+        }
+        if (result.Count == speciesList.Count) perList = result;
     }
 
     private static int? BareIndex(string folded, int max)
@@ -377,12 +427,15 @@ public sealed class DianaGameActions
 
     private async Task<DianaReply> AdvanceAsync(GameLookup game, DateTime now)
     {
+        if (kind == Kind.Include && species is null && speciesList.Count > 1) return await IncludeManyAsync(game);
+
         if (species is null)
         {
             ask = Ask.Species;
             if (speciesOptions.Count > 1)
                 return new DianaReply("Kterou zvěř myslíte?\n" + Numbered(speciesOptions) + "\nNapište číslo nebo název (nebo „zrušit“).");
-            return new DianaReply($"Kterou zvěř mám {(kind == Kind.Include ? "zařadit do honitby" : "zapsat do plánu")}? Napište třeba „zajíc“, „srnec“ nebo „bažant obecný“.");
+            return new DianaReply($"Kterou zvěř mám {(kind == Kind.Include ? "zařadit do honitby" : "zapsat do plánu")}? Napište třeba „zajíc“, „srnec“ nebo „bažant obecný“." +
+                (kind == Kind.Include ? " Můžete jich uvést víc najednou: „prase, srnec“." : ""));
         }
 
         var rows = game.AllRows.Where(g => g.SpeciesName.Equals(species, StringComparison.CurrentCultureIgnoreCase)).ToList();
@@ -492,6 +545,37 @@ public sealed class DianaGameActions
         return await SavePlanAsync(game, now, prefix, line.Value);
     }
 
+    private async Task<DianaReply> IncludeManyAsync(GameLookup game)
+    {
+        if (normovana is null && perList.Count == 0)
+        {
+            ask = Ask.List;
+            return new DianaReply($"Zařadím do honitby: {string.Join(", ", speciesList)}. Do kterého seznamu?\n" +
+                "• Normovaná – pro druh jsou v honitbě stanoveny stavy (musí mít zákonem danou dobu lovu).\n" +
+                "• Nenormovaná – stavy pro druh stanoveny nejsou.\n" +
+                $"Napište „normovaná“ nebo „nenormovaná“ pro všechny, nebo každý zvlášť: „{FirstWord(speciesList[0])} normovaná, {FirstWord(speciesList[1])} nenormovaná“ (nebo „zrušit“). Sama to nerozhoduji.");
+        }
+
+        var messages = new List<string>();
+        var added = new List<(int N, int NN)>();
+        string? url = null;
+        foreach (var name in speciesList)
+        {
+            var rows = game.AllRows.Where(g => g.SpeciesName.Equals(name, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            if (rows.Count == 0) continue;
+            rows = rows.Where(r => r.Category == rows[0].Category).ToList();
+            var wantNormovana = perList.TryGetValue(name, out var v) ? v : normovana!.Value;
+            var (_, message, listUrl) = await IncludeAsync(rows, wantNormovana, added);
+            messages.Add("• " + message);
+            url ??= listUrl;
+        }
+
+        _notifier.Notify(added.Sum(a => a.N), added.Sum(a => a.NN));
+        Reset();
+        if (messages.Count == 0) return new DianaReply("Tuto zvěř jsem v seznamu zvěře nenašla.");
+        return new DianaReply("Hotovo:\n" + string.Join("\n", messages), url, true);
+    }
+
     private static string Numbered(IReadOnlyList<string> items) =>
         string.Join("\n", items.Select((s, i) => $"{i + 1}) {s}"));
 
@@ -525,7 +609,8 @@ public sealed class DianaGameActions
 
     // ---------------- zařazení do honitby ----------------
 
-    private async Task<(bool Normovana, string Message, string Url)> IncludeAsync(List<GameSeason> rows, bool wantNormovana)
+    // Se `added` se odznaky na záložkách neoznamují hned, ale volání je shrne (notifier ukazuje jen poslední oznámení).
+    private async Task<(bool Normovana, string Message, string Url)> IncludeAsync(List<GameSeason> rows, bool wantNormovana, List<(int N, int NN)>? added = null)
     {
         var name = rows[0].SpeciesName;
         var noSeason = false;
@@ -554,7 +639,8 @@ public sealed class DianaGameActions
                 if (!wasListed) r.CopySeasonToHunt();
                 await _seasons.UpdateAsync(r);
             }
-            _notifier.Notify(addedN, addedNN);
+            if (added is null) _notifier.Notify(addedN, addedNN);
+            else added.Add((addedN, addedNN));
         }
 
         var list = wantNormovana ? "Normovaná" : "Nenormovaná";

@@ -1,0 +1,15 @@
+/* Mobilní lovecký deník: karty, filtr druhu a plovoucí tlačítko */
+.h-filter { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .4rem; margin-bottom: .5rem; scrollbar-width: none; }
+.h-filter::-webkit-scrollbar { display: none; }
+.h-fchip { flex: 0 0 auto; border: 1px solid #c9d6cd; background: #fff; color: #183d2e; border-radius: 999px; padding: .3rem .85rem; font-size: .85rem; }
+.h-fchip.on { background: #183d2e; color: #fff; border-color: #183d2e; }
+
+.h-list { display: flex; flex-direction: column; gap: .6rem; padding-bottom: 5.5rem; }
+.h-card { background: #fff; border: 1px solid #e1e8e3; border-left: 4px solid #183d2e; border-radius: 12px; padding: .6rem .8rem; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.h-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.h-head strong { font-size: 1.05rem; }
+.h-date { color: #5d6b63; font-size: .85rem; white-space: nowrap; }
+.h-meta { display: flex; flex-wrap: wrap; gap: .2rem .8rem; color: #4a5a51; font-size: .85rem; margin-top: .25rem; }
+.h-actions { display: flex; justify-content: flex-end; gap: .25rem; margin-top: .2rem; }
+
+.h-fab { position: fixed; right: 1rem; bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px)); z-index: 1050; }

@@ -106,7 +106,7 @@ public static class DianaAssistant
             Access.Manage, "povolenky?pridat=1", new[] { "povolenk" }, WebOnly: true),
         new("zver", "Zvěř v honitbě", "hospodareni/zver", Access.Manage,
             new[] { "zver v honitbe", "vyber zvere", "druhy zvere", "katalog zvere", "zaradit zver", "prenest do honitby" },
-            "Zvěř v honitbě má záložky Druhy v honitbě (klasifikace), Výběr zvěře a Normovaná / Nenormovaná. Zařazovat zvěř smí jen hospodář, předseda ji vidí. Hospodáři to vyřídím přímo: „vlož zajíce do honitby“.",
+            "Zvěř v honitbě má záložky Druhy v honitbě (klasifikace), Výběr zvěře a Normovaná / Nenormovaná. Zařazovat zvěř smí jen hospodář, předseda ji vidí. Hospodáři to vyřídím přímo: „vlož zajíce do honitby“ nebo víc druhů najednou „chci do honitby přidat zvěř – prase, srnec“.",
             WebOnly: true),
         new("plany", "Plán chovu a lovu", "hospodareni/plany", Access.Manage,
             new[] { "plan chovu", "plany chovu", "plan chovu a lovu" },
@@ -287,7 +287,7 @@ public static class DianaAssistant
         sb.Append(" Potvrdím i vaši účast: „přijdu na nejbližší akci“, „nepřijdu na naháňku“ nebo „možná přijdu“.");
         if (!web) sb.Append(" Další moduly (krmení, škody, pokladna, plány, tiskopisy…) jsou jen ve webové aplikaci.");
         if (web && Policies.IsHospodar(role))
-            sb.Append(" Jako hospodáři vám zvěř vyřídím i přímo: „vlož zajíce do honitby“ (doptám se, zda Normovaná, nebo Nenormovaná), „vlož srnce do plánu lovu 12 kusů“ nebo „vlož bažanta do plánu vypouštění 100“. Do plánu umím zapsat jakoukoli hodnotu u jakékoli zvěře (KOP, minimální, normovaný, cílový, předpokládaný, sčítaný, upravený stav, odsouhlasený lov, odchyt, vypouštění), třeba „nastav u srny cílový stav 40 a minimální stav 25“. Když něco chybí (druh, kategorie, hodnota, číslo), zeptám se.");
+            sb.Append(" Jako hospodáři vám zvěř vyřídím i přímo: „vlož zajíce do honitby“ (doptám se, zda Normovaná, nebo Nenormovaná; můžete uvést i víc druhů najednou: „chci do honitby přidat zvěř – prase, srnec“), „vlož srnce do plánu lovu 12 kusů“ nebo „vlož bažanta do plánu vypouštění 100“. Do plánu umím zapsat jakoukoli hodnotu u jakékoli zvěře (KOP, minimální, normovaný, cílový, předpokládaný, sčítaný, upravený stav, odsouhlasený lov, odchyt, vypouštění), třeba „nastav u srny cílový stav 40 a minimální stav 25“. Když něco chybí (druh, kategorie, hodnota, číslo), zeptám se.");
         return new DianaReply(sb.ToString());
     }
 

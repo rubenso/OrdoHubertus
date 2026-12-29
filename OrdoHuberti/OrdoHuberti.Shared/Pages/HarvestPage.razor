@@ -17,7 +17,10 @@
     {
         <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PhotoCamera" Disabled="capturing" OnClick="QuickCapture">Vyfotit úlovek</MudButton>
     }
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">Zapsat úlovek</MudButton>
+    @if (!mobile)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew">Zapsat úlovek</MudButton>
+    }
     @if (!Auth.SupportsInlineLogin)
     {
         <MudButton Variant="Variant.Outlined" Href="@($"export/ulovky.csv?rok={year}")" Target="_blank" StartIcon="@Icons.Material.Filled.Download">Export CSV</MudButton>
@@ -43,6 +46,81 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mt-4 mb-2">
     <MudText Typo="Typo.h6" HtmlTag="h2" Class="me-auto">Lovecký deník</MudText>
 </div>
+@if (mobile)
+{
+    var species = diarySpecies;
+    var shown = filteredDiary.ToList();
+    @if (species.Count > 1)
+    {
+        <div class="h-filter" role="group" aria-label="Filtr druhu">
+            <button type="button" class="h-fchip @(speciesFilter is null ? "on" : null)" @onclick="() => speciesFilter = null">Vše (@records.Count)</button>
+            @foreach (var s in species)
+            {
+                <button type="button" class="h-fchip @(speciesFilter == s ? "on" : null)" @onclick="() => speciesFilter = s">@s</button>
+            }
+        </div>
+    }
+    @if (shown.Count == 0)
+    {
+        <MudText Color="Color.Secondary" Class="mb-4">Letos zatím není zapsaný žádný úlovek.</MudText>
+    }
+    <div class="h-list">
+        @foreach (var r in shown)
+        {
+            <div class="h-card">
+                <div class="h-head">
+                    <strong>@lookup.Species(r.GameId)</strong>
+                    <span class="h-date">@r.Date.ToString("d. M. yyyy")</span>
+                </div>
+                <div class="h-meta">
+                    <span>@lookup.Category(r.GameId)</span>
+                    @if (members.FirstOrDefault(m => m.Id == r.MemberId)?.DisplayName is { Length: > 0 } hunter)
+                    {
+                        <span>🧑 @hunter</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.TagNumber))
+                    {
+                        <span>🏷️ @r.TagNumber</span>
+                    }
+                    @if (r.WeightKg is { } w)
+                    {
+                        <span>⚖️ @w kg</span>
+                    }
+                    @if (r.CicPoints is { } cp)
+                    {
+                        <span>🏅 @cp.ToString("0.##", OrdoTheme.Czech) CIC @(r.Medal is { } md ? md.Cz() : null)</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(r.Place) || (r.Latitude is not null && r.Longitude is not null))
+                {
+                    <div class="h-meta">
+                        <span>📍 @r.Place</span>
+                        @if (r.Latitude is { } la && r.Longitude is { } lo)
+                        {
+                            <a href="@GeoCoordinate.NavigationUrl(la, lo)" target="_blank" rel="noopener noreferrer">Navigovat</a>
+                        }
+                    </div>
+                }
+                @if (PhotoCount(r) > 0 || CanEdit(r))
+                {
+                    <div class="h-actions">
+                        <MudBadge Content="@PhotoCount(r)" Visible="@(PhotoCount(r) > 0)" Color="Color.Primary" Overlap="true">
+                            <MudIconButton Icon="@Icons.Material.Filled.PhotoCamera" Size="Size.Small" aria-label="Fotografie" OnClick="() => OpenPhotos(r)" />
+                        </MudBadge>
+                        @if (CanEdit(r))
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" aria-label="Upravit" OnClick="() => OpenEdit(r)" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Smazat" OnClick="() => Remove(r)" />
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Label="Přidat" Class="h-fab" aria-label="Zapsat úlovek" OnClick="OpenNew" />
+}
+else
+{
 <MudTable Items="diary" Hover="true" Dense="true" Elevation="1" Breakpoint="Breakpoint.Sm" Class="mb-4">
     <HeaderContent>
         <SortTh T="HarvestRecord" By="r => r.Date">Datum</SortTh>
@@ -102,6 +180,7 @@
         <MudText Color="Color.Secondary">Letos zatím není zapsaný žádný úlovek.</MudText>
     </NoRecordsContent>
 </MudTable>
+}
 
 @if (dialogOpen)
 {
@@ -122,6 +201,10 @@
     private IReadOnlyList<HarvestRecord> records = Array.Empty<HarvestRecord>();
     private IReadOnlyList<Member> members = Array.Empty<Member>();
     private IEnumerable<HarvestRecord> diary => records.OrderByDescending(r => r.Date);
+    private bool mobile => Auth.SupportsInlineLogin;
+    private string? speciesFilter;
+    private IReadOnlyList<string> diarySpecies => records.Select(r => lookup.Species(r.GameId)).Where(s => !string.IsNullOrEmpty(s)).Distinct().Order().ToList();
+    private IEnumerable<HarvestRecord> filteredDiary => speciesFilter is null ? diary : diary.Where(r => lookup.Species(r.GameId) == speciesFilter);
     private HarvestRecord? editing;
     private bool dialogOpen;
     private Guid planGame;
