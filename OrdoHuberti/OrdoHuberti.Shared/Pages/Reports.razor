@@ -1,0 +1,284 @@
+@page "/nahlaseni"
+@attribute [Authorize(Policy = Policies.MapView)]
+@inject ICrudService<HarvestReport> Store
+@inject IHarvestService Harvest
+@inject IMemberService Members
+@inject IGameCatalogService Catalog
+@inject ISnackbar Snackbar
+
+<PageTitle>Nahlášení úlovků</PageTitle>
+
+@* Hosté, honci a adepti nesmí zapisovat do loveckého deníku, úlovek proto nahlásí a hospodář ho schválí (vznikne záznam v deníku) nebo zamítne. *@
+<div class="r-head">
+    <MudText Typo="Typo.h5" HtmlTag="h1">📣 Nahlášení úlovků</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNew" Disabled="myId is null">Nahlásit úlovek</MudButton>
+</div>
+
+@if (myId is null && !canManage)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">Váš účet není propojený s člena spolku, úlovek proto nelze nahlásit. Obraťte se na hospodáře.</MudAlert>
+}
+
+@if (canManage)
+{
+    <div class="r-filter">
+        <button type="button" class="r-chip @(onlyPending ? "on" : null)" @onclick="() => onlyPending = true">Čekající (@all.Count(r => r.Status == HarvestReportStatus.Pending))</button>
+        <button type="button" class="r-chip @(!onlyPending ? "on" : null)" @onclick="() => onlyPending = false">Všechna</button>
+    </div>
+}
+
+@if (visible.Count == 0)
+{
+    <MudText Color="Color.Secondary">@(canManage && onlyPending ? "Žádné nahlášení nečeká na schválení." : "Zatím nebyl nahlášen žádný úlovek.")</MudText>
+}
+else
+{
+    <div class="r-list">
+        @foreach (var r in visible)
+        {
+            <div class="r-card @StatusClass(r)">
+                <div class="r-row">
+                    <strong>@lookup.Species(r.GameId)</strong>
+                    <span class="r-state @StatusClass(r)">@StatusText(r)</span>
+                </div>
+                <div class="r-meta">
+                    <span>📅 @r.Date.ToString("d. M. yyyy")</span>
+                    @if (r.WeightKg is { } w) { <span>⚖️ @w.ToString("0.##") kg</span> }
+                    @if (!string.IsNullOrWhiteSpace(r.Place)) { <span>📍 @r.Place</span> }
+                    @if (canManage) { <span>👤 @MemberName(r.MemberId)</span> }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(r.Note)) { <div class="r-note">@r.Note</div> }
+                @if (r.Status == HarvestReportStatus.Rejected && !string.IsNullOrWhiteSpace(r.DecisionNote))
+                {
+                    <div class="r-note bad">Důvod zamítnutí: @r.DecisionNote</div>
+                }
+                @if (r.Status == HarvestReportStatus.Pending)
+                {
+                    <div class="r-actions">
+                        @if (canManage)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" Disabled="busy" OnClick="() => Approve(r)">Schválit</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="busy" OnClick="() => OpenReject(r)">Zamítnout</MudButton>
+                        }
+                        @if (r.MemberId == myId)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => OpenEdit(r)">Upravit</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" OnClick="() => Withdraw(r)">Stáhnout</MudButton>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@if (form is not null)
+{
+    <Modal Title="@(formIsNew ? "Nahlásit úlovek" : "Upravit nahlášení")" OnClose="CloseForm">
+        <EditForm Model="form" OnValidSubmit="SaveForm">
+            <MudGrid Spacing="2" Class="mt-1">
+                <MudItem xs="12" md="6"><DateField Label="Datum" @bind-Value="form.Date" /></MudItem>
+                <MudItem xs="12" md="6">
+                    <MudNumericField Culture="OrdoTheme.Czech" T="decimal?" Label="Váha (kg)" @bind-Value="form.WeightKg" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                </MudItem>
+                <GamePicker Lookup="lookup" @bind-Value="form.GameId" />
+                <MudItem xs="12">
+                    <MudTextField T="string" Label="Místo" Placeholder="např. Černý les, posed č. 4" @bind-Value="form.Place" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12"><LocationPicker @bind-Latitude="form.Latitude" @bind-Longitude="form.Longitude" /></MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="string" Label="Poznámka" Lines="2" @bind-Value="form.Note" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+            </MudGrid>
+            @if (error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-3">@error</MudAlert>
+            }
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <MudButton OnClick="CloseForm">Zrušit</MudButton>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="busy">Odeslat</MudButton>
+            </div>
+        </EditForm>
+    </Modal>
+}
+
+@if (rejecting is not null)
+{
+    <Modal Title="Zamítnout nahlášení" OnClose="CloseReject">
+        <MudTextField T="string" Label="Důvod (zobrazí se nahlašovateli)" Lines="2" @bind-Value="rejectReason" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-1" />
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <MudButton OnClick="CloseReject">Zrušit</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="busy" OnClick="Reject">Zamítnout</MudButton>
+        </div>
+    </Modal>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<HarvestReport> all = new();
+    private IReadOnlyList<Member> members = Array.Empty<Member>();
+    private GameLookup lookup = GameLookup.Empty;
+    private Guid? myId;
+    private bool canManage;
+    private bool onlyPending = true;
+    private bool busy;
+    private string? error;
+
+    private HarvestReport? form;
+    private bool formIsNew;
+    private HarvestReport? rejecting;
+    private string? rejectReason;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        myId = user?.GetMemberId();
+        canManage = user?.GetRole() is { } role && Policies.IsManage(role);
+        members = await Members.GetAllAsync();
+        lookup = await Catalog.GetAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        all = (await Store.GetAllAsync()).Where(r => !r.IsDeleted)
+            .Where(r => canManage || r.MemberId == myId)
+            .OrderBy(r => r.Status).ThenByDescending(r => r.Date).ToList();
+    }
+
+    private IReadOnlyList<HarvestReport> visible =>
+        canManage && onlyPending ? all.Where(r => r.Status == HarvestReportStatus.Pending).ToList() : all;
+
+    private string MemberName(Guid? id) => id is { } m ? members.FirstOrDefault(x => x.Id == m)?.DisplayName ?? "neznámý člen" : "neznámý člen";
+
+    private static string StatusClass(HarvestReport r) => r.Status switch
+    {
+        HarvestReportStatus.Approved => "ok",
+        HarvestReportStatus.Rejected => "bad",
+        _ => "wait",
+    };
+
+    private static string StatusText(HarvestReport r) => r.Status switch
+    {
+        HarvestReportStatus.Approved => "Schváleno",
+        HarvestReportStatus.Rejected => "Zamítnuto",
+        _ => "Čeká na schválení",
+    };
+
+    private void OpenNew()
+    {
+        error = null;
+        formIsNew = true;
+        form = new HarvestReport { MemberId = myId };
+    }
+
+    private void OpenEdit(HarvestReport r)
+    {
+        error = null;
+        formIsNew = false;
+        form = new HarvestReport
+        {
+            Id = r.Id, TenantId = r.TenantId, MemberId = r.MemberId, Date = r.Date, GameId = r.GameId, WeightKg = r.WeightKg,
+            Place = r.Place, Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note, Status = HarvestReportStatus.Pending,
+        };
+    }
+
+    private void CloseForm() => form = null;
+
+    private async Task SaveForm()
+    {
+        if (form is null) return;
+        error = null;
+        if (form.GameId == Guid.Empty) { error = "Vyberte zvěř a její kategorii."; return; }
+        if (form.WeightKg is < 0) { error = "Váha nemůže být záporná."; return; }
+        if (myId is null) { error = "Váš účet není propojený s členem spolku."; return; }
+
+        busy = true;
+        try
+        {
+            form.MemberId = myId;
+            form.Status = HarvestReportStatus.Pending;
+            if (formIsNew) await Store.AddAsync(form);
+            else await Store.UpdateAsync(form);
+            form = null;
+            await LoadAsync();
+            Snackbar.Add("Nahlášení je odesláno hospodáři ke schválení.", Severity.Success);
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task Withdraw(HarvestReport r)
+    {
+        await Store.RemoveAsync(r.Id);
+        await LoadAsync();
+        Snackbar.Add("Nahlášení bylo staženo.", Severity.Info);
+    }
+
+    private async Task Approve(HarvestReport r)
+    {
+        busy = true;
+        try
+        {
+            var record = new HarvestRecord
+            {
+                Date = r.Date, GameId = r.GameId, MemberId = r.MemberId, WeightKg = r.WeightKg, Place = r.Place,
+                Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note,
+            };
+            await Harvest.AddRecordAsync(record);
+            await Store.UpdateAsync(new HarvestReport
+            {
+                Id = r.Id, TenantId = r.TenantId, MemberId = r.MemberId, Date = r.Date, GameId = r.GameId, WeightKg = r.WeightKg,
+                Place = r.Place, Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note,
+                Status = HarvestReportStatus.Approved, DecidedOn = DateOnly.FromDateTime(DateTime.Today), HarvestRecordId = record.Id,
+            });
+            await LoadAsync();
+            Snackbar.Add("Úlovek je schválen a zapsán do loveckého deníku.", Severity.Success);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void OpenReject(HarvestReport r)
+    {
+        rejectReason = null;
+        rejecting = r;
+    }
+
+    private void CloseReject() => rejecting = null;
+
+    private async Task Reject()
+    {
+        if (rejecting is not { } r) return;
+        busy = true;
+        try
+        {
+            await Store.UpdateAsync(new HarvestReport
+            {
+                Id = r.Id, TenantId = r.TenantId, MemberId = r.MemberId, Date = r.Date, GameId = r.GameId, WeightKg = r.WeightKg,
+                Place = r.Place, Latitude = r.Latitude, Longitude = r.Longitude, Note = r.Note,
+                Status = HarvestReportStatus.Rejected, DecisionNote = rejectReason?.Trim(), DecidedOn = DateOnly.FromDateTime(DateTime.Today),
+            });
+            rejecting = null;
+            await LoadAsync();
+            Snackbar.Add("Nahlášení bylo zamítnuto.", Severity.Info);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

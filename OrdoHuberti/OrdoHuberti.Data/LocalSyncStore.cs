@@ -21,8 +21,8 @@ public sealed class LocalSyncStore
 {
     private const string LastServerTimeKey = "LastServerTime";
 
-    // Značka, že zařízení už stáhlo plomby; starší instalace jednou stáhnou vše znovu.
-    private const string TagsPulledKey = "GameTagsPulled";
+    // Značka, že zařízení už stáhlo plomby a nahlášení úlovků; starší instalace jednou stáhnou vše znovu.
+    private const string TagsPulledKey = "GameTagsReportsPulled";
     private static readonly TimeSpan Overlap = TimeSpan.FromSeconds(10);
 
     private readonly IDbContextFactory<AppDbContext> _factory;
@@ -85,6 +85,7 @@ public sealed class LocalSyncStore
         await db.Database.ExecuteSqlRawAsync("DELETE FROM HarvestPhotos");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Records");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM PlanItems");
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM HarvestReports");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM GameTags");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM GameSeasons");
         await db.Database.ExecuteSqlRawAsync("DELETE FROM Points");
@@ -127,6 +128,7 @@ public sealed class LocalSyncStore
         c.Points = await Dirty(db.Points).ToListAsync();
         c.Events = await Dirty(db.Events).Include(e => e.Attendances).ToListAsync();
         c.Records = await Dirty(db.Records).ToListAsync();
+        c.Reports = await Dirty(db.HarvestReports).ToListAsync();
 
         foreach (var e in c.Members) snap.Fingerprints[e.Id] = Fingerprint(e);
         foreach (var e in c.Grounds) snap.Fingerprints[e.Id] = Fingerprint(e);
@@ -134,6 +136,7 @@ public sealed class LocalSyncStore
         foreach (var e in c.Points) snap.Fingerprints[e.Id] = Fingerprint(e);
         foreach (var e in c.Events) snap.Fingerprints[e.Id] = Fingerprint(e);
         foreach (var e in c.Records) snap.Fingerprints[e.Id] = Fingerprint(e);
+        foreach (var e in c.Reports) snap.Fingerprints[e.Id] = Fingerprint(e);
         return (req, snap);
     }
 
@@ -251,6 +254,13 @@ public sealed class LocalSyncStore
 
                 d.MemberId = s.MemberId is { } m && _memberIds.Contains(m) ? m : null;
             }, prepare: r => { if (r.MemberId is { } m && !_memberIds.Contains(m)) r.MemberId = null; });
+            await ApplySimpleAsync(c.Reports, _db.HarvestReports, (d, s) =>
+            {
+                d.Date = s.Date; d.GameId = s.GameId; d.WeightKg = s.WeightKg; d.Place = s.Place; d.Note = s.Note;
+                d.Latitude = s.Latitude; d.Longitude = s.Longitude;
+                d.Status = s.Status; d.DecisionNote = s.DecisionNote; d.DecidedOn = s.DecidedOn; d.HarvestRecordId = s.HarvestRecordId;
+                d.MemberId = s.MemberId is { } m && _memberIds.Contains(m) ? m : null;
+            }, prepare: r => { if (r.MemberId is { } m && !_memberIds.Contains(m)) r.MemberId = null; });
 
             await FinalizeSentAsync(resp);
             await _db.SaveChangesAsync();
@@ -355,7 +365,7 @@ public sealed class LocalSyncStore
             var rejected = resp.RejectedIds.ToHashSet();
             var echoed = new HashSet<Guid>();
             foreach (var c in new IEnumerable<TenantEntity>[]
-                     { resp.Changes.Members, resp.Changes.Grounds, resp.Changes.PlanItems, resp.Changes.Points, resp.Changes.Events, resp.Changes.Records })
+                     { resp.Changes.Members, resp.Changes.Grounds, resp.Changes.PlanItems, resp.Changes.Points, resp.Changes.Events, resp.Changes.Records, resp.Changes.Reports })
                 foreach (var e in c) echoed.Add(e.Id);
 
             await FinalizeAsync(_db.Members, rejected, echoed);
@@ -363,6 +373,7 @@ public sealed class LocalSyncStore
             await FinalizeAsync(_db.PlanItems, rejected, echoed);
             await FinalizeAsync(_db.Points, rejected, echoed);
             await FinalizeAsync(_db.Records, rejected, echoed);
+            await FinalizeAsync(_db.HarvestReports, rejected, echoed);
 
             var events = await _db.Events.IgnoreQueryFilters().Include(e => e.Attendances)
                 .Where(e => EF.Property<bool>(e, "IsDirty")).ToListAsync();

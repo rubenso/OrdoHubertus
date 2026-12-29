@@ -13,6 +13,12 @@
                 <NavLink class="mm-tab" href="ulovky" Match="NavLinkMatch.Prefix"><span aria-hidden="true">🦌</span>Úlovky</NavLink>
                 <NavLink class="mm-tab" href="plomby-mobil" Match="NavLinkMatch.Prefix"><span aria-hidden="true">🏷️</span>Plomby</NavLink>
             </AuthorizeView>
+            <AuthorizeView Policy="@Policies.MapView" Context="rep">
+                @if (rep.User.GetRole() is { } repRole && !Policies.IsFullMember(repRole))
+                {
+                    <NavLink class="mm-tab" href="nahlaseni" Match="NavLinkMatch.Prefix"><span aria-hidden="true">📣</span>Hlášení</NavLink>
+                }
+            </AuthorizeView>
             <AuthorizeView Policy="@Policies.Staff" Context="staff">
                 <NavLink class="mm-tab" href="clenove" Match="NavLinkMatch.Prefix"><span aria-hidden="true">👥</span>Členové</NavLink>
             </AuthorizeView>

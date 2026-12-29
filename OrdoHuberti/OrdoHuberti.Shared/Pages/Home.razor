@@ -12,6 +12,13 @@
 
 <PageTitle>@overviewTitle</PageTitle>
 
+@if (pendingReports > 0)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">
+        <a href="nahlaseni">📣 @(pendingReports == 1 ? "1 nahlášený úlovek čeká" : pendingReports + " nahlášených úlovků čeká") na schválení</a>
+    </MudAlert>
+}
+
 @if (mobile)
 {
     <div class="m-home">
@@ -278,6 +285,7 @@ else
 
     // Svislý běžící seznam se rozpohybuje, jen když se zvěř nevejde do karty.
     private bool animateHunt => inSeason.Count > 7;
+    private int pendingReports;
     private double huntSeconds => Math.Max(15, inSeason.Count * 2.5);
 
     private RenderFragment HuntItems(bool copy = false) => @<ul class="hunt-list" aria-hidden="@(copy ? "true" : null)">
@@ -316,6 +324,8 @@ else
 
         upcoming = (await Events.GetAllAsync()).Where(e => e.Start >= DateTime.Now).OrderBy(e => e.Start).Take(5).ToList();
         progress = await Harvest.GetPlanProgressAsync(year);
+        if (user?.GetRole() is { } mgr && Policies.IsManage(mgr) && Services.GetService<ICrudService<HarvestReport>>() is { } reports)
+            pendingReports = (await reports.GetAllAsync()).Count(x => !x.IsDeleted && x.Status == HarvestReportStatus.Pending);
         lookup = await Catalog.GetAsync();
         groundType = (await Ground.GetGroundAsync())?.Type ?? GroundType.Free;
 

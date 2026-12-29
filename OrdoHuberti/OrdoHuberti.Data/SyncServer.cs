@@ -80,9 +80,14 @@ public sealed class SyncServer
             set.PlanItems = (await db.PlanItems.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
             set.Records = (await db.Records.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
             set.Points = (await db.Points.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
-            set.GameSeasons = (await db.GameSeasons.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
             set.GameTags = (await db.GameTags.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
         }
+
+        // Číselník zvěře potřebuje každý, kdo může nahlásit úlovek (host, honec, adept).
+        set.GameSeasons = (await db.GameSeasons.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted).ToList();
+
+        var reports = (await db.HarvestReports.AsNoTracking().IgnoreQueryFilters().Where(x => x.TenantId == tid).ToListAsync()).Where(Wanted);
+        set.Reports = Policies.IsManage(role) ? reports.ToList() : reports.Where(r => caller.MemberId is not null && r.MemberId == caller.MemberId).ToList();
 
         return set;
     }
@@ -127,6 +132,7 @@ public sealed class SyncServer
             });
             await ApplyEventsAsync(c.Events);
             await ApplyRecordsAsync(c.Records);
+            await ApplyReportsAsync(c.Reports);
             await _db.SaveChangesAsync();
         }
 
@@ -313,6 +319,44 @@ public sealed class SyncServer
                     cur.PricePerKg = inc.PricePerKg; cur.VetProtocolNumber = inc.VetProtocolNumber; cur.Inspector = inc.Inspector;
                     cur.AgeClass = inc.AgeClass; cur.Origin = inc.Origin;
 
+                    cur.IsDeleted = inc.IsDeleted;
+                    cur.UpdatedAt = _now;
+                }
+                else Reject(inc.Id);
+            }
+            await _db.SaveChangesAsync();
+        }
+
+        private async Task ApplyReportsAsync(List<HarvestReport> incoming)
+        {
+            var existing = await LoadAsync(_db.HarvestReports, incoming);
+            foreach (var inc in incoming)
+            {
+                existing.TryGetValue(inc.Id, out var cur);
+                var me = _caller.MemberId;
+
+                // Nahlašovatel zakládá jen čekající hlášení na své jméno a do rozhodnutí je smí upravit nebo stáhnout; o stavu rozhoduje hospodář.
+                var allowed = (cur is null || cur.TenantId == _tid)
+                    && (inc.MemberId is null || _memberIds.Contains(inc.MemberId.Value))
+                    && (IsManage || (me is not null && inc.MemberId == me
+                        && inc.Status == HarvestReportStatus.Pending
+                        && (cur is null || (cur.MemberId == me && cur.Status == HarvestReportStatus.Pending))));
+                if (!allowed) { Reject(inc.Id); continue; }
+
+                if (cur is null)
+                {
+                    inc.TenantId = _tid;
+                    inc.UpdatedAt = _now;
+                    _db.HarvestReports.Add(inc);
+                    existing[inc.Id] = inc;
+                }
+                else if (cur.UpdatedAt <= inc.UpdatedAt)
+                {
+                    cur.Date = inc.Date; cur.GameId = inc.GameId; cur.MemberId = inc.MemberId;
+                    cur.WeightKg = inc.WeightKg; cur.Place = inc.Place; cur.Note = inc.Note;
+                    cur.Latitude = inc.Latitude; cur.Longitude = inc.Longitude;
+                    cur.Status = inc.Status; cur.DecisionNote = inc.DecisionNote; cur.DecidedOn = inc.DecidedOn;
+                    cur.HarvestRecordId = inc.HarvestRecordId;
                     cur.IsDeleted = inc.IsDeleted;
                     cur.UpdatedAt = _now;
                 }

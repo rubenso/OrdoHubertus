@@ -56,6 +56,7 @@ public class AppDbContext : DbContext
     public DbSet<LedgerEntry> Ledger => Set<LedgerEntry>();
     public DbSet<FeedingRecord> Feedings => Set<FeedingRecord>();
     public DbSet<GameTag> GameTags => Set<GameTag>();
+    public DbSet<HarvestReport> HarvestReports => Set<HarvestReport>();
     public DbSet<DamageClaim> Damages => Set<DamageClaim>();
     public DbSet<GameCount> GameCounts => Set<GameCount>();
     public DbSet<FoundGameRecord> FoundGame => Set<FoundGameRecord>();
@@ -135,6 +136,9 @@ public class AppDbContext : DbContext
         ConfigureTenantEntity<LedgerEntry>(b);
         ConfigureTenantEntity<FeedingRecord>(b);
         ConfigureTenantEntity<GameTag>(b);
+        ConfigureTenantEntity<HarvestReport>(b);
+        b.Entity<HarvestReport>().HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<HarvestReport>().HasIndex(x => new { x.TenantId, x.Status });
         ConfigureTenantEntity<DamageClaim>(b);
         ConfigureTenantEntity<GameCount>(b);
         ConfigureTenantEntity<FoundGameRecord>(b);

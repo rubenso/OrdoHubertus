@@ -17,7 +17,10 @@ public class ChangeSet
     /// <summary>Plomby spolku; zařízení je jen přijímá (výběr plomby u úlovku, přehled plomb), odeslané řádky server ignoruje.</summary>
     public List<GameTag> GameTags { get; set; } = new();
 
-    public int Count => (Tenant is null ? 0 : 1) + Grounds.Count + Members.Count + Events.Count + PlanItems.Count + Records.Count + Points.Count + GameSeasons.Count + GameTags.Count;
+    /// <summary>Nahlášení úlovků: hospodář dostane všechna, ostatní jen vlastní.</summary>
+    public List<HarvestReport> Reports { get; set; } = new();
+
+    public int Count => (Tenant is null ? 0 : 1) + Grounds.Count + Members.Count + Events.Count + PlanItems.Count + Records.Count + Points.Count + GameSeasons.Count + GameTags.Count + Reports.Count;
 }
 
 public class SyncRequest

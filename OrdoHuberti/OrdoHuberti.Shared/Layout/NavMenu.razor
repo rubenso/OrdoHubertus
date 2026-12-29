@@ -41,6 +41,18 @@
             </AuthorizeView>
         }
 
+        @* Hospodář schvaluje nahlášení úlovků; host, honec a adept úlovek jen nahlásí. *@
+        <AuthorizeView Policy="@Policies.MapView" Context="rep">
+            @if (rep.User.GetRole() is { } repRole && (Policies.IsManage(repRole) || !Policies.IsFullMember(repRole)))
+            {
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="nahlaseni" Match="NavLinkMatch.Prefix">
+                        <span class="nav-ico" aria-hidden="true">📣</span> @(Policies.IsManage(repRole) ? "Nahlášení úlovků" : "Nahlásit úlovek")
+                    </NavLink>
+                </div>
+            }
+        </AuthorizeView>
+
         <AuthorizeView Policy="@Policies.FullMember">
             <NavGroup Title="Úlovky a plán" Icon="🦌" Paths="@(Auth.SupportsInlineLogin ? new[] { "ulovky", "plomby-mobil" } : new[] { "ulovky", "plomby" })">
                 <NavLink class="nav-link" href="ulovky" Match="NavLinkMatch.All"><span class="nav-ico sub" aria-hidden="true">📖</span> Lovecký deník</NavLink>

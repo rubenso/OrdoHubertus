@@ -22,6 +22,7 @@ Značení: **A** má, **–** nemá, **Č** částečně. Poslední sloupec je O
 | Funkce | iH | eM | Hu | OH | Poznámka k OH |
 |---|---|---|---|---|---|
 | Evidence úlovků | A | A | A | **A** | Lovecký deník `/ulovky`, mobil i web |
+| Nahlášení úlovku se schválením | A | – | – | **A** | `/nahlaseni` (web i mobil): host, honec a adept úlovek nahlásí (`HarvestReport`, stav Čeká/Schváleno/Zamítnuto), hospodář schválí (vznikne záznam v deníku na jméno nahlašovatele) nebo zamítne s důvodem; počet čekajících na Přehledu; synchronizace `ChangeSet.Reports` (hospodář vidí vše, ostatní jen své) |
 | Deník prohlížitele | A | – | A | **A** | Pole prohlížitele u úlovku |
 | Tisk štítků k trofejím | A | – | – | **–** | Č: tisk z úlovku (`HarvestPrints`, web, Lovecký deník → tisk); chybí úřední vzor a PDF |
 | Lístek o původu zvěře | A | – | – | **–** | Č: tisk z úlovku (`HarvestPrints`, web); chybí úřední vzor a PDF |

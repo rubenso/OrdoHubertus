@@ -193,6 +193,34 @@ public class HarvestPhoto : TenantEntity
     public const int MaxBytes = 6 * 1024 * 1024;
 }
 
+/// <summary>Stav nahlášení úlovku: čeká na rozhodnutí hospodáře, schváleno (vznikl záznam v loveckém deníku), zamítnuto.</summary>
+public enum HarvestReportStatus { Pending = 0, Approved = 1, Rejected = 2 }
+
+/// <summary>
+/// Nahlášení úlovku od hosta, honce nebo adepta, kteří nesmějí zapisovat do loveckého deníku. Hospodář ho schválí
+/// (vznikne úlovek v deníku na jméno nahlašovatele) nebo zamítne. Do plánu se počítá až schválený úlovek.
+/// </summary>
+public class HarvestReport : TenantEntity
+{
+    /// <summary>Nahlašovatel.</summary>
+    public Guid? MemberId { get; set; }
+    public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public Guid GameId { get; set; }
+    public decimal? WeightKg { get; set; }
+    public string? Place { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string? Note { get; set; }
+    public HarvestReportStatus Status { get; set; }
+
+    /// <summary>Důvod zamítnutí nebo poznámka hospodáře.</summary>
+    public string? DecisionNote { get; set; }
+    public DateOnly? DecidedOn { get; set; }
+
+    /// <summary>Úlovek v loveckém deníku, který vznikl schválením.</summary>
+    public Guid? HarvestRecordId { get; set; }
+}
+
 public enum TrophyMedal { Bronze = 1, Silver = 2, Gold = 3 }
 
 public enum GameOrigin { Wild = 1, Aviary = 2 }
