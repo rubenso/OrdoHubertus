@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 120" role="img" aria-label="OrdoHuberti – jelen sv. Huberta">
+  <title>OrdoHuberti</title>
+  <defs>
+	<g id="half">
+	  <g fill="none" stroke="#244637" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M67 46C70 36 76 30 84 24C92 18 96 12 97 4"/>
+		<path d="M72 38C69 30 69 22 72 14"/>
+		<path d="M70 44C76 44 80 40 82 34"/>
+		<path d="M78 31C74 24 74 18 76 12"/>
+		<path d="M88 20C94 20 100 22 104 28"/>
+	  </g>
+	  <path d="M82 58C90 50 100 46 109 48C109 58 100 67 88 69Z" fill="#244637"/>
+	  <path d="M88 57C95 52 102 50 105 51C104 57 99 62 92 64Z" fill="#A8763E" opacity=".55"/>
+	</g>
+  </defs>
+  <use xlink:href="#half" href="#half"/>
+  <use xlink:href="#half" href="#half" transform="translate(120 0) scale(-1 1)"/>
+  <path d="M60 44C71 44 80 50 83 59C82 76 74 92 68 101C65 106 55 106 52 101C46 92 38 76 37 59C40 50 49 44 60 44Z" fill="#244637"/>
+  <g fill="#f7f6f0">
+	<ellipse cx="49" cy="66" rx="3.2" ry="2.2" transform="rotate(12 49 66)"/>
+	<ellipse cx="71" cy="66" rx="3.2" ry="2.2" transform="rotate(-12 71 66)"/>
+  </g>
+  <path d="M52 99C52 96 68 96 68 99C68 103 52 103 52 99Z" fill="#162c22"/>
+  <g stroke="#A8763E" stroke-width="4.5" stroke-linecap="round" fill="none">
+	<path d="M60 7V36"/>
+	<path d="M54 17H66"/>
+  </g>
+</svg>

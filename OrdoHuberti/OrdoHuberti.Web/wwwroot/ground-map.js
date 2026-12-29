@@ -403,19 +403,29 @@ export function showBoundary(id, boundary) {
     }
 }
 
-// Honitba bez statického snímku: jen obrys s plným vnitřkem na bílém pozadí, okolí prázdné.
+// Barvy obrysu podle ročního období: jaro svěží zeleň, léto sytá zeleň, podzim okrová, zima světle modrošedá.
+function seasonColors(date = new Date()) {
+    const m = date.getMonth();
+    if (m >= 2 && m <= 4) return { fill: '#b5d99c', line: '#5b8c3a', bg: '#f6faf1' };
+    if (m >= 5 && m <= 7) return { fill: '#7fb685', line: '#2f6b3d', bg: '#f1f8f1' };
+    if (m >= 8 && m <= 10) return { fill: '#e0b36a', line: '#9a5b1c', bg: '#fbf5ea' };
+    return { fill: '#d6e3ee', line: '#6f8aa3', bg: '#f5f8fb' };
+}
+
+// Honitba bez statického snímku: jen obrys s plným vnitřkem v barvě ročního období, okolí prázdné.
 export function showOutline(id) {
     const state = maps.get(id);
     if (!state.boundary) return false;
     setBase(id, 'static');
     if (state.official) state.official.forEach(l => l.remove());
     state.outline.clearLayers();
-    const shape = L.geoJSON(state.boundary, { style: { color: '#d62828', weight: 3, fillColor: '#8fb89a', fillOpacity: 1 } }).addTo(state.outline);
+    const colors = seasonColors();
+    const shape = L.geoJSON(state.boundary, { style: { color: colors.line, weight: 3, fillColor: colors.fill, fillOpacity: 1 } }).addTo(state.outline);
     state.solid = true;
     const bounds = shape.getBounds();
     if (!bounds.isValid()) return false;
     state.staticBounds = bounds;
-    state.map.getContainer().style.background = '#fff';
+    state.map.getContainer().style.background = colors.bg;
     state.map.setMinZoom(10);
     state.map.setMaxBounds(null);
     state.map.setView(bounds.getCenter(), Math.max(10, state.map.getBoundsZoom(bounds) - 2), { animate: false });
