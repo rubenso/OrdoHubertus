@@ -1,0 +1,121 @@
+@page "/honitba/kopie"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ControlDbContext> Factory
+@inject ProvisioningService Provisioning
+@inject BusinessService Business
+@inject NavigationManager Nav
+
+<h1>Zkopírovat honitbu do instance</h1>
+<p class="hint">Do nové (nebo již založené) instance se přenese profil honitby (kód ÚHÚL, hranice, mapa, držitel a uživatel), nastavení druhů zvěře a dob lovu,
+    názvy číselníků a lhůty plánování. Zdroj se jen čte. Členové, úlovky, pokladna, polohy, zprávy a škody (jména vlastníků pozemků) se nikdy nekopírují.</p>
+
+@if (sources is null)
+{
+    <p>Načítám…</p>
+}
+else if (sources.Count == 0)
+{
+    <p class="err">Žádná instance zatím nemá založenou databázi s honitbou. Nejdřív zaregistrujte nebo založte instanci.</p>
+}
+else
+{
+    <h2>Zdroj</h2>
+    <div class="grid">
+        <label>Instance
+            <select @bind="sourceInstanceId" @bind:after="OnSourceChanged">
+                @foreach (var s in sources) { <option value="@s.Id">@s.Customer?.Name (@s.Slug)</option> }
+            </select></label>
+        <label>Honitba
+            <select @bind="sourceHonitbaId" @bind:after="OnHonitbaChanged">
+                @foreach (var h in SourceHonitby) { <option value="@h.Id">@h.Name</option> }
+            </select></label>
+    </div>
+
+    <h2>Cíl</h2>
+    <div class="grid">
+        <label>Instance
+            <select @bind="targetInstanceId">
+                <option value="@Guid.Empty">— nová instance (nový zákazník a objednávka) —</option>
+                @foreach (var t in targets) { <option value="@t.Id">@t.Customer?.Name (@t.Slug)</option> }
+            </select></label>
+        <label>Název nové honitby / spolku<InputText @bind-Value="newName" /></label>
+    </div>
+
+    @if (targetInstanceId == Guid.Empty)
+    {
+        <h2>Nový zákazník a licence</h2>
+        <div class="grid">
+            <label>Název organizace<InputText @bind-Value="customerName" /></label>
+            <label>IČO<InputText @bind-Value="ico" /></label>
+            <label>Hospodář (jméno)<InputText @bind-Value="hospodarName" /></label>
+            <label>Hospodář (e-mail)<InputText @bind-Value="hospodarEmail" /></label>
+            <label>Platnost od<InputDate @bind-Value="validFrom" /></label>
+            <label>Platnost do<InputDate @bind-Value="validTo" /></label>
+        </div>
+    }
+
+    <h2>Volby</h2>
+    <p><label><input type="checkbox" @bind="includeData" /> Zkopírovat i data bez vazby na osobu (akce, leče, místa srazu, odkazy na dokumenty, oznámení bez autora, sčítání, plány)</label></p>
+    @if (includeData)
+    {
+        <p><label class="err"><input type="checkbox" @bind="confirmData" /> Potvrzuji, že tato data smí být zkopírována do cílové instance (nejde o vývojová ani cizí zákaznická data).</label></p>
+    }
+    <p><label><input type="checkbox" @bind="allowOverwrite" /> Honitba tohoto názvu už v cíli existuje – přepsat nastavení zvěře, číselníky a lhůty</label></p>
+
+    @if (message is not null) { <p class="@(failed ? "err" : "ok")">@message</p> }
+    <p><button class="primary" disabled="@busy" @onclick="CopyAsync">Zkopírovat honitbu</button></p>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "cil")] public Guid? TargetFromQuery { get; set; }
+
+    private List<Instance>? sources;
+    private List<Instance> targets = [];
+    private Guid sourceInstanceId, sourceHonitbaId, targetInstanceId;
+    private string newName = "", customerName = "", ico = "", hospodarName = "", hospodarEmail = "";
+    private DateTime? validFrom = DateTime.Today, validTo = DateTime.Today.AddMonths(1);
+    private bool includeData, confirmData, allowOverwrite, busy, failed;
+    private string? message;
+
+    private IEnumerable<InstanceHonitba> SourceHonitby => sources?.FirstOrDefault(s => s.Id == sourceInstanceId)?.Honitby.Where(h => h.TenantId is not null) ?? [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var all = await db.Instances.Include(i => i.Customer).Include(i => i.Order).Include(i => i.Honitby).OrderBy(i => i.Slug).ToListAsync();
+        sources = all.Where(i => i.DatabasePath is not null && i.Honitby.Any(h => h.TenantId is not null)).ToList();
+        targets = all.Where(i => i.Status != InstanceStatus.Suspended && i.Order?.Number.StartsWith("EXISTUJICI-") != true).ToList();
+        if (sources.Count > 0) { sourceInstanceId = sources[0].Id; OnSourceChanged(); }
+        if (TargetFromQuery is { } t && targets.Any(x => x.Id == t)) targetInstanceId = t;
+    }
+
+    private void OnSourceChanged()
+    {
+        sourceHonitbaId = SourceHonitby.FirstOrDefault()?.Id ?? Guid.Empty;
+        OnHonitbaChanged();
+    }
+
+    private void OnHonitbaChanged() => newName = (SourceHonitby.FirstOrDefault(h => h.Id == sourceHonitbaId)?.Name ?? "") + " (kopie)";
+
+    private async Task CopyAsync()
+    {
+        busy = true; message = null; failed = false;
+        try
+        {
+            if (includeData && !confirmData) throw new InvalidOperationException("Kopii dat je nutné výslovně potvrdit.");
+            if (string.IsNullOrWhiteSpace(newName)) throw new InvalidOperationException("Zadejte název nové honitby.");
+            var target = targetInstanceId;
+            if (target == Guid.Empty) target = await CreateInstanceAsync();
+
+            var result = await Provisioning.CopyHonitbaAsync(new CopyHonitbaRequest(sourceInstanceId, sourceHonitbaId, target, newName, includeData, allowOverwrite), "provozovatel");
+            message = "Zkopírováno: " + result;
+            Nav.NavigateTo("/instance/" + target);
+        }
+        catch (Exception ex) { failed = true; message = ex.Message; }
+        busy = false;
+    }
+
+    private Task<Guid> CreateInstanceAsync() => Business.CreateInstanceAsync(
+        new NewCustomerDto(customerName, ico, hospodarName, hospodarEmail,
+            validFrom is { } f ? DateOnly.FromDateTime(f) : null, validTo is { } t ? DateOnly.FromDateTime(t) : null), "provozovatel");
+}

@@ -1,0 +1,178 @@
+@page "/katalog"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject IDbContextFactory<ControlDbContext> Factory
+@inject CatalogJobService Job
+@inject NavigationManager Nav
+
+<h1>Katalog honiteb</h1>
+
+<section>
+    <p>
+        <button type="button" class="primary" disabled="@Job.Running" @onclick="() => Job.StartImport(false)">Importovat honitby (NLI/ÚHÚL)</button>
+        <button type="button" disabled="@Job.Running" @onclick="() => Job.StartImport(true)" title="Znovu stáhne i stránky uložené v App_Data\import">Importovat se stažením</button>
+        <button type="button" disabled="@(Job.Running || missing == 0)" @onclick="() => Job.StartAdminResolve()">Doplnit kraj, okres a obec (@missing nedoplněno)</button>
+        @if (Job.Running) { <button type="button" class="link" @onclick="Job.Cancel">Zrušit</button> }
+    </p>
+    @if (Job.Running || Job.Progress is not null)
+    {
+        <p>@Job.JobName: @Job.Progress?.Phase @(Job.Progress is { Total: > 0 } pr ? $"({pr.Done}/{pr.Total})" : "") @Job.Progress?.Message</p>
+        @if (Job.Progress is { Total: > 0 } p2) { <progress max="@p2.Total" value="@p2.Done" style="width:100%"></progress> }
+    }
+    @if (Job.LastResult is not null) { <p class="ok">@Job.LastResult</p> }
+    @if (Job.LastError is not null) { <p class="err">@Job.LastError</p> }
+    <p class="hint">V katalogu je @total honiteb, z toho @(total - missing) se zařazením. Zařazení kraj/okres/obec je určeno podle polohy středu honitby, nejde o právní zařazení. Hranice jsou informativní.</p>
+</section>
+
+<div class="grid">
+    <label>Hledat (kód nebo název)<input @bind="search" @bind:event="oninput" @bind:after="ResetAndLoad" /></label>
+    <label>Kraj
+        <select @bind="region" @bind:after="OnRegionChanged"><option value="">Všechny</option>@foreach (var r in regions) { <option value="@r">@r</option> }</select></label>
+    <label>Okres
+        <select @bind="district" @bind:after="ResetAndLoad"><option value="">Všechny</option>@foreach (var d in districts) { <option value="@d">@d</option> }</select></label>
+    <label>Zařazení
+        <select @bind="statusFilter" @bind:after="ResetAndLoad">
+            <option value="">Všechny</option><option value="missing">Nedoplněno</option><option value="resolved">Doplněno</option></select></label>
+</div>
+
+<p class="hint">Nalezeno @count honiteb. Strana @(page + 1) z @Math.Max(1, (count + PageSize - 1) / PageSize).
+    <button type="button" disabled="@(page == 0)" @onclick="() => Go(page - 1)">‹</button>
+    <button type="button" disabled="@((page + 1) * PageSize >= count)" @onclick="() => Go(page + 1)">›</button></p>
+
+<table>
+    <thead><tr><th>Kód</th><th>Název</th><th>Výměra (ha)</th><th>Kraj</th><th>Okres</th><th>Obec</th><th>Zařazení</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var e in rows)
+    {
+        <tr>
+            <td>@e.UhulCode</td><td>@e.Name</td><td>@e.AreaHa.ToString("0")</td>
+            <td>@e.Region</td><td>@e.District</td><td>@e.Municipality</td>
+            <td>@(e.AdminStatus == CatalogAdminStatus.Resolved ? "doplněno" : "nedoplněno")</td>
+            <td>
+                <button type="button" class="link" @onclick="() => TogglePreview(e)">Náhled</button>
+                @if (activated.TryGetValue(e.Id, out var inst)) { <a href="/instance/@inst" title="Honitba už je v instanci">aktivována</a> }
+                else { <a href="/objednavka/nova?katalog=@e.Id">Aktivovat</a> }
+            </td>
+        </tr>
+        @if (preview == e.Id)
+        {
+            <tr><td colspan="8">
+                <div style="display:flex;gap:12px;flex-wrap:wrap">
+                    <iframe title="Poloha" style="flex:2 1 360px;height:320px;border:1px solid #c7d2c6" src="@PreviewUrl(e)"></iframe>
+                    <div style="flex:1 1 280px">
+                        @if (previewPath is not null)
+                        {
+                            <svg viewBox="0 0 320 320" style="width:100%;max-height:320px;border:1px solid #c7d2c6;background:#f4f8f2" role="img" aria-label="Hranice honitby">
+                                <path d="@previewPath" fill="#5b8c4a55" stroke="#2f5d2a" stroke-width="1.5" fill-rule="evenodd" stroke-linejoin="round" />
+                            </svg>
+                            <div class="hint">Hranice honitby (zjednodušená, informativní).</div>
+                        }
+                        else { <div class="hint">Hranice honitby není k dispozici.</div> }
+                    </div>
+                </div>
+                <div class="hint">Střed @e.Latitude.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture), @e.Longitude.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture),
+                    zoom @e.SuggestedZoom. Držitel: @e.HolderRaw. Zdroj: @e.Source, stav k @e.SourceDate.ToString("d. M. yyyy").
+                    @(e.AdminResolvedAt is not null ? $"Zařazení: {e.AdminSource}, {e.AdminResolvedAt:d. M. yyyy}." : "")</div>
+            </td></tr>
+        }
+    }
+    </tbody>
+</table>
+
+<p class="hint">Zdroje: NLI/ÚHÚL (hranice a údaje o honitbách; podmínky užití je třeba ověřit před komerčním použitím), ČÚZK RUIAN (správní zařazení, CC BY 4.0). Podkladové mapy se nenačítají do databáze.</p>
+
+@code {
+    private const int PageSize = 50;
+    private List<HonitbaCatalogEntry> rows = [];
+    private Dictionary<Guid, Guid> activated = [];
+    private List<string> regions = [], districts = [];
+    private string search = "", region = "", district = "", statusFilter = "";
+    private int page, count, total, missing;
+    private Guid? preview;
+    private string? previewPath;
+    private bool wasRunning;
+
+    private async Task TogglePreview(HonitbaCatalogEntry e)
+    {
+        if (preview == e.Id) { preview = null; previewPath = null; return; }
+        preview = e.Id;
+        await using var db = await Factory.CreateDbContextAsync();
+        var geo = await db.CatalogBoundaries.AsNoTracking().Where(b => b.EntryId == e.Id).Select(b => b.GeoJson).FirstOrDefaultAsync();
+        previewPath = geo is null ? null : GeoUtil.ToSvgPath(geo, 320, 320);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Job.Changed += OnJobChanged;
+        wasRunning = Job.Running;
+        await LoadFiltersAsync();
+        await LoadAsync();
+    }
+
+    private void OnJobChanged()
+    {
+        var finished = wasRunning && !Job.Running;
+        wasRunning = Job.Running;
+        _ = InvokeAsync(async () =>
+        {
+            if (finished) { await LoadFiltersAsync(); await LoadAsync(); }
+            StateHasChanged();
+        });
+    }
+
+    private static string PreviewUrl(HonitbaCatalogEntry e)
+    {
+        string N(double v) => v.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture);
+        return $"https://www.openstreetmap.org/export/embed.html?bbox={N(e.MinLon)}%2C{N(e.MinLat)}%2C{N(e.MaxLon)}%2C{N(e.MaxLat)}&layer=mapnik&marker={N(e.Latitude)}%2C{N(e.Longitude)}";
+    }
+
+    private async Task LoadFiltersAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        total = await db.Catalog.CountAsync();
+        missing = await db.Catalog.CountAsync(e => e.AdminStatus == CatalogAdminStatus.Missing);
+        regions = await db.Catalog.Where(e => e.Region != null).Select(e => e.Region!).Distinct().OrderBy(r => r).ToListAsync();
+        await LoadDistrictsAsync(db);
+    }
+
+    private async Task LoadDistrictsAsync(ControlDbContext db)
+    {
+        var q = db.Catalog.Where(e => e.District != null);
+        if (region != "") q = q.Where(e => e.Region == region);
+        districts = await q.Select(e => e.District!).Distinct().OrderBy(r => r).ToListAsync();
+    }
+
+    private async Task OnRegionChanged()
+    {
+        district = "";
+        await using (var db = await Factory.CreateDbContextAsync()) await LoadDistrictsAsync(db);
+        await ResetAndLoad();
+    }
+
+    private async Task ResetAndLoad() { page = 0; await LoadAsync(); }
+    private async Task Go(int p) { page = Math.Max(0, p); await LoadAsync(); }
+
+    private async Task LoadAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        IQueryable<HonitbaCatalogEntry> q = db.Catalog.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var like = "%" + search.Trim().Replace("%", "").Replace("_", "") + "%";
+            q = q.Where(e => EF.Functions.Like(e.Name, like) || EF.Functions.Like(e.UhulCode, like));
+        }
+        if (region != "") q = q.Where(e => e.Region == region);
+        if (district != "") q = q.Where(e => e.District == district);
+        if (statusFilter == "missing") q = q.Where(e => e.AdminStatus == CatalogAdminStatus.Missing);
+        if (statusFilter == "resolved") q = q.Where(e => e.AdminStatus == CatalogAdminStatus.Resolved);
+        count = await q.CountAsync();
+        rows = await q.OrderBy(e => e.UhulCode).Skip(page * PageSize).Take(PageSize).ToListAsync();
+
+        var ids = rows.Select(r => r.Id).ToList();
+        var used = await db.InstanceHonitby.Where(h => h.CatalogEntryId != null && ids.Contains(h.CatalogEntryId.Value))
+            .Select(h => new { Entry = h.CatalogEntryId!.Value, h.InstanceId }).ToListAsync();
+        activated = used.GroupBy(u => u.Entry).ToDictionary(g => g.Key, g => g.First().InstanceId);
+    }
+
+    public void Dispose() => Job.Changed -= OnJobChanged;
+}

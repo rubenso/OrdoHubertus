@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>OrdoHuberti.ControlApp</RootNamespace>
+    <AssemblyName>OrdoHuberti.ControlApp</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- DTO sdílená s API Controlu, aby se kontrakty nerozešly -->
+    <Compile Include="..\OrdoHuberti.Control\Api\ControlApiContracts.cs" Link="Contracts\ControlApiContracts.cs" />
+  </ItemGroup>
+
+</Project>

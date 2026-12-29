@@ -1,0 +1,50 @@
+@page "/zalohy"
+@rendermode InteractiveServer
+@inject BackupService Backup
+
+<h1>Zálohy Controlu</h1>
+<p class="hint">Záloha řídicí databáze (zákazníci, objednávky, licence, instance, katalog, audit) se vytváří automaticky po startu a pak jednou denně. Ukládá se do: <code>@Backup.BackupDirectory</code>.
+    Databáze instancí @(Backup.IncludeInstances ? "se do zálohy zahrnují." : "se nezahrnují (obsahují osobní údaje členů; zapnete konfigurací Control:BackupIncludeInstances).") Uchováno posledních @Backup.Keep záloh.</p>
+
+<p>
+    <button disabled="@busy" @onclick="RunAsync">@(busy ? "Zálohuji…" : "Zálohovat nyní")</button>
+    @if (message is not null) { <span class="@(failed ? "err" : "ok")"> @message</span> }
+</p>
+
+@if (items.Count == 0)
+{
+    <p>Zatím žádná záloha.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Soubor</th><th>Vytvořeno</th><th>Velikost</th></tr></thead>
+        <tbody>
+        @foreach (var b in items)
+        {
+            <tr><td>@b.Name</td><td>@b.At.ToString("d. M. yyyy HH:mm")</td><td>@((b.Size / 1048576.0).ToString("N1")) MB</td></tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<BackupInfo> items = [];
+    private bool busy, failed;
+    private string? message;
+
+    protected override void OnInitialized() => items = Backup.List();
+
+    private async Task RunAsync()
+    {
+        busy = true; message = null; failed = false;
+        try
+        {
+            var b = await Backup.RunAsync();
+            message = "Záloha vytvořena: " + b.Name;
+        }
+        catch (Exception ex) { failed = true; message = ex.Message; }
+        busy = false;
+        items = Backup.List();
+    }
+}

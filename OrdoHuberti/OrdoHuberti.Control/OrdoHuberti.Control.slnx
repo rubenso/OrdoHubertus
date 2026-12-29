@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="OrdoHuberti.Control.csproj" />
+  <Project Path="../OrdoHuberti.Data/OrdoHuberti.Data.csproj" />
+  <Project Path="../OrdoHuberti.Shared/OrdoHuberti.Shared.csproj" />
+</Solution>

@@ -1,0 +1,32 @@
+@page "/audit"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ControlDbContext> Factory
+
+<h1>Audit</h1>
+
+@if (rows is null)
+{
+    <p>Načítám…</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Čas</th><th>Aktér</th><th>Akce</th><th>Podrobnosti</th></tr></thead>
+        <tbody>
+        @foreach (var a in rows)
+        {
+            <tr><td>@a.At.ToLocalTime().ToString("d. M. yyyy HH:mm")</td><td>@a.Actor</td><td>@a.Action</td><td>@a.Detail</td></tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<AuditEntry>? rows;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        rows = await db.Audit.OrderByDescending(a => a.Id).Take(200).ToListAsync();
+    }
+}

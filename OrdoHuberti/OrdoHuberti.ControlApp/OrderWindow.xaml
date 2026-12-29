@@ -1,0 +1,69 @@
+<Window x:Class="OrdoHuberti.ControlApp.OrderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nová objednávka" Width="780" Height="640" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <TextBlock x:Name="Info" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="Firebrick" TextWrapping="Wrap" MaxWidth="460"/>
+            <Button x:Name="SaveBtn" Content="Zadat objednávku" IsDefault="True" Click="Save_Click"/>
+            <Button Content="Zrušit" IsCancel="True" Margin="0"/>
+        </StackPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="Zákazník (organizace) *"/>
+                    <TextBox x:Name="CustomerBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="IČO"/>
+                    <TextBox x:Name="IcoBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Adresa"/>
+                    <TextBox x:Name="AddressBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Kontaktní osoba"/>
+                    <TextBox x:Name="ContactBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="E-mail kontaktu"/>
+                    <TextBox x:Name="ContactEmailBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Telefon kontaktu"/>
+                    <TextBox x:Name="ContactPhoneBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Hospodář"/>
+                    <TextBox x:Name="HospodarBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="E-mail hospodáře"/>
+                    <TextBox x:Name="HospodarEmailBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Správce instance"/>
+                    <TextBox x:Name="AdminBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="E-mail správce"/>
+                    <TextBox x:Name="AdminEmailBox"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Platnost od"/>
+                            <DatePicker x:Name="FromPicker"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource Label}" Text="Platnost do"/>
+                            <DatePicker x:Name="ToPicker"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource Label}" Text="Cena (Kč)"/>
+                    <TextBox x:Name="PriceBox"/>
+                </StackPanel>
+            </ScrollViewer>
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Honitby (hledání v katalogu podle názvu nebo kódu) *"/>
+                <DockPanel DockPanel.Dock="Top">
+                    <Button DockPanel.Dock="Right" Content="Hledat" IsDefault="False" Click="Search_Click" Margin="6,0,0,8"/>
+                    <TextBox x:Name="SearchBox" KeyDown="SearchBox_KeyDown"/>
+                </DockPanel>
+                <ListBox x:Name="FoundList" DockPanel.Dock="Top" Height="170" MouseDoubleClick="Add_Click" DisplayMemberPath="Display"/>
+                <Button DockPanel.Dock="Top" Content="Přidat vybranou ↓" Click="Add_Click" HorizontalAlignment="Left" Margin="0,6,0,6"/>
+                <Button DockPanel.Dock="Bottom" Content="Odebrat vybranou" Click="Remove_Click" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                <ListBox x:Name="ChosenList" DisplayMemberPath="Display"/>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

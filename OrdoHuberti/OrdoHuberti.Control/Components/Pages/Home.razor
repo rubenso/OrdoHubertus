@@ -1,0 +1,87 @@
+@page "/"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ControlDbContext> Factory
+@inject ProvisioningService Provisioning
+@inject IConfiguration Config
+
+<h1>Zákaznické instance</h1>
+
+<details>
+    <summary>Zaregistrovat existující databázi (honitby, které už běží)</summary>
+    <label>Cesta k databázi ordohuberti.db<input @bind="existingPath" style="width:100%" /></label>
+    <label>Název zákazníka<input @bind="existingCustomer" /></label>
+    <p class="hint">Zaeviduje honitby „MS Karvánek DEV“ a „MS Karvánek“ jako instanci založenou přes Control. Databázi jen čte.</p>
+    <button class="primary" @onclick="RegisterAsync">Zaregistrovat</button>
+    @if (message is not null) { <span class="@(failed ? "err" : "ok")"> @message</span> }
+</details>
+
+@if (rows is null)
+{
+    <p>Načítám…</p>
+}
+else if (rows.Count == 0)
+{
+    <p>Zatím žádná instance. <a href="/objednavka/nova">Zadejte první objednávku.</a></p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Zákazník</th><th>Honitby</th><th>Stav</th><th>Licence</th><th>Správce</th><th>Založena</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var i in rows)
+        {
+            <tr>
+                <td>@i.Customer?.Name</td>
+                <td>@string.Join(", ", i.Honitby.Select(h => h.Name))</td>
+                <td><span class="badge @i.Status.ToString().ToLowerInvariant()">@StatusText(i.Status)</span></td>
+                <td>@if (i.Order?.Number.StartsWith("EXISTUJICI-") == true) { <text>—</text> } else { var (lt, lc) = LicenseInfo.Evaluate(i, i.Order, DateOnly.FromDateTime(DateTime.Today)); <span class="badge @lc">@lt</span> }</td>
+                <td>@(i.AdminEmail ?? i.HospodarEmail)</td>
+                <td>@(i.ProvisionedAt?.ToLocalTime().ToString("d. M. yyyy") ?? "—")</td>
+                <td><a href="/instance/@i.Id">Detail</a>@if (i.DatabasePath is not null) { <text> · <a href="@AppUrl" target="_blank" rel="noopener">Otevřít aplikaci</a></text> }</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private string AppUrl => Config["Control:InstanceAppUrl"] is { Length: > 0 } u ? u : "https://ordohubertus-5980.azurewebsites.net";
+    private List<Instance>? rows;
+    private string existingPath = "";
+    private string existingCustomer = "Myslivecký spolek Karvánek";
+    private string? message;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        existingPath = Config["Control:ExistingDatabase"] ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "oh-local-data", "ordohuberti.db");
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        rows = await db.Instances.Include(i => i.Customer).Include(i => i.Order).Include(i => i.Honitby).OrderByDescending(i => i.CreatedAt).ToListAsync();
+    }
+
+    private async Task RegisterAsync()
+    {
+        message = null; failed = false;
+        try
+        {
+            await Provisioning.RegisterExistingAsync(existingPath, existingCustomer.Trim(), ProvisioningService.MakeSlug(existingCustomer),
+                ["MS Karvánek DEV", "MS Karvánek"], "provozovatel");
+            message = "Zaregistrováno.";
+        }
+        catch (Exception ex) { failed = true; message = ex.Message; }
+        await LoadAsync();
+    }
+
+    internal static string StatusText(InstanceStatus s) => s switch
+    {
+        InstanceStatus.Draft => "Připravena k založení",
+        InstanceStatus.Trial => "Zkušební",
+        InstanceStatus.Active => "Aktivní",
+        _ => "Pozastavená",
+    };
+}

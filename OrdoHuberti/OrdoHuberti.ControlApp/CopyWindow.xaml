@@ -1,0 +1,34 @@
+<Window x:Class="OrdoHuberti.ControlApp.CopyWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kopie honitby" Width="520" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <StackPanel Margin="16">
+        <TextBlock x:Name="SourceText" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10"/>
+        <TextBlock Style="{StaticResource Label}" Text="Název nové honitby *"/>
+        <TextBox x:Name="NameBox"/>
+        <TextBlock Style="{StaticResource Label}" Text="Cíl"/>
+        <RadioButton x:Name="NewRadio" Content="Nový zákazník a nová instance" IsChecked="True" Margin="0,0,0,4" Checked="Target_Changed"/>
+        <RadioButton x:Name="ExistingRadio" Content="Existující instance" Margin="0,0,0,8" Checked="Target_Changed"/>
+        <StackPanel x:Name="NewPanel">
+            <TextBlock Style="{StaticResource Label}" Text="Organizace nového zákazníka *"/>
+            <TextBox x:Name="CustomerBox"/>
+            <TextBlock Style="{StaticResource Label}" Text="IČO"/>
+            <TextBox x:Name="IcoBox"/>
+            <TextBlock Style="{StaticResource Label}" Text="Hospodář (jméno, e-mail)"/>
+            <TextBox x:Name="HospodarBox"/>
+            <TextBox x:Name="HospodarEmailBox"/>
+        </StackPanel>
+        <StackPanel x:Name="ExistingPanel" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Label}" Text="Cílová instance"/>
+            <ComboBox x:Name="TargetBox" DisplayMemberPath="Customer" Margin="0,0,0,8"/>
+        </StackPanel>
+        <CheckBox x:Name="DataCheck" Content="Zkopírovat i data bez vazby na osoby (akce, leče, místa srazu, dokumenty, sčítání, plány)" Margin="0,0,0,4" Checked="Data_Changed" Unchecked="Data_Changed"/>
+        <CheckBox x:Name="ConfirmCheck" Content="Potvrzuji, že mohu data zákazníka kopírovat" Margin="18,0,0,4" IsEnabled="False"/>
+        <CheckBox x:Name="OverwriteCheck" Content="Přepsat honitbu stejného názvu v cílové instanci" Margin="0,0,0,8"/>
+        <TextBlock x:Name="Info" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CopyBtn" Content="Zkopírovat" IsDefault="True" Click="Copy_Click"/>
+            <Button Content="Zrušit" IsCancel="True" Margin="0"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

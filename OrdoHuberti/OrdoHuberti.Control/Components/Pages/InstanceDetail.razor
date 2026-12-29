@@ -1,0 +1,140 @@
+@page "/instance/{Id:guid}"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ControlDbContext> Factory
+@inject ProvisioningService Provisioning
+@inject BusinessService Business
+@inject IConfiguration Config
+
+@if (instance is null)
+{
+    <p>Načítám…</p>
+}
+else
+{
+    <h1>@instance.Customer?.Name</h1>
+    <p><span class="badge @licenseCss">@licenseText</span>
+       Objednávka @instance.Order?.Number, platnost od @instance.Order?.ValidFrom.ToString("d. M. yyyy")@(instance.Order?.ValidTo is { } to ? " do " + to.ToString("d. M. yyyy") : "")
+       · stav instance: <span class="badge @instance.Status.ToString().ToLowerInvariant()">@Home.StatusText(instance.Status)</span></p>
+
+    @if (instance.Order is not null && !isExisting)
+    {
+        <h2>Licence a obchod</h2>
+        <div class="grid">
+            <label>Platnost od<InputDate @bind-Value="validFrom" /></label>
+            <label>Platnost do<InputDate @bind-Value="validTo" /></label>
+            <label>Cena (Kč)<InputNumber @bind-Value="price" /></label>
+            <label>Číslo faktury<InputText @bind-Value="invoice" /></label>
+            <label>Zaplaceno dne<InputDate @bind-Value="paidOn" /></label>
+            <label>Poznámka<InputText @bind-Value="note" /></label>
+        </div>
+        <p>
+            <button class="primary" disabled="@busy" @onclick="SaveLicenseAsync">Uložit licenci</button>
+            <button disabled="@busy" @onclick="ExtendAsync">Prodloužit o 12 měsíců</button>
+            <label>Stav instance
+                <select @bind="newStatus">
+                    <option value="@InstanceStatus.Trial">Zkušební</option>
+                    <option value="@InstanceStatus.Active">Aktivní</option>
+                    <option value="@InstanceStatus.Suspended">Pozastavená</option>
+                </select></label>
+            <button disabled="@(busy || newStatus == instance.Status)" @onclick="ChangeStatusAsync">Změnit stav</button>
+        </p>
+    }
+
+    <h2>Honitby</h2>
+    <table>
+        <thead><tr><th>Název</th><th>Kód ÚHÚL</th><th>Výměra (ha)</th><th>Souřadnice</th><th>V instanci</th></tr></thead>
+        <tbody>
+        @foreach (var h in instance.Honitby)
+        {
+            <tr><td>@h.Name</td><td>@h.UhulCode</td><td>@h.AreaHa</td><td>@(h.Latitude is null ? "—" : $"{h.Latitude:0.####}, {h.Longitude:0.####}")</td><td>@(h.TenantId is null ? "ne" : "ano")</td></tr>
+        }
+        </tbody>
+    </table>
+
+    <h2>Osoby</h2>
+    <p>Hospodář: @PersonName.Format(instance.HospodarTitleBefore, instance.HospodarName, instance.HospodarTitleAfter) @instance.HospodarEmail @instance.HospodarPhone<br />
+       Správce instance: @(string.IsNullOrWhiteSpace(instance.AdminName) ? "—" : PersonName.Format(instance.AdminTitleBefore, instance.AdminName, instance.AdminTitleAfter)) @instance.AdminEmail<br />
+       Kontakt zákazníka: @PersonName.Format(instance.Customer?.ContactTitleBefore, instance.Customer?.ContactName, instance.Customer?.ContactTitleAfter) @instance.Customer?.ContactEmail</p>
+
+    <h2>Založení</h2>
+    @if (instance.DatabasePath is null)
+    {
+        <p>Databáze instance zatím není založena.</p>
+    }
+    else
+    {
+        <p>Databáze: <code>@instance.DatabasePath</code></p>
+        <p><a href="@(Config["Control:InstanceAppUrl"] is { Length: > 0 } u ? u : "https://ordohubertus-5980.azurewebsites.net")" target="_blank" rel="noopener">Otevřít aplikaci v novém okně</a></p>
+    }
+    @if (message is not null) { <p class="@(failed ? "err" : "ok")">@message</p> }
+    @if (instance.Status != InstanceStatus.Suspended && instance.Order?.Number.StartsWith("EXISTUJICI-") != true)
+    {
+        <button class="primary" disabled="@busy" @onclick="ProvisionAsync">@(instance.DatabasePath is null ? "Založit instanci OrdoHuberti" : "Dorovnat instanci")</button>
+        <a class="btn" href="/honitba/kopie?cil=@instance.Id">Zkopírovat do této instance honitbu z jiné</a>
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private Instance? instance;
+    private bool busy, failed;
+    private string? message;
+    private DateTime? validFrom, validTo, paidOn;
+    private decimal? price;
+    private string? invoice, note;
+    private InstanceStatus newStatus;
+    private bool isExisting => instance?.Order?.Number.StartsWith("EXISTUJICI-") == true;
+    private string licenseText = "", licenseCss = "";
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        instance = await db.Instances.Include(i => i.Customer).Include(i => i.Order).Include(i => i.Honitby).FirstOrDefaultAsync(i => i.Id == Id);
+        if (instance is null) return;
+        (licenseText, licenseCss) = LicenseInfo.Evaluate(instance, instance.Order, DateOnly.FromDateTime(DateTime.Today));
+        newStatus = instance.Status == InstanceStatus.Draft ? InstanceStatus.Trial : instance.Status;
+        if (instance.Order is { } o)
+        {
+            validFrom = o.ValidFrom.ToDateTime(TimeOnly.MinValue);
+            validTo = o.ValidTo?.ToDateTime(TimeOnly.MinValue);
+            paidOn = o.PaidOn?.ToDateTime(TimeOnly.MinValue);
+            price = o.PriceCzk; invoice = o.InvoiceNumber; note = o.Note;
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action, string ok)
+    {
+        busy = true; message = null; failed = false;
+        try { await action(); message = ok; }
+        catch (Exception ex) { failed = true; message = ex.Message; }
+        busy = false;
+        await LoadAsync();
+    }
+
+    private Task SaveLicenseAsync()
+    {
+        if (validFrom is null) { failed = true; message = "Zadejte začátek platnosti."; return Task.CompletedTask; }
+        var dto = new LicenseUpdateDto(DateOnly.FromDateTime(validFrom.Value), validTo is { } to ? DateOnly.FromDateTime(to) : null, price, invoice,
+            paidOn is { } p ? DateOnly.FromDateTime(p) : null, note);
+        return RunAsync(() => Business.UpdateLicenseAsync(Id, dto, "provozovatel"), "Uloženo.");
+    }
+
+    private Task ExtendAsync() => RunAsync(() => Business.ExtendLicenseAsync(Id, "provozovatel"), "Licence prodloužena.");
+
+    private Task ChangeStatusAsync() => RunAsync(() => Business.ChangeStatusAsync(Id, newStatus, "provozovatel"), "Stav změněn.");
+
+    private async Task ProvisionAsync()
+    {
+        busy = true; message = null; failed = false;
+        try
+        {
+            await Provisioning.ProvisionAsync(Id, "provozovatel");
+            message = "Instance je založena.";
+        }
+        catch (Exception ex) { failed = true; message = ex.Message; }
+        busy = false;
+        await LoadAsync();
+    }
+}

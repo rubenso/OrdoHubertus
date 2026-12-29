@@ -1,0 +1,215 @@
+@page "/objednavka/nova"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ControlDbContext> Factory
+@inject NavigationManager Nav
+
+<h1>Nová objednávka</h1>
+
+<EditForm Model="form" OnValidSubmit="SaveAsync" FormName="order">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <h2>Zákazník</h2>
+    <div class="grid">
+        <label>Název organizace<InputText @bind-Value="form.CustomerName" /></label>
+        <label>IČO<InputText @bind-Value="form.Ico" /></label>
+        <label>Adresa<InputText @bind-Value="form.Address" /></label>
+        <label>Kontaktní osoba – titul před<InputText @bind-Value="form.ContactTitleBefore" /></label>
+        <label>Kontaktní osoba<InputText @bind-Value="form.ContactName" /></label>
+        <label>Kontaktní osoba – titul za<InputText @bind-Value="form.ContactTitleAfter" /></label>
+        <label>E-mail kontaktu<InputText @bind-Value="form.ContactEmail" /></label>
+        <label>Telefon<InputText @bind-Value="form.ContactPhone" /></label>
+    </div>
+
+    <h2>Provoz instance</h2>
+    <div class="grid">
+        <label>Hospodář – titul před<InputText @bind-Value="form.HospodarTitleBefore" /></label>
+        <label>Hospodář (jméno)<InputText @bind-Value="form.HospodarName" /></label>
+        <label>Hospodář – titul za<InputText @bind-Value="form.HospodarTitleAfter" /></label>
+        <label>Hospodář (e-mail)<InputText @bind-Value="form.HospodarEmail" /></label>
+        <label>Hospodář (telefon)<InputText @bind-Value="form.HospodarPhone" /></label>
+        <label>Správce instance – titul před<InputText @bind-Value="form.AdminTitleBefore" /></label>
+        <label>Správce instance (jméno)<InputText @bind-Value="form.AdminName" /></label>
+        <label>Správce instance – titul za<InputText @bind-Value="form.AdminTitleAfter" /></label>
+        <label>Správce instance (e-mail)<InputText @bind-Value="form.AdminEmail" /></label>
+    </div>
+    <p class="hint">Správce instance nemusí být členem honitby (např. externí IT). Nechá-li se prázdný, správcem je hospodář.</p>
+
+    <h2>Licence</h2>
+    <div class="grid">
+        <label>Číslo objednávky<InputText @bind-Value="form.OrderNumber" /></label>
+        <label>Platnost od<InputDate @bind-Value="form.ValidFrom" /></label>
+        <label>Platnost do<InputDate @bind-Value="form.ValidTo" /></label>
+    </div>
+
+    <h2>Honitby z katalogu</h2>
+    @if (catalogEmpty)
+    {
+        <p class="err">Katalog honiteb je prázdný. <a href="/katalog">Nejdřív proveďte import.</a></p>
+    }
+    @for (var n = 0; n < form.Honitby.Count; n++)
+    {
+        var h = form.Honitby[n];
+        <fieldset>
+            <p><strong>@h.CatalogName</strong> (kód @h.Code, @h.AreaHa.ToString("0") ha)<br />
+               <span class="hint">@(h.Admin ?? "Kraj, okres a obec zatím nejsou doplněny.")</span></p>
+            <div class="grid">
+                <label>Název honitby / spolku v instanci<InputText @bind-Value="h.Name" /></label>
+            </div>
+            @if (h.ActivatedIn is not null)
+            {
+                <p class="err">Tato honitba už je aktivována v <a href="/instance/@h.ActivatedIn">jiné instanci</a>.
+                    <label><input type="checkbox" @bind="h.ConfirmDuplicate" /> Přesto aktivovat znovu</label></p>
+            }
+            <button type="button" class="link" @onclick="() => form.Honitby.Remove(h)">Odebrat</button>
+        </fieldset>
+    }
+
+    <div class="catalog-picker">
+        <label>Přidat honitbu (kód nebo název)<input @bind="pickSearch" @bind:event="oninput" @bind:after="SearchAsync" placeholder="např. 3110110052 nebo Komárov" /></label>
+        @foreach (var c in candidates)
+        {
+            <div class="cand">@c.UhulCode – @c.Name (@c.AreaHa.ToString("0") ha)@(c.District is null ? "" : ", okres " + c.District)
+                <button type="button" @onclick="() => AddAsync(c.Id)">Vybrat</button></div>
+        }
+        @if (pickSearch.Length >= 2 && candidates.Count == 0) { <p class="hint">Nic nenalezeno.</p> }
+    </div>
+    <p class="hint">Zdroj: katalog honiteb (NLI/ÚHÚL, ČÚZK RUIAN). Střed, zoom, hranice, kraj, okres a obec se do instance předají při jejím založení.</p>
+
+    @if (error is not null) { <p class="err">@error</p> }
+    <p><button type="submit" class="primary">Uložit objednávku</button></p>
+</EditForm>
+
+@code {
+    private OrderForm form = new();
+    private string? error;
+
+    [SupplyParameterFromQuery(Name = "katalog")] public Guid? CatalogId { get; set; }
+    private string pickSearch = "";
+    private List<HonitbaCatalogEntry> candidates = [];
+    private bool catalogEmpty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        catalogEmpty = !await db.Catalog.AnyAsync();
+        if (CatalogId is { } id) await AddAsync(id);
+    }
+
+    private async Task SearchAsync()
+    {
+        candidates = [];
+        var text = pickSearch.Trim().Replace("%", "").Replace("_", "");
+        if (text.Length < 2) return;
+        var like = "%" + text + "%";
+        await using var db = await Factory.CreateDbContextAsync();
+        candidates = await db.Catalog.AsNoTracking().Where(e => EF.Functions.Like(e.Name, like) || EF.Functions.Like(e.UhulCode, like))
+            .OrderBy(e => e.UhulCode).Take(15).ToListAsync();
+    }
+
+    private async Task AddAsync(Guid id)
+    {
+        if (form.Honitby.Any(h => h.CatalogId == id)) return;
+        await using var db = await Factory.CreateDbContextAsync();
+        var e = await db.Catalog.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (e is null) { error = "Honitba v katalogu neexistuje."; return; }
+        var used = await db.InstanceHonitby.Where(h => h.CatalogEntryId == id).Select(h => (Guid?)h.InstanceId).FirstOrDefaultAsync();
+        form.Honitby.Add(new HonitbaForm
+        {
+            CatalogId = e.Id, Name = e.Name, CatalogName = e.Name, Code = e.UhulCode, AreaHa = e.AreaHa, ActivatedIn = used,
+            Admin = e.AdminStatus == CatalogAdminStatus.Resolved ? $"{e.Region}, okres {e.District}, obec {e.Municipality} (podle polohy středu honitby)" : null,
+        });
+        pickSearch = ""; candidates = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        error = null;
+        var honitby = form.Honitby.Where(h => !string.IsNullOrWhiteSpace(h.Name)).ToList();
+        if (honitby.Count == 0) { error = "Vyberte z katalogu alespoň jednu honitbu."; return; }
+
+        await using var db = await Factory.CreateDbContextAsync();
+
+        // Aktivace nesmí tiše vytvořit druhou instanci téže honitby.
+        foreach (var h in honitby)
+        {
+            var used = await db.InstanceHonitby.Where(x => x.CatalogEntryId == h.CatalogId).Select(x => (Guid?)x.InstanceId).FirstOrDefaultAsync();
+            h.ActivatedIn = used;
+            if (used is not null && !h.ConfirmDuplicate) { error = $"Honitba {h.Code} už je aktivována v jiné instanci. Potvrďte, že ji chcete aktivovat znovu."; return; }
+        }
+        var customer = new Customer
+        {
+            Name = form.CustomerName!.Trim(), Ico = form.Ico, Address = form.Address,
+            ContactTitleBefore = form.ContactTitleBefore, ContactName = form.ContactName, ContactTitleAfter = form.ContactTitleAfter,
+            ContactEmail = form.ContactEmail, ContactPhone = form.ContactPhone,
+        };
+        var order = new Order
+        {
+            CustomerId = customer.Id, Number = string.IsNullOrWhiteSpace(form.OrderNumber) ? DateTime.Today.ToString("yyyyMMdd") + "-" + (await db.Orders.CountAsync() + 1) : form.OrderNumber.Trim(),
+            ValidFrom = DateOnly.FromDateTime(form.ValidFrom ?? DateTime.Today), ValidTo = form.ValidTo is { } to ? DateOnly.FromDateTime(to) : null,
+        };
+
+        var baseSlug = ProvisioningService.MakeSlug(customer.Name);
+        var slug = baseSlug;
+        for (var k = 2; await db.Instances.AnyAsync(i => i.Slug == slug); k++) slug = baseSlug + "-" + k;
+
+        var instance = new Instance
+        {
+            OrderId = order.Id, CustomerId = customer.Id, Slug = slug,
+            AdminTitleBefore = form.AdminTitleBefore, AdminName = form.AdminName, AdminTitleAfter = form.AdminTitleAfter, AdminEmail = form.AdminEmail,
+            HospodarTitleBefore = form.HospodarTitleBefore, HospodarName = form.HospodarName, HospodarTitleAfter = form.HospodarTitleAfter,
+            HospodarEmail = form.HospodarEmail, HospodarPhone = form.HospodarPhone,
+        };
+        var entries = await db.Catalog.AsNoTracking().Where(e => honitby.Select(h => h.CatalogId).Contains(e.Id)).ToDictionaryAsync(e => e.Id);
+        foreach (var h in honitby)
+        {
+            var e = entries[h.CatalogId];
+            instance.Honitby.Add(new InstanceHonitba
+            {
+                Name = h.Name!.Trim(), UhulCode = e.UhulCode, AreaHa = (decimal)e.AreaHa, Latitude = e.Latitude, Longitude = e.Longitude, CatalogEntryId = e.Id,
+            });
+        }
+
+        db.Add(customer); db.Add(order); db.Add(instance);
+        db.Audit.Add(new AuditEntry { Actor = "provozovatel", Action = "Zadána objednávka", InstanceId = instance.Id, Detail = customer.Name });
+        await db.SaveChangesAsync();
+        Nav.NavigateTo("/instance/" + instance.Id);
+    }
+
+    private sealed class OrderForm
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Zadejte název organizace.")] public string? CustomerName { get; set; }
+        public string? Ico { get; set; }
+        public string? Address { get; set; }
+        public string? ContactTitleBefore { get; set; }
+        public string? ContactName { get; set; }
+        public string? ContactTitleAfter { get; set; }
+        public string? ContactEmail { get; set; }
+        public string? ContactPhone { get; set; }
+        public string? HospodarTitleBefore { get; set; }
+        public string? HospodarName { get; set; }
+        public string? HospodarTitleAfter { get; set; }
+        public string? HospodarEmail { get; set; }
+        public string? HospodarPhone { get; set; }
+        public string? AdminTitleBefore { get; set; }
+        public string? AdminName { get; set; }
+        public string? AdminTitleAfter { get; set; }
+        public string? AdminEmail { get; set; }
+        public string? OrderNumber { get; set; }
+        public DateTime? ValidFrom { get; set; } = DateTime.Today;
+        public DateTime? ValidTo { get; set; }
+        public List<HonitbaForm> Honitby { get; } = [new HonitbaForm()];
+    }
+
+    private sealed class HonitbaForm
+    {
+        public Guid CatalogId { get; set; }
+        public string? Name { get; set; }
+        public string CatalogName { get; set; } = "";
+        public string Code { get; set; } = "";
+        public double AreaHa { get; set; }
+        public string? Admin { get; set; }
+        public Guid? ActivatedIn { get; set; }
+        public bool ConfirmDuplicate { get; set; }
+    }
+}

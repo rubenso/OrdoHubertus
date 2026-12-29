@@ -1,0 +1,53 @@
+@page "/licence"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ControlDbContext> Factory
+
+<h1>Licence a obchod</h1>
+
+@if (rows is null)
+{
+    <p>Načítám…</p>
+}
+else if (rows.Count == 0)
+{
+    <p>Zatím žádná objednávka. <a href="/objednavka/nova">Zadejte první.</a></p>
+}
+else
+{
+    <p class="hint">Řazeno podle konce platnosti. „Brzy končí“ = do @LicenseInfo.SoonDays dní. Licenci upravíte v detailu instance.</p>
+    <table>
+        <thead><tr><th>Zákazník</th><th>Objednávka</th><th>Licence</th><th>Platnost do</th><th>Zbývá</th><th>Cena (Kč)</th><th>Zaplaceno</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var i in rows)
+        {
+            var (text, css) = LicenseInfo.Evaluate(i, i.Order, today);
+            var left = LicenseInfo.DaysLeft(i.Order, today);
+            <tr>
+                <td>@i.Customer?.Name</td>
+                <td>@i.Order?.Number</td>
+                <td><span class="badge @css">@text</span></td>
+                <td>@(i.Order?.ValidTo?.ToString("d. M. yyyy") ?? "—")</td>
+                <td>@(left is null ? "—" : left < 0 ? "před " + (-left) + " dny" : left + " dní")</td>
+                <td>@(i.Order?.PriceCzk?.ToString("N0") ?? "—")</td>
+                <td>@(i.Order?.PaidOn?.ToString("d. M. yyyy") ?? "ne")</td>
+                <td><a href="/instance/@i.Id">Detail</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p><strong>Celkem aktivních licencí:</strong> @rows.Count(r => LicenseInfo.Evaluate(r, r.Order, today).Css is "active" or "trial" or "soon")
+       · <strong>Neplatných nebo končících:</strong> @rows.Count(r => LicenseInfo.Evaluate(r, r.Order, today).Css is "expired" or "soon")
+       · <strong>Neuhrazeno:</strong> @rows.Count(r => r.Order?.PriceCzk is > 0 && r.Order.PaidOn is null)</p>
+}
+
+@code {
+    private readonly DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+    private List<Instance>? rows;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var list = await db.Instances.Include(i => i.Customer).Include(i => i.Order).Where(i => i.Order == null || !i.Order.Number.StartsWith("EXISTUJICI-")).ToListAsync();
+        rows = list.OrderBy(i => i.Order?.ValidTo ?? DateOnly.MaxValue).ThenBy(i => i.Customer?.Name).ToList();
+    }
+}
