@@ -36,6 +36,10 @@
             <MudToggleItem Value="@("static-plain")" Text="Statický snímek – mapa" />
             <MudToggleItem Value="@("static-aerial")" Text="Statický snímek – letecký" />
         }
+        @if (hasOutline)
+        {
+            <MudToggleItem Value="@("outline")" Text="Obrys honitby" />
+        }
         <MudToggleItem Value="@("plain")" Text="Mapa s hranicemi" />
         <MudToggleItem Value="@("aerial")" Text="Letecký snímek" />
         <MudToggleItem Value="@("osm")" Text="OpenStreetMap" />
@@ -278,6 +282,13 @@
                 baseKind = "static-plain";
                 await module.InvokeAsync<bool>("showStatic", mapId, settings.UhulCode, "plain");
             }
+            else if (!string.IsNullOrEmpty(settings.BoundaryGeoJson))
+            {
+                // Bez statického snímku (např. honitba z katalogu v demu) se vykreslí jen obrys honitby s plným vnitřkem a prázdným okolím.
+                hasOutline = true;
+                baseKind = "outline";
+                await module.InvokeAsync<bool>("showOutline", mapId);
+            }
             await RefreshLocationsAsync();
             locationCts = new CancellationTokenSource();
             _ = LocationLoopAsync(locationCts.Token);
@@ -325,6 +336,7 @@
 
     private string baseKind = "plain";
     private bool hasStatic;
+    private bool hasOutline;
 
     private async Task SetBase(string? kind)
     {
@@ -334,6 +346,8 @@
         {
             if (kind.StartsWith("static-", StringComparison.Ordinal))
                 await module.InvokeAsync<bool>("showStatic", mapId, settings?.UhulCode, kind[7..]);
+            else if (kind == "outline")
+                await module.InvokeAsync<bool>("showOutline", mapId);
             else
                 await module.InvokeVoidAsync("setBase", mapId, kind);
         }

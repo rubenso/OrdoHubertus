@@ -136,6 +136,10 @@ function refitStatic(map, full) {
 // Podklad: 'plain' = jen bílá plocha s hranicemi (jako Orientační mapa portálu), 'aerial' = letecký snímek ČÚZK, 'osm' = OpenStreetMap.
 export function setBase(id, kind) {
     const state = maps.get(id);
+    if (state.solid) {
+        state.solid = false;
+        if (state.boundary) showBoundary(id, JSON.stringify(state.boundary));
+    }
     if (state.base) { state.base.remove(); state.base = null; }
     if (state.image) { state.image.remove(); state.image = null; }
     if (state.official && !state.map.hasLayer(state.official[0])) state.official.forEach(l => l.addTo(state.map));
@@ -397,6 +401,29 @@ export function showBoundary(id, boundary) {
         state.boundary = JSON.parse(boundary);
         L.geoJSON(state.boundary, { style: { color: '#155d89', fillColor: '#265a3e', fillOpacity: 0.18 } }).addTo(state.outline);
     }
+}
+
+// Honitba bez statického snímku: jen obrys s plným vnitřkem na bílém pozadí, okolí prázdné.
+export function showOutline(id) {
+    const state = maps.get(id);
+    if (!state.boundary) return false;
+    setBase(id, 'static');
+    if (state.official) state.official.forEach(l => l.remove());
+    state.outline.clearLayers();
+    const shape = L.geoJSON(state.boundary, { style: { color: '#d62828', weight: 3, fillColor: '#8fb89a', fillOpacity: 1 } }).addTo(state.outline);
+    state.solid = true;
+    const bounds = shape.getBounds();
+    if (!bounds.isValid()) return false;
+    state.staticBounds = bounds;
+    state.map.getContainer().style.background = '#fff';
+    state.map.setMinZoom(10);
+    state.map.setMaxBounds(null);
+    state.map.setView(bounds.getCenter(), Math.max(10, state.map.getBoundsZoom(bounds) - 2), { animate: false });
+    state.map.once('moveend', () => {
+        if (state.staticBounds === bounds) state.map.setMaxBounds(bounds.pad(0.3));
+    });
+    state.map.flyToBounds(bounds.pad(0.05), { duration: 1.8, easeLinearity: 0.2 });
+    return true;
 }
 
 export function showPoints(id, points) {
